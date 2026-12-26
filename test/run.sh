@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Runs as root in a clean ubuntu:XX.XX container. "setup" adds a desktop and a user; then, with systemd running,
+# it installs as that user, boots a real GNOME Shell and checks it.
+set -Eeuo pipefail
+export DEBIAN_FRONTEND=noninteractive
+here=$(cd "$(dirname "$0")" && pwd)
+
+if [[ ${1:-} == setup ]]; then
+  apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
+  apt-get install -y -qq --no-install-recommends sudo ca-certificates curl dconf-cli systemd-sysv libpam-systemd dbus-user-session gnome-shell \
+    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell librsvg2-common fontconfig nautilus >/dev/null
+  curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/mozilla.asc
+  echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
+  printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
+  apt-get update -qq
+  apt-get install -y -qq --no-install-recommends firefox eog totem gnome-calendar shotwell gnome-terminal gnome-system-monitor >/dev/null
+  useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
+  exit
+fi
+
+if [[ $EUID == 0 ]]; then
+  for _ in $(seq 60); do [[ -S /run/dbus/system_bus_socket ]] && break; sleep 0.5; done
+  systemctl is-system-running --wait || true
+  loginctl enable-linger tester
+  bus=/run/user/$(id -u tester)
+  for _ in $(seq 30); do [[ -S $bus/bus ]] && break; sleep 1; done
+  exec sudo -u tester -H env -u SUDO_USER XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/run.sh"
+fi
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+# The user's own things must survive.
+gsettings set org.gnome.shell enabled-extensions "['mine@example.com']"
+# Someone who already used Blur my Shell must get the values too.
+dconf write /org/gnome/shell/extensions/blur-my-shell/settings-version 15
+mkdir -p ~/.mozilla/firefox/abc.default/chrome; echo 'user_pref("mine", 1);' > ~/.mozilla/firefox/abc.default/user.js
+
+SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"
+
+grep -q mine ~/.local/share/bonpland/backup-*/firefox/.mozilla/firefox/abc.default/user.js || fail "user.js was not backed up"
+grep -q legacyUserProfileCustomizations ~/.mozilla/firefox/abc.default/user.js || fail "Firefox theme missing"
+[[ $(gsettings get org.gnome.shell enabled-extensions) == *mine@example.com* ]] || fail "user extensions lost"
+for f in ~/.themes/MacTahoe-{Light-green/gnome-shell,Dark-solid-pink/gtk-3.0} ~/.config/gtk-4.0/gtk.css \
+  ~/.local/share/icons/MacTahoe{-dark/index.theme,/cursors} ~/.local/share/backgrounds/MacTahoe/MacTahoe-{day,night}.jpeg; do
+  [[ -e $f ]] || fail "$f missing"
+done
+[[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 8 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
+fc-list | grep -q 'SF Pro Display' || fail "font missing"
+# Every key we write must exist in the installed extension with a value it accepts.
+for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light; do
+  dir=~/.local/share/gnome-shell/extensions/${name%:*}/schemas id=org.gnome.shell.extensions.${name#*:}
+  [[ -d $dir ]] || continue
+  while IFS='=' read -r key value; do
+    got=$(gsettings --schemadir "$dir" get "$id" "$key") || fail "$id has no $key"
+    python3 -c 'import sys; a,b=map(lambda s: eval(s.replace("true","True").replace("false","False")),sys.argv[1:]); sys.exit(a!=b)' "$value" "$got" || fail "$id $key: $value became $got"
+  done < <(dconf dump "/org/gnome/shell/extensions/${name#*:}/" | grep '=')
+done
+
+[[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
+gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/shell.log 2>&1 &
+call() { gdbus call --session --timeout 20 -d org.gnome.Shell -o "$1" -m "$2" "${@:3}"; }
+for _ in $(seq 60); do call /org/gnome/Shell org.gnome.Shell.Eval 'Main.layoutManager._startingUp' 2>/dev/null | grep -q false && break; sleep 1; done
+call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.hide()' || { grep -m4 -A14 -E 'JS ERROR|-ERROR' /out/shell.log; tail -5 /out/shell.log; fail "GNOME Shell did not start"; }
+sleep 6
+call /org/gnome/Shell org.gnome.Shell.Eval 'Main.messageTray.getSources().forEach(s => s.destroy())' || true
+sleep 1
+call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/desktop.png || true
+
+bad=0 want=6
+[[ $(gnome-shell --version) != *' 51.'* ]] || want=4 # no Search Light or Dash2Dock for GNOME 51 yet
+(( $(ls ~/.local/share/gnome-shell/extensions | wc -l) == want )) || fail "expected $want extensions: $(ls ~/.local/share/gnome-shell/extensions)"
+for dir in ~/.local/share/gnome-shell/extensions/*/; do
+  uuid=$(basename "$dir"); state=$(call /org/gnome/Shell org.gnome.Shell.Eval "Main.extensionManager.lookup('$uuid')?.state")
+  echo "$uuid: $state"; [[ $state == "(true, '1')" ]] || bad=1 # 1 is active
+done
+bar=$(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.panel.get_theme_node().get_background_color().alpha')
+[[ $bar == "(true, '0')" ]] || fail "the top bar is not transparent: $bar"
+python3 - <<'PY' || fail "Blur my Shell ignores the values of the video"
+import os
+from gi.repository import Gio
+base = 'org.gnome.shell.extensions.blur-my-shell'
+source = Gio.SettingsSchemaSource.new_from_directory(
+    os.path.expanduser('~/.local/share/gnome-shell/extensions/blur-my-shell@aunetx/schemas'), None, False)
+get = lambda name: Gio.Settings.new_full(source.lookup(name, False), None, None)
+for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0):
+    s = get(f'{base}.{part}')
+    if 'pipeline' in s.props.settings_schema.list_keys() and 'pipelines' in get(base).props.settings_schema.list_keys():
+        effect = get(base).get_value('pipelines').unpack()[s.get_string('pipeline')]['effects'][0]
+        effect = effect.get('params', effect)
+        print(part, effect)
+        assert (effect['unscaled_radius'], effect['brightness']) == (sigma * 2, brightness)
+        assert not s.get_boolean('pipeline-auto-mode')
+    else:
+        print(part, s.get_int('sigma'), s.get_double('brightness'))
+        assert (s.get_boolean('customize'), s.get_int('sigma'), s.get_double('brightness')) == (True, sigma, brightness)
+PY
+grep -iE 'JS ERROR|error in extension' /out/shell.log | sort | uniq -c | head -20 || true
+(( bad == 0 )) || fail "some extension did not load"
+
+# The commands of "Go back" in the README must leave everything as it was.
+kill %1; wait %1 || true
+bash <(sed -n '/^backup=/,/^```/{/^```/!p}' "$here/../README.md")
+[[ $(gsettings get org.gnome.shell enabled-extensions) == "['mine@example.com']" ]] || fail "extensions not restored"
+[[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
+[[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
+[[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
+echo "OK $(gnome-shell --version)"
