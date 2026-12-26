@@ -40,7 +40,7 @@ for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedma
   while IFS='=' read -r key value; do
     got=$(gsettings --schemadir "$dir" get "$id" "$key") || fail "$id has no $key"
     python3 -c 'import sys; a,b=map(lambda s: eval(s.replace("true","True").replace("false","False")),sys.argv[1:]); sys.exit(a!=b)' "$value" "$got" || fail "$id $key: $value became $got"
-  done < <(dconf dump "/org/gnome/shell/extensions/${name#*:}/" | grep =)
+  done < <(dconf dump "/org/gnome/shell/extensions/${name#*:}/" | grep '=')
 done
 
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu

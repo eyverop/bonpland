@@ -96,7 +96,8 @@ install_firefox_theme() {
   local profile skipped="Firefox theme skipped"
   command -v firefox >/dev/null || { warn "$skipped: Firefox is not installed."; return 0; }
   if pidof firefox firefox-bin >/dev/null; then
-    { read -rp "  Close Firefox and press Enter to theme it too... " </dev/tty; } 2>/dev/null || true
+    printf '  Close Firefox and press Enter to theme it too... '
+    { read -r </dev/tty; } 2>/dev/null || true
     ! pidof firefox firefox-bin >/dev/null || { warn "$skipped: it is open. Close it and run this again."; return 0; }
   fi
   # A Firefox that was never opened has no profile to theme yet.
