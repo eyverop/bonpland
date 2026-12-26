@@ -15,12 +15,14 @@ if [[ $EUID == 0 ]]; then
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
   mkdir -p /run/dbus /run/user/1000 /out; chown tester /run/user/1000 /out; chmod 700 /run/user/1000
   dbus-daemon --system --fork
-  exec sudo -u tester -H env XDG_RUNTIME_DIR=/run/user/1000 dbus-run-session bash "$here/run.sh"
+  exec sudo -u tester -H env -u SUDO_USER XDG_RUNTIME_DIR=/run/user/1000 dbus-run-session bash "$here/run.sh"
 fi
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 # The user's own things must survive.
 gsettings set org.gnome.shell enabled-extensions "['mine@example.com']"
+# Someone who already used Blur my Shell must get the values too.
+dconf write /org/gnome/shell/extensions/blur-my-shell/settings-version 15
 mkdir -p ~/.mozilla/firefox/abc.default/chrome; echo 'user_pref("mine", 1);' > ~/.mozilla/firefox/abc.default/user.js
 
 SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"
@@ -56,6 +58,25 @@ for dir in ~/.local/share/gnome-shell/extensions/*/; do
   uuid=$(basename "$dir"); state=$(gnome-extensions info "$uuid" | sed -n 's/.*State: //p')
   echo "$uuid: $state"; [[ $state == ENABLED || $state == ACTIVE ]] || bad=1
 done
+python3 - <<'PY' || fail "Blur my Shell ignores the values of the video"
+import os
+from gi.repository import Gio
+base = 'org.gnome.shell.extensions.blur-my-shell'
+source = Gio.SettingsSchemaSource.new_from_directory(
+    os.path.expanduser('~/.local/share/gnome-shell/extensions/blur-my-shell@aunetx/schemas'), None, False)
+get = lambda name: Gio.Settings.new_full(source.lookup(name, False), None, None)
+for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 0.6):
+    s = get(f'{base}.{part}')
+    if 'pipeline' in s.props.settings_schema.list_keys() and 'pipelines' in get(base).props.settings_schema.list_keys():
+        effect = get(base).get_value('pipelines').unpack()[s.get_string('pipeline')]['effects'][0]
+        effect = effect.get('params', effect)
+        print(part, effect)
+        assert (effect['unscaled_radius'], effect['brightness']) == (sigma * 2, brightness)
+        assert not s.get_boolean('pipeline-auto-mode')
+    else:
+        print(part, s.get_int('sigma'), s.get_double('brightness'))
+        assert (s.get_boolean('customize'), s.get_int('sigma'), s.get_double('brightness')) == (True, sigma, brightness)
+PY
 grep -iE 'JS ERROR|error in extension' /out/shell.log | sort | uniq -c | head -20 || true
 (( bad == 0 )) || fail "some extension did not load"
 echo "OK $(gnome-shell --version)"

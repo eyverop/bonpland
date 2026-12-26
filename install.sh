@@ -20,7 +20,7 @@ main() {
   trap 'rm -rf "$work"' EXIT
 
   # Runs a noisy upstream script quietly; stdin is closed because it may be this very script.
-  quiet() { "$@" </dev/null >"$work/log" 2>&1 || { tail -30 "$work/log" >&2; return 1; }; }
+  quiet() { TERM=${TERM:-xterm} "$@" </dev/null >"$work/log" 2>&1 || { tail -30 "$work/log" >&2; return 1; }; }
 
   say "Installing packages (GNOME $shell)"
   sudo apt-get update -qq </dev/null
@@ -58,6 +58,7 @@ main() {
   fc-cache -f "$data/fonts"
 
   say "Applying the settings"
+  dconf reset -f /org/gnome/shell/extensions/blur-my-shell/
   settings | dconf load /
   enable_extensions "${extensions[@]}"
 
@@ -127,6 +128,10 @@ font-name='SF Pro Display 11'
 
 [org/gnome/shell/extensions/user-theme]
 name='MacTahoe-Light-green'
+
+# Recent versions only convert sigma and brightness into their new format when they start from version 3.
+[org/gnome/shell/extensions/blur-my-shell]
+settings-version=3
 
 [org/gnome/shell/extensions/blur-my-shell/applications]
 blur=true
