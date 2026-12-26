@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { version: ['26.04'], phase: [before, after, proposal] }
+      matrix: { version: ['26.04'], phase: [dock] }
     steps:
       - uses: actions/checkout@v4
       - run: |

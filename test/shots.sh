@@ -81,6 +81,21 @@ if [[ $PHASE == proposal ]]; then # what would bring it closer to macOS
   kill "$shell"; exit 0
 fi
 
+if [[ $PHASE == dock ]]; then
+  boot shell
+  for x in $(seq 540 10 1380); do point "$x" 1048; sleep 0.15; shot "dock-$(printf %04d "$x")" >/dev/null; done
+  kill "$shell"
+  python3 - <<'PY2'
+import glob, os, gi
+gi.require_version('GdkPixbuf', '2.0')
+from gi.repository import GdkPixbuf
+for f in sorted(glob.glob('/out/dock-*.png')):
+    p = GdkPixbuf.Pixbuf.new_from_file(f)
+    p.new_subpixbuf(960, 1720, 1920, 440).savev(f[:-3] + 'jpeg', 'jpeg', ['quality'], ['97'])
+    if not f.endswith('0540.png'): os.remove(f)
+PY2
+  exit 0
+fi
 boot shell; shot desktop
 windows; shot windows; menu quickSettings open; shot quick; menu quickSettings close; menu dateMenu open; shot calendar; menu dateMenu close
 ev 'Main.overview.show()'; sleep 3; shot overview; ev 'Main.overview.hide()'; sleep 2
