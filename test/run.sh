@@ -124,6 +124,15 @@ for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0), ('a
 PY
 grep -iE 'JS ERROR|error in extension' /out/shell.log | sort | uniq -c | head -20 || true
 (( bad == 0 )) || fail "some extension did not load"
+if (( want == 6 )); then # opening and closing the search used to crash GNOME Shell
+  search="Main.extensionManager.lookup('search-light@icedman.github.com').stateObj"
+  for close in _toggle_search_light _onFullScreen hide; do
+    call /org/gnome/Shell org.gnome.Shell.Eval "$search._toggle_search_light()" >/dev/null; sleep 1
+    [[ $(call /org/gnome/Shell org.gnome.Shell.Eval "$search._visible") == *true* ]] || fail "the search does not open"
+    call /org/gnome/Shell org.gnome.Shell.Eval "$search.$close()" >/dev/null || fail "GNOME Shell crashed closing the search with $close"; sleep 1
+    [[ $(call /org/gnome/Shell org.gnome.Shell.Eval "$search._visible") == *false* ]] || fail "the search does not close with $close"
+  done
+fi
 stop
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
