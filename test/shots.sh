@@ -81,6 +81,24 @@ if [[ $PHASE == proposal ]]; then # what would bring it closer to macOS
   kill "$shell"; exit 0
 fi
 
+if [[ $PHASE == macos ]]; then
+  boot shell; ev 'Main.extensionManager.getUuids().map(u => u + "=" + Main.extensionManager.lookup(u).state).join(" ")'
+  shot desktop; windows; shot windows
+  for a in kiwimenu dateMenu quickSettings; do
+    i=$(ev "Object.keys(Main.panel.statusArea).find(k => k.toLowerCase().includes('$a'.toLowerCase()))"); i=$(tr -d "(\"') " <<<"${i#*,}"); echo "menu $a: $i"
+    ev "Main.panel.statusArea['$i'].menu.open()" >/dev/null; sleep 2; shot "menu-$a"; ev "Main.panel.statusArea['$i'].menu.close()" >/dev/null; sleep 1
+  done
+  ev 'Object.keys(Main.panel.statusArea).join(" ")'
+  ev "global.get_window_actors().map(a => a.meta_window).find(w => (w.get_wm_class() || '').toLowerCase().includes('nautilus')).activate(global.get_current_time())"; sleep 2; shot files
+  ev 'Main.panel._leftBox.get_children().map(c => [c.get_transformed_position()[0], c.width, c.visible].join(",")).join(" ")'
+  click 130 12; sleep 2; shot menu-app; key 0xff1b 1; key 0xff1b 0; sleep 1
+  notify=$(gdbus call --session -d org.freedesktop.Notifications -o /org/freedesktop/Notifications -m org.freedesktop.Notifications.Notify Terminal 0 utilities-terminal "Bonpland" "The install has finished." '[]' '{}' 5000); echo "$notify"; sleep 1.5; shot notification; sleep 5
+  gsettings set org.gnome.desktop.interface color-scheme default; sleep 5; shot light-live
+  closeall; windows; shot light; ev "Main.panel.statusArea.quickSettings.menu.open()" >/dev/null; sleep 2; shot light-quick
+  grep -iE 'JS ERROR|error in ext|-WARNING' /out/shell.log | sort | uniq -c | sort -rn | head -20
+  kill "$shell"; exit 0
+fi
+
 if [[ $PHASE == dock ]]; then
   boot shell
   for x in $(seq 540 10 1380); do point "$x" 1048; sleep 0.15; shot "dock-$(printf %04d "$x")" >/dev/null; done

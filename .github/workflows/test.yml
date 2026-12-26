@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { version: ['26.04'], phase: [dock] }
+      matrix: { version: ['22.04', '24.04', '25.10', '26.04', '26.10'], phase: [macos] }
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -25,4 +25,4 @@ jobs:
           docker exec -e PHASE=${{ matrix.phase }} desktop bash /repo/test/shots.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: '${{ matrix.phase }}', path: out }
+        with: { name: '${{ matrix.phase }}-${{ matrix.version }}', path: out }
