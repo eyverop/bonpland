@@ -101,6 +101,6 @@ kill %1; wait %1 || true
 bash <(sed -n '/^backup=/,/^```/{/^```/!p}' "$here/../README.md")
 [[ $(gsettings get org.gnome.shell enabled-extensions) == "['mine@example.com']" ]] || fail "extensions not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
-[[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
+[[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
 echo "OK $(gnome-shell --version)"

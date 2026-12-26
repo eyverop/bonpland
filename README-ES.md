@@ -51,7 +51,7 @@ Antes de cambiar un ajuste los guarda todos en `~/.local/share/bonpland/backup-<
 
 ```sh
 backup=$(ls -d ~/.local/share/bonpland/backup-* | head -1)
-if [ -s "$backup/dconf.ini" ]; then
+if [ -f "$backup/dconf.ini" ]; then
   dconf reset -f / && dconf load / < "$backup/dconf.ini"
   rm -rf ~/.config/gtk-4.0
   [ ! -d "$backup/gtk-4.0" ] || cp -a "$backup/gtk-4.0" ~/.config/

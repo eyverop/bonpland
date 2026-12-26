@@ -32,7 +32,8 @@ main() {
   backup=$data/bonpland/backup-$(date +%Y%m%d-%H%M%S)
   say "Saving your current settings in $backup"
   mkdir -p "$backup"
-  dconf dump / > "$backup/dconf.ini"
+  dconf dump / > "$work/dconf.ini" # a failed dump must not leave an empty file, which would restore as "all defaults"
+  mv "$work/dconf.ini" "$backup/"
   [[ ! -d $HOME/.config/gtk-4.0 ]] || cp -a "$HOME/.config/gtk-4.0" "$backup/"
 
   say "Installing the GNOME extensions"
@@ -114,7 +115,10 @@ install_firefox_theme() {
     saved=$backup/firefox/${profile#"$HOME"/}
     mkdir -p "$saved"
     for item in user.js chrome; do
-      [[ ! -e $profile/$item ]] || cp -a "$profile/$item" "$saved/" || { warn "$skipped: could not back up $profile/$item."; return 0; }
+      [[ ! -e $profile/$item ]] || cp -a "$profile/$item" "$saved/" || {
+        rm -rf "$backup/firefox" # restoring half a copy would delete what is missing from it
+        warn "$skipped: could not back up $profile/$item."; return 0
+      }
     done
   done < <(firefox_profiles)
   quiet "$work/theme/tweaks.sh" -f || warn "$skipped: its installer failed (see above)."
