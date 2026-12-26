@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { version: ['26.04', '26.10'] }
+      matrix: { version: ['26.04'], phase: [before, after, proposal] }
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -22,7 +22,7 @@ jobs:
       - run: |
           mkdir -m 777 out
           docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
-          docker exec desktop bash /repo/test/shots.sh
+          docker exec -e PHASE=${{ matrix.phase }} desktop bash /repo/test/shots.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'desktop-${{ matrix.version }}', path: out }
+        with: { name: '${{ matrix.phase }}', path: out }

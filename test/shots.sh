@@ -15,12 +15,14 @@ if [[ $EUID == 0 ]]; then
   systemctl is-system-running --wait || true
   loginctl enable-linger tester; bus=/run/user/$(id -u tester)
   for _ in $(seq 30); do [[ -S $bus/bus ]] && break; sleep 1; done
-  exec sudo -u tester -H env -u SUDO_USER XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/shots.sh"
+  exec sudo -u tester -H env -u SUDO_USER PHASE="$PHASE" XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/shots.sh"
 fi
 cd ~; xdg-user-dirs-update; echo "PS1='~ \$ '" >> .bashrc
 mkdir -p Documents/{Invoices,Notes,Photos} Downloads Pictures; echo 'Lake Tahoe was first mapped as Lake Bonpland.' > Documents/notes.txt; cp /usr/share/backgrounds/*.{png,jpg,webp} Pictures/ 2>/dev/null
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
 export WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=ubuntu:GNOME
+dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP WAYLAND_DISPLAY
+gsettings set org.gnome.desktop.interface clock-show-weekday true
 call() { gdbus call --session --timeout 30 -d org.gnome.Shell -o "$1" -m "$2" "${@:3}"; }
 ev() { call /org/gnome/Shell org.gnome.Shell.Eval "$1"; }
 shot() { call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot "${2:-false}" false "/out/$1.png" >/dev/null; echo "shot $1"; }
@@ -43,32 +45,53 @@ closeall() { ev 'global.get_window_actors().forEach(a => a.meta_window.delete(gl
 windows() { open nautilus 180 110 1000 640 nautilus --new-window "$HOME"; open "$term" 860 330 820 480 "${termcmd[@]}"; sleep 1; }
 if command -v ptyxis >/dev/null; then term=ptyxis termcmd=(ptyxis --new-window); else term=terminal termcmd=(gnome-terminal); fi
 
-boot before-shell
-shot before-desktop; windows; shot before-windows
-ev 'Main.panel.statusArea.quickSettings.menu.open()'; sleep 2; shot before-quick; ev 'Main.panel.statusArea.quickSettings.menu.close()'
-ev 'Main.overview.show()'; sleep 3; shot before-overview; ev 'Main.overview.hide()'; sleep 1
-closeall; kill "$shell"; wait "$shell"
+key() { ev "const t=()=>imports.gi.GLib.get_monotonic_time(); global.KB.notify_keyval(t(), $1, $2)" >/dev/null; }
+menu() { ev "Main.panel.statusArea.$1.menu.$2()" >/dev/null; sleep 2; }
+search="Main.extensionManager.lookup('search-light@icedman.github.com').stateObj"
+
+if [[ $PHASE == before ]]; then
+  boot shell; shot desktop; windows; shot windows; menu quickSettings open; shot quick; menu quickSettings close
+  kill "$shell"; exit 0
+fi
 
 bash "$here/../install.sh" </dev/null || exit 1
-boot after-shell
-shot after-desktop
-for x in $(seq 600 40 1320); do point "$x" 1040; sleep 0.25; shot "dock-$x" true; done
-point 960 500; sleep 1
-windows; shot after-windows
-ev 'Main.panel.statusArea.quickSettings.menu.open()'; sleep 2; shot after-quick; ev 'Main.panel.statusArea.quickSettings.menu.close()'; sleep 1
-ev 'Main.panel.statusArea.dateMenu.menu.open()'; sleep 2; shot after-calendar; ev 'Main.panel.statusArea.dateMenu.menu.close()'; sleep 1
-ev 'Main.overview.show()'; sleep 3; shot after-overview; ev 'Main.overview.showApps()'; sleep 3; shot after-apps; ev 'Main.overview.hide()'; sleep 2
-ev "const s = Main.extensionManager.lookup('search-light@icedman.github.com').stateObj; (s._toggle_search_light ?? s.show).call(s)"; sleep 2; shot after-search
-ev "const s = Main.extensionManager.lookup('search-light@icedman.github.com').stateObj; s.hide?.()"; sleep 1
-ev 'imports.gi.St.Settings.get().slow_down_factor = 10'
+
+if [[ $PHASE == proposal ]]; then # what would bring it closer to macOS
+  ext=~/.local/share/gnome-shell/extensions
+  for u in kiwi@kemma kiwimenu@kemma global-menu@unmade.space; do
+    curl -fsSL --retry 5 -o "/tmp/$u.zip" "https://extensions.gnome.org/download-extension/$u.shell-extension.zip?shell_version=50"
+    mkdir -p "$ext/$u"; unzip -qo "/tmp/$u.zip" -d "$ext/$u"; [[ ! -d $ext/$u/schemas ]] || glib-compile-schemas "$ext/$u/schemas"
+  done
+  k() { gsettings --schemadir "$ext/kiwi@kemma/schemas" set org.gnome.shell.extensions.kiwi "$1" "$2" || true; }
+  for x in panel-styling popup-menu-styling dock-styling dock-blur minimize-to-dock downloads-in-dock enable-app-window-buttons overview-wallpaper-background show-window-subtitle show-window-title-icon transparent-move; do k "$x" false; done
+  k hide-activities-button true; k move-calendar-right true; k battery-percentage true
+  gsettings set org.gnome.shell enabled-extensions "$(gsettings get org.gnome.shell enabled-extensions | sed "s/]$/, 'kiwi@kemma', 'kiwimenu@kemma']/")"
+  gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:'
+  gsettings set org.gnome.desktop.interface accent-color blue
+  gsettings set org.gnome.desktop.interface font-antialiasing grayscale; gsettings set org.gnome.desktop.interface font-hinting none
+  dconf write /org/gnome/shell/extensions/ding/show-home false; dconf write /org/gnome/shell/extensions/ding/start-corner "'top-right'"
+  dconf write /org/gnome/shell/extensions/dash2dock-lite/apps-icon true
+  boot shell; ev 'Main.extensionManager.getUuids().map(u => u + "=" + Main.extensionManager.lookup(u).state).join(" ")'
+  shot desktop; windows
+  profile=$(gsettings get org.gnome.Ptyxis default-profile-uuid | tr -d "'"); gsettings set "org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$profile/" palette gnome; gsettings set "org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$profile/" opacity 0.88; sleep 2
+  shot windows; menu quickSettings open; shot quick; menu quickSettings close; menu dateMenu open; shot calendar; menu dateMenu close
+  click 16 10; sleep 2; shot corner; click 960 1000; sleep 1
+  ev "Main.extensionManager.enableExtension('global-menu@unmade.space')"; sleep 4; shot globalmenu
+  grep -iE 'JS ERROR|error in ext' /out/shell.log | sort | uniq -c | head -20
+  kill "$shell"; exit 0
+fi
+
+boot shell; shot desktop
+windows; shot windows; menu quickSettings open; shot quick; menu quickSettings close; menu dateMenu open; shot calendar; menu dateMenu close
+ev 'Main.overview.show()'; sleep 3; shot overview; ev 'Main.overview.hide()'; sleep 2
+key 0xffe9 1; key 0xff09 1; key 0xff09 0; sleep 2; shot switcher; key 0xffe9 0; sleep 2
+ev "$search._toggle_search_light()"; sleep 1.5; shot search-0
+n=1; for text in c ca cal calc; do ev "Main.overview.searchEntry.clutter_text.set_text('$text')" >/dev/null; sleep 1.2; shot "search-$n"; n=$((n+1)); done
+ev "$search.hide()"; sleep 1.5
+ev 'imports.gi.St.Settings.get().slow_down_factor = 25'
 ev "global.get_window_actors().map(a => a.meta_window).find(w => (w.get_wm_class() || '').toLowerCase().includes('nautilus')).minimize()"
-for i in $(seq 10 24); do shot "lamp-$i"; done
-ev 'imports.gi.St.Settings.get().slow_down_factor = 1'; sleep 2
-closeall
-gsettings set org.gnome.desktop.interface color-scheme prefer-light; gsettings set org.gnome.desktop.interface gtk-theme MacTahoe-Light; gsettings set org.gnome.desktop.interface icon-theme MacTahoe; sleep 2
-open nautilus 180 110 1000 640 nautilus --new-window "$HOME/Documents"; open texteditor 760 300 900 560 gnome-text-editor "$HOME/Documents/notes.txt"; sleep 1; shot light-windows
-closeall; open control 420 140 1080 760 gnome-control-center; shot light-settings
-closeall; shot light-desktop
-click 960 400 0x111; sleep 1; shot light-menu
-gsettings list-recursively org.gnome.desktop.wm.preferences; gsettings list-recursively org.gnome.desktop.interface | grep -E 'font|clock|hot'
+for i in $(seq 100 160); do shot "lamp-$i" >/dev/null; done
+ev 'imports.gi.St.Settings.get().slow_down_factor = 1'; sleep 2; closeall
+for x in $(seq 540 12 1380); do point "$x" 1048; sleep 0.12; call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.ScreenshotArea 960 1720 1920 440 false "/out/dock-$(printf %04d "$x").png" >/dev/null; done
+shot dockfull
 kill "$shell"; exit 0
