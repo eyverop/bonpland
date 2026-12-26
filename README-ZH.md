@@ -47,12 +47,21 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 ## 还原
 
-更改设置之前，脚本会把全部设置保存到 `~/.local/share/bonpland/backup-<日期>`，同时保存 GTK 4 文件夹以及每个 Firefox 配置的 `user.js` 和 `chrome`。还原时请使用最早的备份：
+更改设置之前，脚本会把全部设置保存到 `~/.local/share/bonpland/backup-<日期>`，同时保存 GTK 4 文件夹以及每个 Firefox 配置的 `user.js` 和 `chrome`。要还原最早的备份（首次安装之前的设置），请关闭 Firefox 并运行：
 
 ```sh
-cd ~/.local/share/bonpland/backup-<日期>
-dconf reset -f / && dconf load / < dconf.ini
-rm -rf ~/.config/gtk-4.0 && [ ! -d gtk-4.0 ] || cp -a gtk-4.0 ~/.config/
+backup=$(ls -d ~/.local/share/bonpland/backup-* | head -1)
+if [ -s "$backup/dconf.ini" ]; then
+  dconf reset -f / && dconf load / < "$backup/dconf.ini"
+  rm -rf ~/.config/gtk-4.0
+  [ ! -d "$backup/gtk-4.0" ] || cp -a "$backup/gtk-4.0" ~/.config/
+  if [ -d "$backup/firefox" ]; then
+    (cd "$backup/firefox" && find . -type d -name '*default*' -prune) | while read -r profile; do
+      rm -rf ~/"$profile/user.js" ~/"$profile/chrome"
+    done
+    cp -r "$backup/firefox/." ~/
+  fi
+fi
 ```
 
 然后注销并重新登录。

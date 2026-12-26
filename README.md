@@ -47,12 +47,21 @@ It needs the GNOME desktop, the standard one in Ubuntu. On Kubuntu, Xubuntu or U
 
 ## Go back
 
-Before it changes a setting, it saves all of them in `~/.local/share/bonpland/backup-<date>`, along with your GTK 4 folder and the `user.js` and `chrome` of each Firefox profile. To restore them, use the oldest backup:
+Before it changes a setting, it saves all of them in `~/.local/share/bonpland/backup-<date>`, along with your GTK 4 folder and the `user.js` and `chrome` of each Firefox profile. To restore the oldest copy, the one from before the first install, close Firefox and run:
 
 ```sh
-cd ~/.local/share/bonpland/backup-<date>
-dconf reset -f / && dconf load / < dconf.ini
-rm -rf ~/.config/gtk-4.0 && [ ! -d gtk-4.0 ] || cp -a gtk-4.0 ~/.config/
+backup=$(ls -d ~/.local/share/bonpland/backup-* | head -1)
+if [ -s "$backup/dconf.ini" ]; then
+  dconf reset -f / && dconf load / < "$backup/dconf.ini"
+  rm -rf ~/.config/gtk-4.0
+  [ ! -d "$backup/gtk-4.0" ] || cp -a "$backup/gtk-4.0" ~/.config/
+  if [ -d "$backup/firefox" ]; then
+    (cd "$backup/firefox" && find . -type d -name '*default*' -prune) | while read -r profile; do
+      rm -rf ~/"$profile/user.js" ~/"$profile/chrome"
+    done
+    cp -r "$backup/firefox/." ~/
+  fi
+fi
 ```
 
 Then log out and back in.

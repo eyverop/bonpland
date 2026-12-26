@@ -95,4 +95,12 @@ for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0):
 PY
 grep -iE 'JS ERROR|error in extension' /out/shell.log | sort | uniq -c | head -20 || true
 (( bad == 0 )) || fail "some extension did not load"
+
+# The commands of "Go back" in the README must leave everything as it was.
+kill %1; wait %1 || true
+bash <(sed -n '/^backup=/,/^```/{/^```/!p}' "$here/../README.md")
+[[ $(gsettings get org.gnome.shell enabled-extensions) == "['mine@example.com']" ]] || fail "extensions not restored"
+[[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
+[[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
+[[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
 echo "OK $(gnome-shell --version)"
