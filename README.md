@@ -75,7 +75,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 It also puts back Ubuntu's login screen. Then log out and back in. The extensions, themes, icons and packages stay on the disk, unused.
 
-The login screen is one for the whole computer, so the other users see it too. When Ubuntu updates its own theme, that screen goes back to normal: run the install line again to theme it.
+The login screen is one for the whole computer, so the other users see it too. On Ubuntu 22.04 and 24.04 it shares its style with the desktop, so their top bar and menus change as well. When Ubuntu updates its own theme, that screen goes back to normal: run the install line again to theme it.
 
 ## Credits
 

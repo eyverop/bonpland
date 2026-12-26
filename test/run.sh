@@ -137,9 +137,11 @@ call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false fal
 stop
 
 # The login screen: GNOME Shell in the mode that GDM uses. It only draws it if GDM itself answers.
-sudo /usr/sbin/gdm3 >/out/gdm.log 2>&1 &
+sudo /usr/sbin/gdm3 >/dev/null 2>&1 &
 for _ in $(seq 20); do ! busctl --system status org.gnome.DisplayManager >/dev/null 2>&1 || break; sleep 0.5; done
-boot login GNOME_SHELL_SESSION_MODE=gdm
+session=()
+[[ $(gnome-shell --version) != *' 42.'* ]] || session=(XDG_SESSION_ID=none) # without one, GNOME 42 breaks outside a real session
+boot login GNOME_SHELL_SESSION_MODE=gdm "${session[@]}"
 sleep 4
 background=$(call /org/gnome/Shell org.gnome.Shell.Eval '[Main.screenShield._dialog?.constructor.name, Main.screenShield._lockDialogGroup.get_theme_node().get_background_image()?.get_uri()].join(" ")')
 echo "login screen: $background"

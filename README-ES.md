@@ -75,7 +75,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 También devuelve la pantalla de inicio de sesión de Ubuntu. Después cierra la sesión y vuelve a entrar. Las extensiones, los temas, los iconos y los paquetes se quedan en el disco, sin usarse.
 
-La pantalla de inicio de sesión es una para todo el equipo, así que los demás usuarios también la ven. Cuando Ubuntu actualiza su propio tema, esa pantalla vuelve a la normal: ejecuta otra vez la línea de instalación para cambiarla.
+La pantalla de inicio de sesión es una para todo el equipo, así que los demás usuarios también la ven. En Ubuntu 22.04 y 24.04 comparte el estilo con el escritorio, así que también cambian su barra superior y sus menús. Cuando Ubuntu actualiza su propio tema, esa pantalla vuelve a la normal: ejecuta otra vez la línea de instalación para cambiarla.
 
 ## Créditos
 
