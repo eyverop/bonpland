@@ -64,6 +64,8 @@ main() {
   # Since 26.04 Ubuntu's own theme forces a black bar with !important, over any other theme.
   cat >> "$HOME/.themes/MacTahoe-Light/gnome-shell/gnome-shell.css" <<'CSS'
 #panel, #panel:overview { background-color: transparent !important; }
+/* Blur my Shell darkens the menus, but not this text of the theme, which was dark on dark. */
+.bms-popup-background-dark .message-list-placeholder, .bms-popup-background-transparent .message-list-placeholder { color: rgba(255, 255, 255, 0.55); }
 CSS
   install_firefox_theme
   connect_flatpak
@@ -264,6 +266,7 @@ show-home=false
 # macOS
 [org/gnome/shell/extensions/kiwimenu]
 icon=10
+activity-menu-visibility=false
 app-store-command='$(command -v snap-store >/dev/null && echo snap-store || echo gnome-software)'
 
 [org/gnome/shell/extensions/user-theme]

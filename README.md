@@ -18,12 +18,17 @@ It asks for your password once. When it finishes, log out and back in.
 
 ## What it does
 
-It repeats, step by step, the setup in [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg) by Datastream, with the values read from the screen:
+It starts from the setup in [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg) by Datastream, with the values read from the screen, and then goes closer to macOS than the video does:
 
 | Part | Result |
 |---|---|
 | Extensions | User Themes, Blur my Shell, Search Light, Dash2Dock Animated, Coverflow Alt-Tab, Compiz alike magic lamp effect. Ubuntu Dock is turned off |
-| Theme | Shell `MacTahoe-Light-green`, applications `MacTahoe-Dark-solid-pink`, and the GTK 4 and Firefox versions |
+| Top bar | System menu and menus of the application on the left, clock on the right, notifications in the top right corner. Made by Kiwi, Kiwi Menu and Global Menu |
+| Windows | Close, minimize and maximize on the left |
+| Theme | Shell `MacTahoe-Light`, applications `MacTahoe-Dark-solid`, and the GTK 4 and Firefox versions, with a blue accent |
+| Light and dark | Theme and icons follow the Dark Style switch of the desktop |
+| Terminal | The colours of the theme and a slightly clear background, instead of Ubuntu's purple |
+| Desktop | Without the Home folder |
 | Rest of the theme | All its variants, to choose in Tweaks: light and dark, solid, 9 accents, 2 styles of window buttons and the Nord scheme. The login screen, LibreWolf, Floorp, Flatpak applications and Dash to Dock are themed too, if you have them |
 | Icons and cursor | `MacTahoe-dark` and `MacTahoe` |
 | Wallpaper | MacTahoe, which changes between day and night with the light and dark styles |
@@ -57,13 +62,15 @@ Every change is installed on these versions in a clean container, where a real G
 
 | Ubuntu | GNOME | Result | Download |
 |---|---|---|---|
-| 22.04 LTS | 42 | Everything | [ISO, 4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
-| 24.04 LTS | 46 | Everything | [ISO, 6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
+| 22.04 LTS | 42 | No clock on the right, system menu or application menus | [ISO, 4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 24.04 LTS | 46 | Everything but the application menus | [ISO, 6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | Everything. Canonical no longer updates this version | [ISO, 5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | Everything | [ISO, 6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
-| 26.10 | 51 | No Dash2Dock or Search Light, which do not support GNOME 51 yet: Ubuntu Dock stays | [ISO, 6.6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
+| 26.10 | 51 | No Dash2Dock or Search Light, which do not support GNOME 51 yet: Ubuntu Dock stays, at the bottom | [ISO, 6.6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
 
 It needs the GNOME desktop, the standard one in Ubuntu. On Kubuntu, Xubuntu or Ubuntu Server it stops without changing anything.
+
+The menus of an application come from its keyboard shortcuts, and on 22.04 and 24.04 an application that is already open changes between light and dark when you close it and open it again.
 
 ## Go back
 
@@ -79,7 +86,7 @@ The login screen is one for the whole computer, so the other users see it too. O
 
 ## Credits
 
-The look is the work of others, downloaded from their own pages when you run the script: [MacTahoe theme](https://github.com/vinceliuice/MacTahoe-gtk-theme) and [icons](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) and [Search Light](https://github.com/icedman/search-light) by icedman, and the authors of each extension. San Francisco is Apple's font and has its own licence; this repository does not include it. Not affiliated with Apple or Canonical.
+The look is the work of others, downloaded from their own pages when you run the script: [MacTahoe theme](https://github.com/vinceliuice/MacTahoe-gtk-theme) and [icons](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) and [Search Light](https://github.com/icedman/search-light) by icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) and [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) by Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) by Unmade, and the authors of each extension. San Francisco is Apple's font and has its own licence; this repository does not include it. Not affiliated with Apple or Canonical.
 
 The name: Lake Tahoe first appeared on a map as Lake Bonpland, after the botanist Aimé Bonpland.
 
