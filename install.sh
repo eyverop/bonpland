@@ -47,6 +47,9 @@ main() {
   add_extension user-theme@gnome-shell-extensions.gcampax.github.com
   add_extension blur-my-shell@aunetx
   add_extension search-light@icedman.github.com icedman/search-light
+  # Closing it moves the focus, which closes it again halfway and crashes GNOME Shell (icedman/search-light#166): stop listening first.
+  [[ ! -d $data/gnome-shell/extensions/search-light@icedman.github.com ]] || sed -i '/^    this\._release_ui();$/{N;s/^\(.*\)\n\(    this\._remove_events();\)$/\2\n\1/}' \
+    "$data/gnome-shell/extensions/search-light@icedman.github.com/extension.js"
   add_extension dash2dock-lite@icedman.github.com icedman/dash2dock-lite
   add_extension CoverflowAltTab@palatis.blogspot.com
   add_extension compiz-alike-magic-lamp-effect@hermes83.github.com
