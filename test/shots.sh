@@ -5,7 +5,7 @@ export DEBIAN_FRONTEND=noninteractive
 here=$(cd "$(dirname "$0")" && pwd)
 if [[ ${1:-} == setup ]]; then
   bash "$here/run.sh" setup || exit 1
-  for p in ubuntu-wallpapers yaru-theme-icon yaru-theme-gtk fonts-ubuntu fonts-noto-color-emoji ubuntu-settings gnome-text-editor ptyxis gnome-calculator xdg-user-dirs adwaita-icon-theme gnome-shell-ubuntu-extensions mutter-common-bin gnome-control-center gnome-sushi loupe; do
+  for p in ubuntu-wallpapers yaru-theme-icon yaru-theme-gtk fonts-ubuntu fonts-noto-color-emoji ubuntu-settings gnome-text-editor ptyxis gnome-calculator xdg-user-dirs adwaita-icon-theme gnome-shell-ubuntu-extensions mutter-common-bin gnome-control-center gnome-sushi loupe gir1.2-adw-1 xdg-desktop-portal-gnome; do
     apt-get install -y -qq --no-install-recommends "$p" >/dev/null 2>&1 || echo "no $p"
   done
   exit
@@ -35,10 +35,10 @@ boot() {
   ev 'Main.overview.hide()'; sleep 4; ev 'Main.messageTray.getSources().forEach(s => s.destroy())'
 }
 point() { ev "global.P.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), $1*global.K, $2*global.K)" >/dev/null; }
-click() { point "$1" "$2"; sleep 0.3; ev "const t=()=>imports.gi.GLib.get_monotonic_time(); global.P.notify_button(t(), ${3:-0x110}, 1); global.P.notify_button(t()+20000, ${3:-0x110}, 0)" >/dev/null; }
+click() { point "$1" "$2"; sleep 0.3; ev "const t=()=>imports.gi.GLib.get_monotonic_time(); global.P.notify_button(t(), ${3:-1}, 1); global.P.notify_button(t()+20000, ${3:-1}, 0)" >/dev/null; }
 open() { # CLASS X Y W H COMMAND...
   "${@:6}" >/dev/null 2>&1 & local i
-  for i in $(seq 25); do sleep 1; [[ $(ev "global.get_window_actors().some(a => (a.meta_window.get_wm_class() || '').toLowerCase().includes('$1'))") == *true* ]] && break; done
+  for i in $(seq 60); do sleep 1; [[ $(ev "global.get_window_actors().some(a => (a.meta_window.get_wm_class() || '').toLowerCase().includes('$1'))") == *true* ]] && break; done
   sleep 2; ev "const w = global.get_window_actors().map(a => a.meta_window).filter(w => (w.get_wm_class() || '').toLowerCase().includes('$1')).pop(); if (w) { w.unmaximize?.(3); w.move_resize_frame(true, $2*global.K, $3*global.K, $4*global.K, $5*global.K); w.activate(global.get_current_time()); } String(w?.get_wm_class())"
 }
 closeall() { ev 'global.get_window_actors().forEach(a => a.meta_window.delete(global.get_current_time()))' >/dev/null; sleep 2; }
@@ -82,7 +82,11 @@ if [[ $PHASE == proposal ]]; then # what would bring it closer to macOS
 fi
 
 if [[ $PHASE == macos ]]; then
-  boot shell; ev 'Main.extensionManager.getUuids().map(u => u + "=" + Main.extensionManager.lookup(u).state).join(" ")'
+  mkdir -p ~/Desktop
+  scheme() { gsettings get org.gnome.desktop.interface color-scheme; timeout 20 gdbus call --session -d org.freedesktop.portal.Desktop -o /org/freedesktop/portal/desktop -m org.freedesktop.portal.Settings.Read org.freedesktop.appearance color-scheme; timeout 20 python3 -c "
+import gi; gi.require_version('Adw','1'); from gi.repository import Adw,Gtk
+Adw.init(); print('adw dark:', Adw.StyleManager.get_default().get_dark(), Gtk.Settings.get_default().find_property('gtk-interface-color-scheme') and Gtk.Settings.get_default().props.gtk_interface_color_scheme)"; ps aux | grep -E "[x]dg-desktop-portal" | awk '{print $11}'; }
+  boot shell; scheme; ev 'Main.extensionManager.getUuids().map(u => u + "=" + Main.extensionManager.lookup(u).state).join(" ")'
   shot desktop; windows; shot windows
   for a in kiwimenu dateMenu quickSettings; do
     i=$(ev "Object.keys(Main.panel.statusArea).find(k => k.toLowerCase().includes('$a'.toLowerCase()))"); i=$(tr -d "(\"') " <<<"${i#*,}"); echo "menu $a: $i"
@@ -93,8 +97,8 @@ if [[ $PHASE == macos ]]; then
   ev 'Main.panel._leftBox.get_children().map(c => [c.get_transformed_position()[0], c.width, c.visible].join(",")).join(" ")'
   click 130 12; sleep 2; shot menu-app; key 0xff1b 1; key 0xff1b 0; sleep 1
   notify=$(gdbus call --session -d org.freedesktop.Notifications -o /org/freedesktop/Notifications -m org.freedesktop.Notifications.Notify Terminal 0 utilities-terminal "Bonpland" "The install has finished." '[]' '{}' 5000); echo "$notify"; sleep 1.5; shot notification; sleep 5
-  gsettings set org.gnome.desktop.interface color-scheme default; sleep 5; shot light-live
-  closeall; windows; shot light; ev "Main.panel.statusArea.quickSettings.menu.open()" >/dev/null; sleep 2; shot light-quick
+  scheme; gsettings set org.gnome.desktop.interface color-scheme default; sleep 5; scheme; shot light-live
+  closeall; pkill nautilus; sleep 3; windows; shot light; ev "Main.panel.statusArea.quickSettings.menu.open()" >/dev/null; sleep 2; shot light-quick
   grep -iE 'JS ERROR|error in ext|-WARNING' /out/shell.log | sort | uniq -c | sort -rn | head -20
   kill "$shell"; exit 0
 fi
