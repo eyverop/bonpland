@@ -47,6 +47,11 @@ main() {
   say "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
   quiet "$work/theme/install.sh" -t all -b -l
+  # Since 26.04 Ubuntu's own theme forces these with !important, over any other theme.
+  cat >> "$HOME/.themes/MacTahoe-Light-green/gnome-shell/gnome-shell.css" <<'CSS'
+#panel, #panel:overview { background-color: transparent !important; }
+#panel .panel-button { font-weight: bold !important; }
+CSS
   install_firefox_theme
 
   say "Installing icons, cursors, wallpaper and font"
@@ -113,7 +118,8 @@ install_firefox_theme() {
   quiet "$work/theme/tweaks.sh" -f || warn "$skipped: its installer failed (see above)."
 }
 
-# Every value below was read from the video, frame by frame.
+# Every value below was read from the video, frame by frame. One differs: the brightness of the panel is 0.6 there,
+# but it had no effect with sigma 0. Newer versions of Blur my Shell do apply it and darken the bar.
 settings() {
   cat <<INI
 [org/gnome/desktop/background]
@@ -150,7 +156,7 @@ blur=true
 customize=true
 static-blur=false
 sigma=0
-brightness=0.6
+brightness=1.0
 override-background=false
 unblur-in-overview=false
 

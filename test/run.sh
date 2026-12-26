@@ -67,9 +67,11 @@ call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false fal
 
 bad=0
 for dir in ~/.local/share/gnome-shell/extensions/*/; do
-  uuid=$(basename "$dir"); state=$(gnome-extensions info "$uuid" | sed -n 's/.*State: //p')
-  echo "$uuid: $state"; [[ $state == ENABLED || $state == ACTIVE ]] || bad=1
+  uuid=$(basename "$dir"); state=$(call /org/gnome/Shell org.gnome.Shell.Eval "Main.extensionManager.lookup('$uuid')?.state")
+  echo "$uuid: $state"; [[ $state == "(true, '1')" ]] || bad=1 # 1 is active
 done
+bar=$(call /org/gnome/Shell org.gnome.Shell.Eval '[Main.panel.get_theme_node().get_background_color().alpha, Main.panel.statusArea.dateMenu.get_theme_node().get_font().get_weight()].join()')
+[[ $bar == *'0,700'* ]] || fail "the top bar is not transparent and bold: $bar"
 python3 - <<'PY' || fail "Blur my Shell ignores the values of the video"
 import os
 from gi.repository import Gio
@@ -77,7 +79,7 @@ base = 'org.gnome.shell.extensions.blur-my-shell'
 source = Gio.SettingsSchemaSource.new_from_directory(
     os.path.expanduser('~/.local/share/gnome-shell/extensions/blur-my-shell@aunetx/schemas'), None, False)
 get = lambda name: Gio.Settings.new_full(source.lookup(name, False), None, None)
-for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 0.6):
+for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0):
     s = get(f'{base}.{part}')
     if 'pipeline' in s.props.settings_schema.list_keys() and 'pipelines' in get(base).props.settings_schema.list_keys():
         effect = get(base).get_value('pipelines').unpack()[s.get_string('pipeline')]['effects'][0]
