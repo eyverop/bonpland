@@ -69,7 +69,7 @@ for f in ~/.themes/MacTahoe-{Light-green/gnome-shell,Dark-solid-pink/gtk-3.0} ~/
   [[ -e $f ]] || fail "$f missing"
 done
 [[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 8 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
-fc-list | grep -q 'SF Pro Display' || fail "font missing"
+[[ $(fc-list) == *'SF Pro Display'* ]] || fail "font missing"
 # Every key we write must exist in the installed extension with a value it accepts.
 for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light; do
   dir=~/.local/share/gnome-shell/extensions/${name%:*}/schemas id=org.gnome.shell.extensions.${name#*:}
@@ -81,9 +81,13 @@ for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedma
 done
 
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
-gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/shell.log 2>&1 &
 call() { gdbus call --session --timeout 20 -d org.gnome.Shell -o "$1" -m "$2" "${@:3}"; }
-for _ in $(seq 60); do call /org/gnome/Shell org.gnome.Shell.Eval 'Main.layoutManager._startingUp' 2>/dev/null | grep -q false && break; sleep 1; done
+boot() { # NAME [VARIABLE=VALUE...]
+  env "${@:2}" gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >"/out/$1.log" 2>&1 & shell=$!
+  for _ in $(seq 40); do [[ $(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.layoutManager._startingUp' 2>/dev/null) != *false* ]] || break; sleep 1; done
+}
+stop() { kill "$shell"; wait "$shell" || true; }
+boot shell
 call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.hide()' || { grep -m4 -A14 -E 'JS ERROR|-ERROR' /out/shell.log; tail -5 /out/shell.log; fail "GNOME Shell did not start"; }
 sleep 6
 call /org/gnome/Shell org.gnome.Shell.Eval 'Main.messageTray.getSources().forEach(s => s.destroy())' || true
@@ -120,16 +124,29 @@ for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0), ('a
 PY
 grep -iE 'JS ERROR|error in extension' /out/shell.log | sort | uniq -c | head -20 || true
 (( bad == 0 )) || fail "some extension did not load"
+stop
 
-kill %1; wait %1 || true
+# Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
+boot other GSETTINGS_BACKEND=memory
+call /org/gnome/Shell org.gnome.Shell.Eval "const s = new imports.gi.Gio.Settings({schema_id: 'org.gnome.desktop.interface'}); s.set_string('gtk-theme', 'Yaru-blue-dark'); s.set_string('color-scheme', 'prefer-dark'); Main.overview.hide()"
+sleep 3
+style=$(call /org/gnome/Shell org.gnome.Shell.Eval 'imports.gi.St.ThemeContext.get_for_stage(global.stage).get_theme().default_stylesheet?.get_uri()')
+echo "style of another user: $style"
+[[ $style == *.css* ]] || { echo "FAIL: another user has no style"; bad=1; }
+call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/other.png || true
+stop
 
-# The login screen: GNOME Shell in the mode that GDM uses.
-GNOME_SHELL_SESSION_MODE=gdm gnome-shell --headless --unsafe-mode --mode=gdm --virtual-monitor 1920x1080 >/out/login.log 2>&1 &
-sleep 12
-call /org/gnome/Shell org.gnome.Shell.Eval '[Main.sessionMode.currentMode, Main.layoutManager._startingUp, String(Main.screenShield), St.ThemeContext.get_for_stage(global.stage).get_theme().application_stylesheet, St.ThemeContext.get_for_stage(global.stage).get_theme().default_stylesheet?.get_uri()].join(" ")' || true
+# The login screen: GNOME Shell in the mode that GDM uses. It only draws it if GDM itself answers.
+sudo /usr/sbin/gdm3 >/out/gdm.log 2>&1 &
+for _ in $(seq 20); do ! busctl --system status org.gnome.DisplayManager >/dev/null 2>&1 || break; sleep 0.5; done
+boot login GNOME_SHELL_SESSION_MODE=gdm
+sleep 4
+background=$(call /org/gnome/Shell org.gnome.Shell.Eval '[Main.screenShield._dialog?.constructor.name, Main.screenShield._lockDialogGroup.get_theme_node().get_background_image()?.get_uri()].join(" ")')
+echo "login screen: $background"
+[[ $background == *background.png* ]] || { echo "FAIL: the login screen does not show the theme"; bad=1; }
 call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/login.png || true
-grep -E 'JS ERROR' /out/login.log | sort | uniq -c || true
-kill %2; wait %2 || true
+grep -h 'JS ERROR' /out/other.log /out/login.log | sort | uniq -c || true
+stop; sudo pkill -x gdm3 || true
 
 mv ~/dock "$dock"
 bash "$here/../install.sh" --restore
@@ -141,4 +158,5 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 [[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
+(( bad == 0 )) || fail "see above"
 echo "OK $(gnome-shell --version)"

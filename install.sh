@@ -132,7 +132,11 @@ add_extension() { # UUID [GITHUB_REPO used when extensions.gnome.org has no buil
 connect_flatpak() {
   command -v flatpak >/dev/null || return 0
   flatpak override --user --filesystem=xdg-config/gtk-3.0 --filesystem=xdg-config/gtk-4.0
-  quiet "$work/theme/tweaks.sh" -F -c dark -o solid -t pink || warn "Flatpak applications keep their own theme."
+  # The theme script wants appstream-compose, gone since Ubuntu 26.10. It only writes a catalogue entry, which a theme does not need.
+  appstream-compose() { :; }
+  export -f appstream-compose
+  { sudo apt-get install -y -qq ostree </dev/null >/dev/null && quiet "$work/theme/tweaks.sh" -F -c dark -o solid -t pink \
+    && flatpak info --user "$flatpak_theme" >/dev/null; } || warn "Flatpak applications keep their own theme."
 }
 
 install_login_theme() {
