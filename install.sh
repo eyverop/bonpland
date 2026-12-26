@@ -54,7 +54,7 @@ main() {
   mkdir -p "$data/icons" "$data/fonts" "$data/gnome-background-properties"
   quiet "$work/icons/install.sh"
   quiet "$work/theme/wallpaper/install-gnome-backgrounds.sh"
-  curl -fsSL -o "$data/fonts/SF-Pro-Display-Regular.otf" \
+  curl -fsSL --retry 5 -o "$data/fonts/SF-Pro-Display-Regular.otf" \
     https://raw.githubusercontent.com/sahibjotsaggu/San-Francisco-Pro-Fonts/master/SF-Pro-Display-Regular.otf
   fc-cache -f "$data/fonts"
 
@@ -75,11 +75,11 @@ supports() { # DIR: does the extension declare the running GNOME version?
 add_extension() { # UUID [GITHUB_REPO used when extensions.gnome.org has no build for this GNOME]
   local dir=$work/$1
   mkdir -p "$dir" "$data/gnome-shell/extensions"
-  curl -fsSL -o "$dir.zip" "https://extensions.gnome.org/download-extension/$1.shell-extension.zip?shell_version=$shell"
+  curl -fsSL --retry 5 -o "$dir.zip" "https://extensions.gnome.org/download-extension/$1.shell-extension.zip?shell_version=$shell"
   unzip -q "$dir.zip" -d "$dir"
   if ! supports "$dir" && [[ -n ${2:-} ]]; then
     rm -rf "$dir"; mkdir "$dir"
-    curl -fsSL "https://codeload.github.com/$2/tar.gz/HEAD" | tar xz --strip-components=1 -C "$dir"
+    curl -fsSL --retry 5 "https://codeload.github.com/$2/tar.gz/HEAD" | tar xz --strip-components=1 -C "$dir"
   fi
   supports "$dir" || { warn "$1 does not support GNOME $shell yet, skipped."; return 0; }
   glib-compile-schemas "$dir/schemas"
