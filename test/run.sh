@@ -7,13 +7,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 if [[ $EUID == 0 ]]; then
   apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
   apt-get install -y -qq --no-install-recommends sudo ca-certificates curl dconf-cli dbus dbus-user-session gnome-shell \
-    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 fontconfig nautilus >/dev/null
+    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell fontconfig nautilus >/dev/null
   curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/mozilla.asc
   echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
   printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
   apt-get update -qq; apt-get install -y -qq --no-install-recommends firefox >/dev/null
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
-  mkdir -p /run/dbus /run/user/1000 /out; chown tester /run/user/1000 /out; chmod 700 /run/user/1000
+  mkdir -p /run/dbus /run/user/1000 /out /tmp/.X11-unix; chmod 1777 /tmp/.X11-unix; chown tester /run/user/1000 /out; chmod 700 /run/user/1000
   dbus-daemon --system --fork
   exec sudo -u tester -H env -u SUDO_USER XDG_RUNTIME_DIR=/run/user/1000 dbus-run-session bash "$here/run.sh"
 fi

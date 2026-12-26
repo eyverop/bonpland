@@ -21,7 +21,7 @@ main() {
 
   # Runs a noisy upstream script quietly. stdin is closed because it may be this very script;
   # TERM is fixed because the theme installer aborts on a terminal it cannot animate.
-  quiet() { TERM=xterm "$@" </dev/null >"$work/log" 2>&1 || { tail -30 "$work/log" >&2; return 1; }; }
+  quiet() { TERM=xterm "$@" </dev/null >"$work/log" 2>&1 || { warn "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
 
   say "Installing packages (GNOME $shell)"
   sudo apt-get update -qq </dev/null
@@ -59,7 +59,8 @@ main() {
   fc-cache -f "$data/fonts"
 
   say "Applying the settings"
-  dconf reset -f /org/gnome/shell/extensions/blur-my-shell/
+  # What the video leaves untouched must be at its default too.
+  for name in blur-my-shell dash2dock-lite search-light; do dconf reset -f "/org/gnome/shell/extensions/$name/"; done
   settings | dconf load /
   enable_extensions "${extensions[@]}"
 
@@ -168,8 +169,6 @@ trash-icon=true
 downloads-icon=true
 animation-magnify=0.2
 animation-spread=0.23
-animation-rise=0.25
-animation-bounce-height=0.75
 
 [org/gnome/shell/extensions/search-light]
 border-radius=7.0
