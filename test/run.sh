@@ -13,7 +13,8 @@ if [[ ${1:-} == setup ]]; then
   echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
   printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
   apt-get update -qq
-  apt-get install -y -qq --no-install-recommends firefox eog totem gnome-calendar shotwell gnome-terminal gnome-system-monitor >/dev/null
+  apt-get install -y -qq --no-install-recommends firefox eog totem gnome-calendar shotwell gnome-terminal gnome-system-monitor gdm3 flatpak >/dev/null
+  systemctl mask gdm gdm3 # there is no screen to start it on
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
   exit
 fi
@@ -34,7 +35,31 @@ gsettings set org.gnome.shell enabled-extensions "['mine@example.com']"
 dconf write /org/gnome/shell/extensions/blur-my-shell/settings-version 15
 mkdir -p ~/.mozilla/firefox/abc.default/chrome; echo 'user_pref("mine", 1);' > ~/.mozilla/firefox/abc.default/user.js
 
+dock=~/.local/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com # what matters here is its style file
+mkdir -p "$dock"; echo mine > "$dock/stylesheet.css"
+login=/usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource
+cp "$login" /tmp/login.gresource
+flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user -y --noninteractive flathub org.gtk.Gtk3theme.Adwaita-dark >/dev/null # any runtime tells the architecture
+flatpak override --user --env=MINE=1
+
 SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"
+
+for variant in Light Dark-solid Dark-solid-alt-pink Light-alt-green-nord Dark-solid-pink-nord; do
+  [[ -e ~/.themes/MacTahoe-$variant/gtk-3.0/gtk.css ]] || fail "variant $variant missing: $(ls ~/.themes)"
+done
+[[ -e $dock/stylesheet.css.bak && ! -e $dock/stylesheet.css ]] || fail "Dash to Dock keeps its style"
+mv "$dock" ~/dock # not a real extension: out of the way of the shell
+flatpak info --user org.gtk.Gtk3theme.MacTahoe-Dark-solid-pink >/dev/null || fail "Flatpak theme missing"
+[[ $(flatpak override --user --show) == *xdg-config/gtk-4.0* ]] || fail "Flatpak cannot read the GTK 4 theme"
+# The login screen reads the same names as before, now with the new style.
+[[ $(readlink -f /usr/share/gnome-shell/gdm-theme.gresource) == "$login" ]] || fail "GDM reads $(readlink -f /usr/share/gnome-shell/gdm-theme.gresource)"
+echo "login theme, files that are gone:"; comm -23 <(gresource list /tmp/login.gresource | sort) <(gresource list "$login" | sort)
+gresource extract "$login" /org/gnome/shell/theme/gdm.css | grep background.png >/dev/null || fail "login screen without the theme"
+[[ ! -e $login.bak ]] || fail "old login theme left behind"
+# Options after the install line reach the theme, and a wrong one stops there.
+if refused=$(bash "$here/../install.sh" --nope 2>&1); then fail "a wrong option was accepted"; fi
+[[ $refused == *"Unrecognized installation option"* ]] || fail "options do not reach the theme: $refused"
 
 grep -q mine ~/.local/share/bonpland/backup-*/firefox/.mozilla/firefox/abc.default/user.js || fail "user.js was not backed up"
 grep -q legacyUserProfileCustomizations ~/.mozilla/firefox/abc.default/user.js || fail "Firefox theme missing"
@@ -44,7 +69,7 @@ for f in ~/.themes/MacTahoe-{Light-green/gnome-shell,Dark-solid-pink/gtk-3.0} ~/
   [[ -e $f ]] || fail "$f missing"
 done
 [[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 8 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
-fc-list | grep -q 'SF Pro Display' || fail "font missing"
+[[ $(fc-list) == *'SF Pro Display'* ]] || fail "font missing"
 # Every key we write must exist in the installed extension with a value it accepts.
 for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light; do
   dir=~/.local/share/gnome-shell/extensions/${name%:*}/schemas id=org.gnome.shell.extensions.${name#*:}
@@ -56,9 +81,13 @@ for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedma
 done
 
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
-gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/shell.log 2>&1 &
 call() { gdbus call --session --timeout 20 -d org.gnome.Shell -o "$1" -m "$2" "${@:3}"; }
-for _ in $(seq 60); do call /org/gnome/Shell org.gnome.Shell.Eval 'Main.layoutManager._startingUp' 2>/dev/null | grep -q false && break; sleep 1; done
+boot() { # NAME [VARIABLE=VALUE...]
+  env "${@:2}" gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >"/out/$1.log" 2>&1 & shell=$!
+  for _ in $(seq 40); do [[ $(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.layoutManager._startingUp' 2>/dev/null) != *false* ]] || break; sleep 1; done
+}
+stop() { kill "$shell"; wait "$shell" || true; }
+boot shell
 call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.hide()' || { grep -m4 -A14 -E 'JS ERROR|-ERROR' /out/shell.log; tail -5 /out/shell.log; fail "GNOME Shell did not start"; }
 sleep 6
 call /org/gnome/Shell org.gnome.Shell.Eval 'Main.messageTray.getSources().forEach(s => s.destroy())' || true
@@ -81,7 +110,7 @@ base = 'org.gnome.shell.extensions.blur-my-shell'
 source = Gio.SettingsSchemaSource.new_from_directory(
     os.path.expanduser('~/.local/share/gnome-shell/extensions/blur-my-shell@aunetx/schemas'), None, False)
 get = lambda name: Gio.Settings.new_full(source.lookup(name, False), None, None)
-for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0):
+for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0), ('appfolder', 30, 1.0):
     s = get(f'{base}.{part}')
     if 'pipeline' in s.props.settings_schema.list_keys() and 'pipelines' in get(base).props.settings_schema.list_keys():
         effect = get(base).get_value('pipelines').unpack()[s.get_string('pipeline')]['effects'][0]
@@ -95,12 +124,41 @@ for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0):
 PY
 grep -iE 'JS ERROR|error in extension' /out/shell.log | sort | uniq -c | head -20 || true
 (( bad == 0 )) || fail "some extension did not load"
+stop
 
-# The commands of "Go back" in the README must leave everything as it was.
-kill %1; wait %1 || true
-bash <(sed -n '/^backup=/,/^```/{/^```/!p}' "$here/../README.md")
+# Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
+boot other GSETTINGS_BACKEND=memory
+call /org/gnome/Shell org.gnome.Shell.Eval "const s = new imports.gi.Gio.Settings({schema_id: 'org.gnome.desktop.interface'}); s.set_string('gtk-theme', 'Yaru-blue-dark'); s.set_string('color-scheme', 'prefer-dark'); Main.overview.hide()"
+sleep 3
+style=$(call /org/gnome/Shell org.gnome.Shell.Eval 'imports.gi.St.ThemeContext.get_for_stage(global.stage).get_theme().default_stylesheet?.get_uri()')
+echo "style of another user: $style"
+[[ $style == *.css* ]] || { echo "FAIL: another user has no style"; bad=1; }
+call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/other.png || true
+stop
+
+# The login screen: GNOME Shell in the mode that GDM uses. It only draws it if GDM itself answers.
+sudo /usr/sbin/gdm3 >/dev/null 2>&1 &
+for _ in $(seq 20); do ! busctl --system status org.gnome.DisplayManager >/dev/null 2>&1 || break; sleep 0.5; done
+session=()
+[[ $(gnome-shell --version) != *' 42.'* ]] || session=(XDG_SESSION_ID=none) # without one, GNOME 42 breaks outside a real session
+boot login GNOME_SHELL_SESSION_MODE=gdm "${session[@]}"
+sleep 4
+background=$(call /org/gnome/Shell org.gnome.Shell.Eval '[Main.screenShield._dialog?.constructor.name, Main.screenShield._lockDialogGroup.get_theme_node().get_background_image()?.get_uri()].join(" ")')
+echo "login screen: $background"
+[[ $background == *background.png* ]] || { echo "FAIL: the login screen does not show the theme"; bad=1; }
+call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/login.png || true
+grep -h 'JS ERROR' /out/other.log /out/login.log | sort | uniq -c || true
+stop; sudo pkill -x gdm3 || true
+
+mv ~/dock "$dock"
+bash "$here/../install.sh" --restore
+cmp /tmp/login.gresource "$login" || fail "login screen not restored"
+[[ $(<"$dock/stylesheet.css") == mine ]] || fail "Dash to Dock not restored"
+[[ $(flatpak override --user --show) == *MINE=1* && $(flatpak override --user --show) != *gtk-4.0* ]] || fail "Flatpak not restored: $(flatpak override --user --show)"
+! flatpak info --user org.gtk.Gtk3theme.MacTahoe-Dark-solid-pink >/dev/null 2>&1 || fail "Flatpak theme left behind"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == "['mine@example.com']" ]] || fail "extensions not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 [[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
+(( bad == 0 )) || fail "see above"
 echo "OK $(gnome-shell --version)"

@@ -24,12 +24,32 @@ It repeats, step by step, the setup in [I Turned my Linux into MacOS](https://ww
 |---|---|
 | Extensions | User Themes, Blur my Shell, Search Light, Dash2Dock Animated, Coverflow Alt-Tab, Compiz alike magic lamp effect. Ubuntu Dock is turned off |
 | Theme | Shell `MacTahoe-Light-green`, applications `MacTahoe-Dark-solid-pink`, and the GTK 4 and Firefox versions |
+| Rest of the theme | All its variants, to choose in Tweaks: light and dark, solid, 9 accents, 2 styles of window buttons and the Nord scheme. The login screen, LibreWolf, Floorp, Flatpak applications and Dash to Dock are themed too, if you have them |
 | Icons and cursor | `MacTahoe-dark` and `MacTahoe` |
 | Wallpaper | MacTahoe, which changes between day and night with the light and dark styles |
 | Font | SF Pro Display 11 |
 | Dock | Files, Image Viewer, Videos, Calendar, Firefox, Shotwell, Terminal and System Monitor, if you have them, plus Downloads and Trash |
 
 Open the search, the Spotlight equivalent, with <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Space</kbd>.
+
+### Other options of the theme
+
+Some options of the [MacTahoe theme](https://github.com/vinceliuice/MacTahoe-gtk-theme) exclude each other, so the video decides. To choose another, add it after `-s --`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --shell -i ubuntu -h bigger
+```
+
+| Option | Result |
+|---|---|
+| `--shell -i apple` | Icon in the Activities button: `apple`, `ubuntu`, `tux`, `gnome`, `debian`... |
+| `--shell -h bigger` | Height of the top bar: `smaller` or `bigger` |
+| `--shell -sf` | Smaller text in the top bar and menus |
+| `--shell -ns` | Menus without shadow |
+| `--round` | Maximized windows keep their round corners |
+| `--darker` | Darker dark variants |
+| `-f` | Fixed accent colour |
+| `-HD` | Sizes for high definition screens |
 
 ## Compatibility
 
@@ -47,24 +67,15 @@ It needs the GNOME desktop, the standard one in Ubuntu. On Kubuntu, Xubuntu or U
 
 ## Go back
 
-Before it changes a setting, it saves all of them in `~/.local/share/bonpland/backup-<date>`, along with your GTK 4 folder and the `user.js` and `chrome` of each Firefox profile. To restore the oldest copy, the one from before the first install, close Firefox and run:
+Before it changes a setting, it saves all of them in `~/.local/share/bonpland/backup-<date>`, along with your GTK 4 folder, your Flatpak permissions and the `user.js` and `chrome` of each Firefox profile. To restore the oldest copy, the one from before the first install, close Firefox and run:
 
 ```sh
-backup=$(ls -d ~/.local/share/bonpland/backup-* | head -1)
-if [ -f "$backup/dconf.ini" ]; then
-  dconf reset -f / && dconf load / < "$backup/dconf.ini"
-  rm -rf ~/.config/gtk-4.0
-  [ ! -d "$backup/gtk-4.0" ] || cp -a "$backup/gtk-4.0" ~/.config/
-  if [ -d "$backup/firefox" ]; then
-    (cd "$backup/firefox" && find . -type d -name '*default*' -prune) | while read -r profile; do
-      rm -rf ~/"$profile/user.js" ~/"$profile/chrome"
-    done
-    cp -r "$backup/firefox/." ~/
-  fi
-fi
+curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
-Then log out and back in.
+It also puts back Ubuntu's login screen. Then log out and back in. The extensions, themes, icons and packages stay on the disk, unused.
+
+The login screen is one for the whole computer, so the other users see it too. On Ubuntu 22.04 and 24.04 it shares its style with the desktop, so their top bar and menus change as well. When Ubuntu updates its own theme, that screen goes back to normal: run the install line again to theme it.
 
 ## Credits
 

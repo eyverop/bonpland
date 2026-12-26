@@ -24,12 +24,32 @@ Repite paso a paso la configuración de [I Turned my Linux into MacOS](https://w
 |---|---|
 | Extensiones | User Themes, Blur my Shell, Search Light, Dash2Dock Animated, Coverflow Alt-Tab, Compiz alike magic lamp effect. Ubuntu Dock queda apagado |
 | Tema | Shell `MacTahoe-Light-green`, aplicaciones `MacTahoe-Dark-solid-pink`, y las versiones de GTK 4 y Firefox |
+| Resto del tema | Todas sus variantes, para elegir en Retoques: clara y oscura, sólida, 9 acentos, 2 estilos de botones de ventana y el esquema Nord. También la pantalla de inicio de sesión, LibreWolf, Floorp, las aplicaciones Flatpak y Dash to Dock, si los tienes |
 | Iconos y cursor | `MacTahoe-dark` y `MacTahoe` |
 | Fondo | MacTahoe, que cambia entre día y noche con los estilos claro y oscuro |
 | Fuente | SF Pro Display 11 |
 | Dock | Archivos, Visor de imágenes, Videos, Calendario, Firefox, Shotwell, Terminal y Monitor del sistema, si los tienes, más Descargas y Papelera |
 
 El buscador, equivalente a Spotlight, se abre con <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Espacio</kbd>.
+
+### Otras opciones del tema
+
+Algunas opciones del [tema MacTahoe](https://github.com/vinceliuice/MacTahoe-gtk-theme) se excluyen entre sí, y ahí manda el video. Para elegir otra, añádela después de `-s --`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --shell -i ubuntu -h bigger
+```
+
+| Opción | Resultado |
+|---|---|
+| `--shell -i apple` | Icono del botón Actividades: `apple`, `ubuntu`, `tux`, `gnome`, `debian`... |
+| `--shell -h bigger` | Altura de la barra superior: `smaller` o `bigger` |
+| `--shell -sf` | Texto más pequeño en la barra y los menús |
+| `--shell -ns` | Menús sin sombra |
+| `--round` | Las ventanas maximizadas conservan las esquinas redondas |
+| `--darker` | Variantes oscuras más oscuras |
+| `-f` | Color de acento fijo |
+| `-HD` | Tamaños para pantallas de alta definición |
 
 ## Compatibilidad
 
@@ -47,24 +67,15 @@ Necesita el escritorio GNOME, el normal de Ubuntu. En Kubuntu, Xubuntu o Ubuntu 
 
 ## Volver atrás
 
-Antes de cambiar un ajuste los guarda todos en `~/.local/share/bonpland/backup-<fecha>`, junto con tu carpeta de GTK 4 y el `user.js` y `chrome` de cada perfil de Firefox. Para recuperar la copia más antigua, la de antes de la primera instalación, cierra Firefox y ejecuta:
+Antes de cambiar un ajuste los guarda todos en `~/.local/share/bonpland/backup-<fecha>`, junto con tu carpeta de GTK 4, tus permisos de Flatpak y el `user.js` y `chrome` de cada perfil de Firefox. Para recuperar la copia más antigua, la de antes de la primera instalación, cierra Firefox y ejecuta:
 
 ```sh
-backup=$(ls -d ~/.local/share/bonpland/backup-* | head -1)
-if [ -f "$backup/dconf.ini" ]; then
-  dconf reset -f / && dconf load / < "$backup/dconf.ini"
-  rm -rf ~/.config/gtk-4.0
-  [ ! -d "$backup/gtk-4.0" ] || cp -a "$backup/gtk-4.0" ~/.config/
-  if [ -d "$backup/firefox" ]; then
-    (cd "$backup/firefox" && find . -type d -name '*default*' -prune) | while read -r profile; do
-      rm -rf ~/"$profile/user.js" ~/"$profile/chrome"
-    done
-    cp -r "$backup/firefox/." ~/
-  fi
-fi
+curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
-Después cierra la sesión y vuelve a entrar.
+También devuelve la pantalla de inicio de sesión de Ubuntu. Después cierra la sesión y vuelve a entrar. Las extensiones, los temas, los iconos y los paquetes se quedan en el disco, sin usarse.
+
+La pantalla de inicio de sesión es una para todo el equipo, así que los demás usuarios también la ven. En Ubuntu 22.04 y 24.04 comparte el estilo con el escritorio, así que también cambian su barra superior y sus menús. Cuando Ubuntu actualiza su propio tema, esa pantalla vuelve a la normal: ejecuta otra vez la línea de instalación para cambiarla.
 
 ## Créditos
 
