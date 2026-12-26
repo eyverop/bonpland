@@ -16,17 +16,21 @@ main() {
 
   shell=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
   data=$HOME/.local/share
+  login_theme=/usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource
+  dash_to_dock=dash-to-dock@micxgx.gmail.com
+  flatpak_theme=org.gtk.Gtk3theme.MacTahoe-Dark-solid-pink
+  [[ ${1:-} != --restore ]] || { restore; exit; }
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
 
   # Runs a noisy upstream script quietly. stdin is closed because it may be this very script;
   # The theme installer aborts on a terminal it cannot animate, and on Ubuntu 25.10 "logname" can give it no user.
-  quiet() { TERM=xterm SUDO_USER=$(id -un) bash "$@" </dev/null >"$work/log" 2>&1 || { warn "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
+  quiet() { ${as_root:-} env TERM=xterm SUDO_USER="$(id -un)" bash "$@" </dev/null >"$work/log" 2>&1 || { warn "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
 
   say "Installing packages (GNOME $shell)"
   sudo apt-get update -qq </dev/null
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl unzip sassc procps psmisc dconf-cli \
-    libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi \
+    libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi imagemagick \
     gnome-tweaks gnome-shell-extension-manager </dev/null >/dev/null
 
   backup=$data/bonpland/backup-$(date +%Y%m%d-%H%M%S)
@@ -35,6 +39,8 @@ main() {
   dconf dump / > "$work/dconf.ini" # a failed dump must not leave an empty file, which would restore as "all defaults"
   mv "$work/dconf.ini" "$backup/"
   [[ ! -d $HOME/.config/gtk-4.0 ]] || cp -a "$HOME/.config/gtk-4.0" "$backup/"
+  mkdir "$backup/flatpak"
+  [[ ! -e $data/flatpak/overrides/global ]] || cp -a "$data/flatpak/overrides/global" "$backup/flatpak/"
 
   say "Installing the GNOME extensions"
   extensions=()
@@ -47,12 +53,16 @@ main() {
 
   say "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
-  quiet "$work/theme/install.sh" -t all -b -l
+  quiet "$work/theme/install.sh" -t all -a normal -a alt -s standard -s nord -b -l "$@"
   # Since 26.04 Ubuntu's own theme forces a black bar with !important, over any other theme.
   cat >> "$HOME/.themes/MacTahoe-Light-green/gnome-shell/gnome-shell.css" <<'CSS'
 #panel, #panel:overview { background-color: transparent !important; }
 CSS
   install_firefox_theme
+  connect_flatpak
+  # Dash to Dock from extensions.gnome.org brings its own style, which hides the one of the theme.
+  [[ ! -d $data/gnome-shell/extensions/$dash_to_dock ]] || quiet "$work/theme/tweaks.sh" -d || warn "Dash to Dock keeps its own style."
+  install_login_theme
 
   say "Installing icons, cursors, wallpaper and font"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-icon-theme.git "$work/icons"
@@ -71,6 +81,32 @@ CSS
 
   say "Done. Log out and back in to see it."
   echo "    Search: Ctrl+Super+Space. Your old settings: $backup"
+}
+
+restore() { # Leaves everything as the oldest backup, the one from before the first install.
+  local profile
+  backup=$(find "$data/bonpland" -maxdepth 1 -name 'backup-*' 2>/dev/null | sort | head -1)
+  [[ -n $backup && -f $backup/dconf.ini ]] || die "There is no backup in $data/bonpland."
+  [[ ! -d $backup/firefox ]] || ! pidof firefox firefox-bin >/dev/null || die "Close Firefox and run this again."
+  say "Restoring $backup"
+  # Only if it is not Ubuntu's own file. It comes from the package because Ubuntu may have been updated since.
+  [[ $(dpkg --verify yaru-theme-gnome-shell 2>/dev/null) != *"$login_theme"* ]] || restore_login_theme
+  dconf reset -f /
+  dconf load / < "$backup/dconf.ini"
+  rm -rf "$HOME/.config/gtk-4.0"
+  [[ ! -d $backup/gtk-4.0 ]] || cp -a "$backup/gtk-4.0" "$HOME/.config/"
+  if [[ -d $backup/firefox ]]; then
+    while read -r profile; do rm -rf "${HOME:?}/$profile/"{user.js,chrome}; done < <(cd "$backup/firefox" && find . -type d -name '*default*' -prune)
+    cp -a "$backup/firefox/." "$HOME/"
+  fi
+  if [[ -d $backup/flatpak ]] && command -v flatpak >/dev/null; then
+    rm -f "$data/flatpak/overrides/global"
+    [[ ! -e $backup/flatpak/global ]] || cp -a "$backup/flatpak/global" "$data/flatpak/overrides/"
+    ! flatpak info --user "$flatpak_theme" >/dev/null 2>&1 || flatpak uninstall --user -y "$flatpak_theme"
+  fi
+  local style=$data/gnome-shell/extensions/$dash_to_dock/stylesheet.css
+  [[ ! -e $style.bak ]] || mv -f "$style.bak" "$style"
+  say "Done. Log out and back in to see it."
 }
 
 supports() { # DIR: does the extension declare the running GNOME version?
@@ -93,16 +129,35 @@ add_extension() { # UUID [GITHUB_REPO used when extensions.gnome.org has no buil
   extensions+=("$1")
 }
 
-firefox_profiles() {
+connect_flatpak() {
+  command -v flatpak >/dev/null || return 0
+  flatpak override --user --filesystem=xdg-config/gtk-3.0 --filesystem=xdg-config/gtk-4.0
+  quiet "$work/theme/tweaks.sh" -F -c dark -o solid -t pink || warn "Flatpak applications keep their own theme."
+}
+
+install_login_theme() {
+  [[ -e /usr/sbin/gdm3 && -e $login_theme ]] || { warn "Login screen skipped: it is not the standard one of Ubuntu."; return 0; }
+  if ! as_root=sudo quiet "$work/theme/tweaks.sh" -g || [[ $(gresource list "$login_theme") != */gdm.css* ]]; then
+    warn "Login screen skipped: putting Ubuntu's own back."
+    restore_login_theme || die "Before you restart, run: sudo apt install --reinstall yaru-theme-gnome-shell"
+  fi
+  sudo rm -f "$login_theme.bak" # after an update of Ubuntu this copy would be of another version
+}
+
+restore_login_theme() {
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --reinstall yaru-theme-gnome-shell </dev/null >/dev/null
+}
+
+firefox_profiles() { # every place where the theme script looks for them
   local dir
-  for dir in "$HOME"/{snap/firefox/common/.mozilla/firefox,.var/app/org.mozilla.firefox/.mozilla/firefox,.mozilla/firefox,.config/mozilla/firefox}/*default*; do
+  for dir in "$HOME"/{snap/firefox/common/.mozilla/firefox,.var/app/org.mozilla.firefox/{.,config/}mozilla/firefox,.mozilla/firefox,.config/mozilla/firefox,.librewolf,.var/app/io.gitlab.librewolf-community/.librewolf,.floorp,.var/app/one.ablaze.floorp/.floorp}/*default*; do
     [[ ! -d $dir ]] || printf '%s\n' "$dir"
   done
 }
 
 install_firefox_theme() {
   local profile item saved skipped="Firefox theme skipped"
-  command -v firefox >/dev/null || { warn "$skipped: Firefox is not installed."; return 0; }
+  command -v firefox >/dev/null || flatpak info org.mozilla.firefox >/dev/null 2>&1 || { warn "$skipped: Firefox is not installed."; return 0; }
   if pidof firefox firefox-bin >/dev/null; then
     printf '  Close Firefox and press Enter to theme it too... '
     { read -r </dev/tty; } 2>/dev/null || true
@@ -124,7 +179,8 @@ install_firefox_theme() {
   quiet "$work/theme/tweaks.sh" -f || warn "$skipped: its installer failed (see above)."
 }
 
-# Every value below was read from the video, frame by frame. One differs: the brightness of the panel is 0.6 there,
+# Every value below was read from the video, frame by frame. What it does not set follows the author of the theme:
+# overview, appfolder and dash-to-dock (blur-my-shell.png in the theme repository). One differs: the brightness of the panel is 0.6 there,
 # but it had no effect with sigma 0. Newer versions of Blur my Shell do apply it and darken the bar.
 settings() {
   cat <<INI
@@ -166,6 +222,27 @@ brightness=1.0
 override-background=false
 unblur-in-overview=false
 
+[org/gnome/shell/extensions/blur-my-shell/overview]
+blur=true
+style-components=0
+
+[org/gnome/shell/extensions/blur-my-shell/appfolder]
+blur=true
+customize=true
+sigma=30
+brightness=1.0
+style-dialogs=2
+
+[org/gnome/shell/extensions/blur-my-shell/dash-to-dock]
+blur=true
+static-blur=true
+override-background=false
+unblur-in-overview=true
+
+# Ubuntu Dock reads this too.
+[org/gnome/shell/extensions/dash-to-dock]
+apply-custom-theme=true
+
 [org/gnome/shell/extensions/dash2dock-lite]
 separator-thickness=1
 edge-distance=0.66
@@ -194,13 +271,13 @@ import os, sys
 from gi.repository import Gio
 
 ours = sys.argv[1:]
-ubuntu_dock = 'ubuntu-dock@ubuntu.com'
+other_docks = ['ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com']
 shell = Gio.Settings.new('org.gnome.shell')
 enabled = [e for e in shell.get_strv('enabled-extensions') if e not in ours]
 disabled = [e for e in shell.get_strv('disabled-extensions') if e not in ours]
 if 'dash2dock-lite@icedman.github.com' in ours:
-    enabled = [e for e in enabled if e != ubuntu_dock]
-    disabled = [e for e in disabled if e != ubuntu_dock] + [ubuntu_dock]
+    enabled = [e for e in enabled if e not in other_docks]
+    disabled = [e for e in disabled if e not in other_docks] + other_docks
 shell.set_strv('enabled-extensions', enabled + ours)
 shell.set_strv('disabled-extensions', disabled)
 shell.set_boolean('disable-user-extensions', False)

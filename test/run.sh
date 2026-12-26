@@ -13,7 +13,8 @@ if [[ ${1:-} == setup ]]; then
   echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
   printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
   apt-get update -qq
-  apt-get install -y -qq --no-install-recommends firefox eog totem gnome-calendar shotwell gnome-terminal gnome-system-monitor >/dev/null
+  apt-get install -y -qq --no-install-recommends firefox eog totem gnome-calendar shotwell gnome-terminal gnome-system-monitor gdm3 flatpak >/dev/null
+  systemctl mask gdm gdm3 # there is no screen to start it on
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
   exit
 fi
@@ -34,7 +35,31 @@ gsettings set org.gnome.shell enabled-extensions "['mine@example.com']"
 dconf write /org/gnome/shell/extensions/blur-my-shell/settings-version 15
 mkdir -p ~/.mozilla/firefox/abc.default/chrome; echo 'user_pref("mine", 1);' > ~/.mozilla/firefox/abc.default/user.js
 
+dock=~/.local/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com # what matters here is its style file
+mkdir -p "$dock"; echo mine > "$dock/stylesheet.css"
+login=/usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource
+cp "$login" /tmp/login.gresource
+flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user -y --noninteractive flathub org.gtk.Gtk3theme.Adwaita-dark >/dev/null # any runtime tells the architecture
+flatpak override --user --env=MINE=1
+
 SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"
+
+for variant in Light Dark-solid Dark-solid-alt-pink Light-alt-green-nord Dark-solid-pink-nord; do
+  [[ -e ~/.themes/MacTahoe-$variant/gtk-3.0/gtk.css ]] || fail "variant $variant missing: $(ls ~/.themes)"
+done
+[[ -e $dock/stylesheet.css.bak && ! -e $dock/stylesheet.css ]] || fail "Dash to Dock keeps its style"
+mv "$dock" ~/dock # not a real extension: out of the way of the shell
+flatpak info --user org.gtk.Gtk3theme.MacTahoe-Dark-solid-pink >/dev/null || fail "Flatpak theme missing"
+[[ $(flatpak override --user --show) == *xdg-config/gtk-4.0* ]] || fail "Flatpak cannot read the GTK 4 theme"
+# The login screen reads the same names as before, now with the new style.
+[[ $(readlink -f /usr/share/gnome-shell/gdm-theme.gresource) == "$login" ]] || fail "GDM reads $(readlink -f /usr/share/gnome-shell/gdm-theme.gresource)"
+echo "login theme, files that are gone:"; comm -23 <(gresource list /tmp/login.gresource | sort) <(gresource list "$login" | sort)
+gresource extract "$login" /org/gnome/shell/theme/gdm.css | grep background.png >/dev/null || fail "login screen without the theme"
+[[ ! -e $login.bak ]] || fail "old login theme left behind"
+# Options after the install line reach the theme, and a wrong one stops there.
+if refused=$(bash "$here/../install.sh" --nope 2>&1); then fail "a wrong option was accepted"; fi
+[[ $refused == *"Unrecognized installation option"* ]] || fail "options do not reach the theme: $refused"
 
 grep -q mine ~/.local/share/bonpland/backup-*/firefox/.mozilla/firefox/abc.default/user.js || fail "user.js was not backed up"
 grep -q legacyUserProfileCustomizations ~/.mozilla/firefox/abc.default/user.js || fail "Firefox theme missing"
@@ -81,7 +106,7 @@ base = 'org.gnome.shell.extensions.blur-my-shell'
 source = Gio.SettingsSchemaSource.new_from_directory(
     os.path.expanduser('~/.local/share/gnome-shell/extensions/blur-my-shell@aunetx/schemas'), None, False)
 get = lambda name: Gio.Settings.new_full(source.lookup(name, False), None, None)
-for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0):
+for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0), ('appfolder', 30, 1.0):
     s = get(f'{base}.{part}')
     if 'pipeline' in s.props.settings_schema.list_keys() and 'pipelines' in get(base).props.settings_schema.list_keys():
         effect = get(base).get_value('pipelines').unpack()[s.get_string('pipeline')]['effects'][0]
@@ -96,9 +121,22 @@ PY
 grep -iE 'JS ERROR|error in extension' /out/shell.log | sort | uniq -c | head -20 || true
 (( bad == 0 )) || fail "some extension did not load"
 
-# The commands of "Go back" in the README must leave everything as it was.
 kill %1; wait %1 || true
-bash <(sed -n '/^backup=/,/^```/{/^```/!p}' "$here/../README.md")
+
+# The login screen: GNOME Shell in the mode that GDM uses.
+GNOME_SHELL_SESSION_MODE=gdm gnome-shell --headless --unsafe-mode --mode=gdm --virtual-monitor 1920x1080 >/out/login.log 2>&1 &
+sleep 12
+call /org/gnome/Shell org.gnome.Shell.Eval '[Main.sessionMode.currentMode, Main.layoutManager._startingUp, String(Main.screenShield), St.ThemeContext.get_for_stage(global.stage).get_theme().application_stylesheet, St.ThemeContext.get_for_stage(global.stage).get_theme().default_stylesheet?.get_uri()].join(" ")' || true
+call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/login.png || true
+grep -E 'JS ERROR' /out/login.log | sort | uniq -c || true
+kill %2; wait %2 || true
+
+mv ~/dock "$dock"
+bash "$here/../install.sh" --restore
+cmp /tmp/login.gresource "$login" || fail "login screen not restored"
+[[ $(<"$dock/stylesheet.css") == mine ]] || fail "Dash to Dock not restored"
+[[ $(flatpak override --user --show) == *MINE=1* && $(flatpak override --user --show) != *gtk-4.0* ]] || fail "Flatpak not restored: $(flatpak override --user --show)"
+! flatpak info --user org.gtk.Gtk3theme.MacTahoe-Dark-solid-pink >/dev/null 2>&1 || fail "Flatpak theme left behind"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == "['mine@example.com']" ]] || fail "extensions not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 [[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
