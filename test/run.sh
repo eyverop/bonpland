@@ -8,7 +8,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 if [[ ${1:-} == setup ]]; then
   apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
   apt-get install -y -qq --no-install-recommends sudo ca-certificates curl dconf-cli systemd-sysv libpam-systemd dbus-user-session gnome-shell \
-    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell librsvg2-common fontconfig nautilus >/dev/null
+    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell librsvg2-common fontconfig nautilus ubuntu-settings gir1.2-gtk-4.0 >/dev/null
   curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/mozilla.asc
   echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
   printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
@@ -50,7 +50,7 @@ for variant in Light Dark-solid Dark-solid-alt-pink Light-alt-green-nord Dark-so
 done
 [[ -e $dock/stylesheet.css.bak && ! -e $dock/stylesheet.css ]] || fail "Dash to Dock keeps its style"
 mv "$dock" ~/dock # not a real extension: out of the way of the shell
-flatpak info --user org.gtk.Gtk3theme.MacTahoe-Dark-solid-pink >/dev/null || fail "Flatpak theme missing"
+flatpak info --user org.gtk.Gtk3theme.MacTahoe-Dark-solid >/dev/null || fail "Flatpak theme missing"
 [[ $(flatpak override --user --show) == *xdg-config/gtk-4.0* ]] || fail "Flatpak cannot read the GTK 4 theme"
 # The login screen reads the same names as before, now with the new style.
 [[ $(readlink -f /usr/share/gnome-shell/gdm-theme.gresource) == "$login" ]] || fail "GDM reads $(readlink -f /usr/share/gnome-shell/gdm-theme.gresource)"
@@ -64,14 +64,14 @@ if refused=$(bash "$here/../install.sh" --nope 2>&1); then fail "a wrong option 
 grep -q mine ~/.local/share/bonpland/backup-*/firefox/.mozilla/firefox/abc.default/user.js || fail "user.js was not backed up"
 grep -q legacyUserProfileCustomizations ~/.mozilla/firefox/abc.default/user.js || fail "Firefox theme missing"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == *mine@example.com* ]] || fail "user extensions lost"
-for f in ~/.themes/MacTahoe-{Light-green/gnome-shell,Dark-solid-pink/gtk-3.0} ~/.config/gtk-4.0/gtk.css \
-  ~/.local/share/icons/MacTahoe{-dark/index.theme,/cursors} ~/.local/share/backgrounds/MacTahoe/MacTahoe-{day,night}.jpeg; do
+for f in ~/.themes/MacTahoe-{Light/gnome-shell,Dark-solid/gtk-3.0,Light-solid/gtk-3.0} ~/.config/gtk-4.0/gtk.css \
+  ~/.local/share/icons/MacTahoe{-dark/index.theme,-light/index.theme,/cursors} ~/.local/share/backgrounds/MacTahoe/MacTahoe-{day,night}.jpeg; do
   [[ -e $f ]] || fail "$f missing"
 done
 [[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 8 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
 [[ $(fc-list) == *'SF Pro Display'* ]] || fail "font missing"
 # Every key we write must exist in the installed extension with a value it accepts.
-for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light; do
+for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu; do
   dir=~/.local/share/gnome-shell/extensions/${name%:*}/schemas id=org.gnome.shell.extensions.${name#*:}
   [[ -d $dir ]] || continue
   while IFS='=' read -r key value; do
@@ -79,6 +79,33 @@ for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedma
     python3 -c 'import sys; a,b=map(lambda s: eval(s.replace("true","True").replace("false","False")),sys.argv[1:]); sys.exit(a!=b)' "$value" "$got" || fail "$id $key: $value became $got"
   done < <(dconf dump "/org/gnome/shell/extensions/${name#*:}/" | grep '=')
 done
+
+# The light and dark styles: GTK 3, icons and GTK 4 follow the switch.
+interface() { gsettings "$1" org.gnome.desktop.interface "${@:2}"; }
+for style in Light:default Dark:prefer-dark; do
+  interface set color-scheme "${style#*:}"; style=${style%:*}
+  for _ in $(seq 20); do [[ $(interface get gtk-theme) != "'MacTahoe-$style-solid'" ]] || break; sleep 0.5; done; sleep 1
+  [[ $(interface get gtk-theme)$(interface get icon-theme) == "'MacTahoe-$style-solid''MacTahoe-${style,,}'" ]] || fail "style $style: $(interface get gtk-theme) $(interface get icon-theme) $(systemctl --user status bonpland-style 2>&1)"
+  [[ ! -L ~/.config/gtk-4.0/gtk.css || $(readlink ~/.config/gtk-4.0/gtk.css) == *"gtk-$style.css" ]] || fail "GTK 4 is not $style"
+done
+python3 - <<'PY' || fail "GTK 4 does not choose between light and dark"
+import os, gi
+gi.require_version('Gtk', '4.0')
+from gi.repository import Gtk
+def load(name, scheme=None):
+    errors, css = [], Gtk.CssProvider()
+    css.connect('parsing-error', lambda _, section, error: errors.append(f'{section.to_string()}: {error.message}'))
+    if scheme is not None: css.props.prefers_color_scheme = scheme
+    css.load_from_path(os.path.expanduser(f'~/.config/gtk-4.0/{name}.css'))
+    return css.to_string(), errors
+if hasattr(Gtk, 'InterfaceColorScheme'):
+    for name in 'Light', 'Dark':
+        (alone, before), (both, after) = load(f'gtk-{name}'), load('gtk', getattr(Gtk.InterfaceColorScheme, name.upper()))
+        print(name, len(both), 'errors', len(before), len(after), after[:3])
+        assert len(both) > 1000 and both == alone
+else:
+    assert os.path.islink(os.path.expanduser('~/.config/gtk-4.0/gtk.css'))
+PY
 
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
 call() { gdbus call --session --timeout 20 -d org.gnome.Shell -o "$1" -m "$2" "${@:3}"; }
@@ -94,8 +121,13 @@ call /org/gnome/Shell org.gnome.Shell.Eval 'Main.messageTray.getSources().forEac
 sleep 1
 call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/desktop.png || true
 
-bad=0 want=6
-[[ $(gnome-shell --version) != *' 51.'* ]] || want=4 # no Search Light or Dash2Dock for GNOME 51 yet
+bad=0
+case $(gnome-shell --version) in
+  *' 42.'*) want=6 ;; # no clock on the right or menus
+  *' 46.'*) want=8 ;; # no application menu
+  *' 51.'*) want=7 ;; # no Search Light or Dash2Dock yet
+  *) want=9 ;;
+esac
 (( $(ls ~/.local/share/gnome-shell/extensions | wc -l) == want )) || fail "expected $want extensions: $(ls ~/.local/share/gnome-shell/extensions)"
 for dir in ~/.local/share/gnome-shell/extensions/*/; do
   uuid=$(basename "$dir"); state=$(call /org/gnome/Shell org.gnome.Shell.Eval "Main.extensionManager.lookup('$uuid')?.state")
@@ -103,6 +135,18 @@ for dir in ~/.local/share/gnome-shell/extensions/*/; do
 done
 bar=$(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.panel.get_theme_node().get_background_color().alpha')
 [[ $bar == "(true, '0')" ]] || fail "the top bar is not transparent: $bar"
+where() { call /org/gnome/Shell org.gnome.Shell.Eval "['left','center','right'].find(b => Main.panel['_'+b+'Box'].get_children().some(c => c.visible && $1))"; }
+if (( want > 6 )); then
+  [[ $(where 'c === Main.panel.statusArea.dateMenu.container') == *right* ]] || fail "the clock is not on the right"
+  [[ $(where 'c === Main.panel.statusArea.activities?.container') != *left* ]] || fail "Activities is still in the bar"
+fi
+if (( want == 7 )); then # Ubuntu Dock stays: as wide as its icons, at the bottom
+  dock_box=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => { const find = a => a.name === 'dashtodockContainer' ? a : a.get_children().map(find).find(Boolean); const d = find(Main.uiGroup), b = d.get_children()[0]; return [d._position ?? d.position, Math.round(b.width), Math.round(b.height)].join(' '); })()")
+  echo "Ubuntu Dock: $dock_box"
+  read -r _ _ width height <<<"$(tr -d "',\")" <<<"$dock_box")"
+  (( width > height && width < 1900 )) || fail "Ubuntu Dock is not a dock at the bottom: $dock_box"
+fi
+[[ $(grep -c Kiwi ~/.config/gtk-4.0/gtk.css) == 0 && ! -e ~/.config/gtk-3.0/gtk.css ]] || fail "Kiwi changed the GTK theme"
 python3 - <<'PY' || fail "Blur my Shell ignores the values of the video"
 import os
 from gi.repository import Gio
@@ -124,7 +168,7 @@ for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0), ('a
 PY
 grep -iE 'JS ERROR|error in extension' /out/shell.log | sort | uniq -c | head -20 || true
 (( bad == 0 )) || fail "some extension did not load"
-if (( want == 6 )); then # opening and closing the search used to crash GNOME Shell
+if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]]; then # opening and closing the search used to crash GNOME Shell
   search="Main.extensionManager.lookup('search-light@icedman.github.com').stateObj"
   for close in _toggle_search_light _onFullScreen hide; do
     call /org/gnome/Shell org.gnome.Shell.Eval "$search._toggle_search_light()" >/dev/null; sleep 1
@@ -168,10 +212,12 @@ bash "$here/../install.sh" --restore
 cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(<"$dock/stylesheet.css") == mine ]] || fail "Dash to Dock not restored"
 [[ $(flatpak override --user --show) == *MINE=1* && $(flatpak override --user --show) != *gtk-4.0* ]] || fail "Flatpak not restored: $(flatpak override --user --show)"
-! flatpak info --user org.gtk.Gtk3theme.MacTahoe-Dark-solid-pink >/dev/null 2>&1 || fail "Flatpak theme left behind"
+[[ $(flatpak list --user) != *MacTahoe* ]] || fail "Flatpak theme left behind"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == "['mine@example.com']" ]] || fail "extensions not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 [[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
+[[ $(systemctl --user is-active bonpland-style) != active && ! -e ~/.config/systemd/user/bonpland-style.service ]] || fail "the style service is still there"
+[[ $(gsettings get org.gnome.desktop.wm.preferences button-layout) != *close,* ]] || fail "window buttons not restored"
 (( bad == 0 )) || fail "see above"
 echo "OK $(gnome-shell --version)"

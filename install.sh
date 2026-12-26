@@ -18,7 +18,8 @@ main() {
   data=$HOME/.local/share
   login_theme=/usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource
   dash_to_dock=dash-to-dock@micxgx.gmail.com
-  flatpak_theme=org.gtk.Gtk3theme.MacTahoe-Dark-solid-pink
+  flatpak_theme=org.gtk.Gtk3theme.MacTahoe
+  style_service=$HOME/.config/systemd/user/bonpland-style.service
   [[ ${1:-} != --restore ]] || { restore; exit; }
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
@@ -53,12 +54,15 @@ main() {
   add_extension dash2dock-lite@icedman.github.com icedman/dash2dock-lite
   add_extension CoverflowAltTab@palatis.blogspot.com
   add_extension compiz-alike-magic-lamp-effect@hermes83.github.com
+  add_extension kiwi@kemma            # clock on the right
+  add_extension kiwimenu@kemma        # system menu on the left
+  add_extension global-menu@unmade.space # menus of the application next to it
 
   say "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
   quiet "$work/theme/install.sh" -t all -a normal -a alt -s standard -s nord -b -l "$@"
   # Since 26.04 Ubuntu's own theme forces a black bar with !important, over any other theme.
-  cat >> "$HOME/.themes/MacTahoe-Light-green/gnome-shell/gnome-shell.css" <<'CSS'
+  cat >> "$HOME/.themes/MacTahoe-Light/gnome-shell/gnome-shell.css" <<'CSS'
 #panel, #panel:overview { background-color: transparent !important; }
 CSS
   install_firefox_theme
@@ -81,6 +85,7 @@ CSS
   for name in blur-my-shell dash2dock-lite search-light; do dconf reset -f "/org/gnome/shell/extensions/$name/"; done
   settings | dconf load /
   enable_extensions "${extensions[@]}"
+  follow_style
 
   say "Done. Log out and back in to see it."
   echo "    Search: Ctrl+Super+Space. Your old settings: $backup"
@@ -94,6 +99,8 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   say "Restoring $backup"
   # Only if it is not Ubuntu's own file. It comes from the package because Ubuntu may have been updated since.
   [[ $(dpkg --verify yaru-theme-gnome-shell 2>/dev/null) != *"$login_theme"* ]] || restore_login_theme
+  systemctl --user disable --now "${style_service##*/}" 2>/dev/null || true
+  rm -f "$style_service" "$data/bonpland/style.sh"
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
   rm -rf "$HOME/.config/gtk-4.0"
@@ -105,7 +112,9 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   if [[ -d $backup/flatpak ]] && command -v flatpak >/dev/null; then
     rm -f "$data/flatpak/overrides/global"
     [[ ! -e $backup/flatpak/global ]] || cp -a "$backup/flatpak/global" "$data/flatpak/overrides/"
-    ! flatpak info --user "$flatpak_theme" >/dev/null 2>&1 || flatpak uninstall --user -y "$flatpak_theme"
+    for profile in Dark-solid Light-solid Dark-solid-pink; do # the pink one is from older versions of this script
+      ! flatpak info --user "$flatpak_theme-$profile" >/dev/null 2>&1 || flatpak uninstall --user -y "$flatpak_theme-$profile"
+    done
   fi
   local style=$data/gnome-shell/extensions/$dash_to_dock/stylesheet.css
   [[ ! -e $style.bak ]] || mv -f "$style.bak" "$style"
@@ -138,8 +147,8 @@ connect_flatpak() {
   # The theme script wants appstream-compose, gone since Ubuntu 26.10. It only writes a catalogue entry, which a theme does not need.
   appstream-compose() { :; }
   export -f appstream-compose
-  { sudo apt-get install -y -qq ostree </dev/null >/dev/null && quiet "$work/theme/tweaks.sh" -F -c dark -o solid -t pink \
-    && flatpak info --user "$flatpak_theme" >/dev/null; } || warn "Flatpak applications keep their own theme."
+  { sudo apt-get install -y -qq ostree </dev/null >/dev/null && quiet "$work/theme/tweaks.sh" -F -c dark -c light -o solid \
+    && flatpak info --user "$flatpak_theme-Dark-solid" >/dev/null && flatpak info --user "$flatpak_theme-Light-solid" >/dev/null; } || warn "Flatpak applications keep their own theme."
 }
 
 install_login_theme() {
@@ -186,7 +195,46 @@ install_firefox_theme() {
   quiet "$work/theme/tweaks.sh" -f || warn "$skipped: its installer failed (see above)."
 }
 
-# Every value below was read from the video, frame by frame. What it does not set follows the author of the theme:
+follow_style() { # The theme is installed as light or dark; this makes it follow the switch of the desktop.
+  local css=$HOME/.config/gtk-4.0 style
+  if (( shell >= 49 )); then # GTK 4.20 can choose by itself, even in open windows
+    rm "$css/gtk.css" # a link to one of them
+    for style in Light Dark; do
+      printf '@media (prefers-color-scheme: %s) {\n' "${style,,}"; cat "$css/gtk-$style.css"; printf '\n}\n'
+    done > "$css/gtk.css"
+  fi
+  mkdir -p "$data/bonpland" "${style_service%/*}"
+  cat > "$data/bonpland/style.sh" <<'SH'
+#!/usr/bin/env bash
+# From bonpland: when you switch between the light and dark styles, the MacTahoe theme and icons follow.
+key() { gsettings "$1" org.gnome.desktop.interface "${@:2}"; }
+follow() {
+  local style=Light theme icons css=$HOME/.config/gtk-4.0
+  [[ $(key get color-scheme) != *dark* ]] || style=Dark
+  theme=$(key get gtk-theme | tr -d "'") icons=$(key get icon-theme | tr -d "'")
+  # Only the light or dark part of the name changes, so a colour chosen in Tweaks stays.
+  [[ $theme != MacTahoe-* ]] || key set gtk-theme "$(sed -E "s/-(Light|Dark)/-$style/" <<<"$theme")"
+  [[ $icons != MacTahoe* ]] || key set icon-theme "$(sed -E "s/-(light|dark)$/-${style,,}/" <<<"$icons")"
+  [[ ! -L $css/gtk.css ]] || ln -sf "$css/gtk-$style.css" "$css/gtk.css" # before GTK 4.20: windows opened from now on
+}
+follow
+key monitor color-scheme | while read -r _; do follow; done
+SH
+  cat > "$style_service" <<'UNIT'
+[Unit]
+Description=MacTahoe theme follows the light and dark styles (bonpland)
+[Service]
+ExecStart=/usr/bin/env bash %h/.local/share/bonpland/style.sh
+Restart=on-failure
+[Install]
+WantedBy=default.target
+UNIT
+  { systemctl --user daemon-reload && systemctl --user enable "${style_service##*/}" && systemctl --user restart "${style_service##*/}"; } >/dev/null 2>&1 \
+    || warn "The theme will not follow the light style."
+}
+
+# These values were read from the video, frame by frame, except the ones marked "macOS", which go further than it does.
+# What the video does not set follows the author of the theme:
 # overview, appfolder and dash-to-dock (blur-my-shell.png in the theme repository). One differs: the brightness of the panel is 0.6 there,
 # but it had no effect with sigma 0. Newer versions of Blur my Shell do apply it and darken the bar.
 settings() {
@@ -198,13 +246,28 @@ picture-options='zoom'
 
 [org/gnome/desktop/interface]
 color-scheme='prefer-dark'
-gtk-theme='MacTahoe-Dark-solid-pink'
 icon-theme='MacTahoe-dark'
 cursor-theme='MacTahoe'
 font-name='SF Pro Display 11'
+# macOS: blue, where the video has pink and green. GNOME 47 and later take it from here, the rest from the theme.
+gtk-theme='MacTahoe-Dark-solid'
+accent-color='blue'
+
+# macOS
+[org/gnome/desktop/wm/preferences]
+button-layout='close,minimize,maximize:'
+
+# macOS: no Home folder on the desktop
+[org/gnome/shell/extensions/ding]
+show-home=false
+
+# macOS
+[org/gnome/shell/extensions/kiwimenu]
+icon=10
+app-store-command='$(command -v snap-store >/dev/null && echo snap-store || echo gnome-software)'
 
 [org/gnome/shell/extensions/user-theme]
-name='MacTahoe-Light-green'
+name='MacTahoe-Light'
 
 # Recent versions only convert sigma and brightness into their new format when they start from version 3.
 [org/gnome/shell/extensions/blur-my-shell]
@@ -246,9 +309,11 @@ static-blur=true
 override-background=false
 unblur-in-overview=true
 
-# Ubuntu Dock reads this too.
+# Ubuntu Dock reads this too. It is the one that stays where Dash2Dock is not available: at the bottom, as wide as its icons.
 [org/gnome/shell/extensions/dash-to-dock]
 apply-custom-theme=true
+dock-position='BOTTOM'
+extend-height=false
 
 [org/gnome/shell/extensions/dash2dock-lite]
 separator-thickness=1
@@ -272,9 +337,9 @@ border-color=(1.0, 1.0, 1.0, 0.45)
 INI
 }
 
-enable_extensions() { # Adds to the user's own extensions, and pins the dock apps that exist here.
+enable_extensions() { # Adds to the user's own extensions, pins the dock apps that exist here and sets what depends on what is installed.
   /usr/bin/python3 - "$@" <<'PY' # not the one of a virtualenv or conda, which has no gi
-import os, sys
+import os, sys, uuid
 from gi.repository import Gio
 
 ours = sys.argv[1:]
@@ -304,6 +369,35 @@ dock = [  # left to right; the first one installed of each row
 exists = lambda app: any(os.path.exists(f'{d}/applications/{app}.desktop') for d in dirs)
 pinned = [next(filter(exists, row), None) for row in dock]
 shell.set_strv('favorite-apps', [f'{app}.desktop' for app in pinned if app])
+
+if 'kiwi@kemma' in ours:
+    # Only its clock and its notifications in the corner: other parts of it rewrite the GTK and Firefox themes.
+    schemas = os.path.expanduser('~/.local/share/gnome-shell/extensions/kiwi@kemma/schemas')
+    schema = Gio.SettingsSchemaSource.new_from_directory(schemas, None, False).lookup('org.gnome.shell.extensions.kiwi', False)
+    kiwi = Gio.Settings.new_full(schema, None, None)
+    for key in schema.list_keys():
+        if schema.get_key(key).get_value_type().dup_string() == 'b':
+            kiwi.set_boolean(key, key in ('move-calendar-right', 'keep-notification-panel'))
+
+# Terminal: the colours of the theme and a slightly clear background, instead of Ubuntu's purple.
+installed = lambda name: Gio.SettingsSchemaSource.get_default().lookup(name, True)
+if installed('org.gnome.Terminal.ProfilesList'):
+    profile = Gio.Settings.new('org.gnome.Terminal.ProfilesList').get_string('default')
+    profile = Gio.Settings.new_with_path('org.gnome.Terminal.Legacy.Profile', f'/org/gnome/terminal/legacy/profiles:/:{profile}/')
+    profile.set_boolean('use-theme-colors', True)
+    if 'use-transparent-background' in profile.props.settings_schema.list_keys(): # added by Ubuntu
+        profile.set_boolean('use-transparent-background', True)
+        profile.set_int('background-transparency-percent', 12)
+if installed('org.gnome.Ptyxis'):
+    ptyxis = Gio.Settings.new('org.gnome.Ptyxis')
+    profile = ptyxis.get_string('default-profile-uuid')
+    if not profile: # never opened
+        profile = uuid.uuid4().hex
+        ptyxis.set_strv('profile-uuids', [profile])
+        ptyxis.set_string('default-profile-uuid', profile)
+    profile = Gio.Settings.new_with_path('org.gnome.Ptyxis.Profile', f'/org/gnome/Ptyxis/Profiles/{profile}/')
+    profile.set_string('palette', 'gnome')
+    profile.set_double('opacity', 0.88)
 Gio.Settings.sync()
 PY
 }
