@@ -21,7 +21,7 @@ main() {
 
   # Runs a noisy upstream script quietly. stdin is closed because it may be this very script;
   # The theme installer aborts on a terminal it cannot animate, and on Ubuntu 25.10 "logname" can give it no user.
-  quiet() { TERM=xterm SUDO_USER=$(id -un) "$@" </dev/null >"$work/log" 2>&1 || { warn "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
+  quiet() { TERM=xterm SUDO_USER=$(id -un) bash "$@" </dev/null >"$work/log" 2>&1 || { warn "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
 
   say "Installing packages (GNOME $shell)"
   sudo apt-get update -qq </dev/null
