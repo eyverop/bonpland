@@ -264,6 +264,7 @@ show-home=false
 # macOS
 [org/gnome/shell/extensions/kiwimenu]
 icon=10
+activity-menu-visibility=false
 app-store-command='$(command -v snap-store >/dev/null && echo snap-store || echo gnome-software)'
 
 [org/gnome/shell/extensions/user-theme]
