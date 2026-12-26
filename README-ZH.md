@@ -24,12 +24,32 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 |---|---|
 | 扩展 | User Themes、Blur my Shell、Search Light、Dash2Dock Animated、Coverflow Alt-Tab、Compiz alike magic lamp effect，并关闭 Ubuntu Dock |
 | 主题 | Shell 使用 `MacTahoe-Light-green`，应用使用 `MacTahoe-Dark-solid-pink`，并包含 GTK 4 和 Firefox 版本 |
+| 主题的其余部分 | 全部变体，可在“优化”中选择：浅色与深色、不透明、9 种强调色、2 种窗口按钮样式以及 Nord 配色。如已安装，登录界面、LibreWolf、Floorp、Flatpak 应用和 Dash to Dock 也会应用主题 |
 | 图标与光标 | `MacTahoe-dark` 和 `MacTahoe` |
 | 壁纸 | MacTahoe，随浅色与深色样式在白天和夜晚之间切换 |
 | 字体 | SF Pro Display 11 |
 | 程序坞 | 文件、图像查看器、视频、日历、Firefox、Shotwell、终端和系统监视器（仅限已安装的应用），以及下载和回收站 |
 
 按 <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>空格</kbd> 打开类似 Spotlight 的搜索。
+
+### 主题的其他选项
+
+[MacTahoe 主题](https://github.com/vinceliuice/MacTahoe-gtk-theme)的部分选项互相排斥，默认以视频为准。要选择其他选项，请加在 `-s --` 之后：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --shell -i ubuntu -h bigger
+```
+
+| 选项 | 结果 |
+|---|---|
+| `--shell -i apple` | “活动”按钮的图标：`apple`、`ubuntu`、`tux`、`gnome`、`debian` 等 |
+| `--shell -h bigger` | 顶栏高度：`smaller` 或 `bigger` |
+| `--shell -sf` | 顶栏和菜单使用更小的文字 |
+| `--shell -ns` | 菜单不带阴影 |
+| `--round` | 最大化的窗口保留圆角 |
+| `--darker` | 更深的深色变体 |
+| `-f` | 固定的强调色 |
+| `-HD` | 适合高清屏幕的尺寸 |
 
 ## 兼容性
 
@@ -47,24 +67,15 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 ## 还原
 
-更改设置之前，脚本会把全部设置保存到 `~/.local/share/bonpland/backup-<日期>`，同时保存 GTK 4 文件夹以及每个 Firefox 配置的 `user.js` 和 `chrome`。要还原最早的备份（首次安装之前的设置），请关闭 Firefox 并运行：
+更改设置之前，脚本会把全部设置保存到 `~/.local/share/bonpland/backup-<日期>`，同时保存 GTK 4 文件夹、Flatpak 权限以及每个 Firefox 配置的 `user.js` 和 `chrome`。要还原最早的备份（首次安装之前的设置），请关闭 Firefox 并运行：
 
 ```sh
-backup=$(ls -d ~/.local/share/bonpland/backup-* | head -1)
-if [ -f "$backup/dconf.ini" ]; then
-  dconf reset -f / && dconf load / < "$backup/dconf.ini"
-  rm -rf ~/.config/gtk-4.0
-  [ ! -d "$backup/gtk-4.0" ] || cp -a "$backup/gtk-4.0" ~/.config/
-  if [ -d "$backup/firefox" ]; then
-    (cd "$backup/firefox" && find . -type d -name '*default*' -prune) | while read -r profile; do
-      rm -rf ~/"$profile/user.js" ~/"$profile/chrome"
-    done
-    cp -r "$backup/firefox/." ~/
-  fi
-fi
+curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
-然后注销并重新登录。
+它也会恢复 Ubuntu 的登录界面。然后注销并重新登录。扩展、主题、图标和软件包仍留在磁盘上，但不再使用。
+
+登录界面由整台电脑共用，因此其他用户也会看到。Ubuntu 更新自带主题后，登录界面会恢复原样：再次运行安装命令即可重新应用。
 
 ## 致谢
 
