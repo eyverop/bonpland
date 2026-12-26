@@ -146,13 +146,17 @@ call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false fal
 stop
 
 # The login screen: GNOME Shell in the mode that GDM uses. It only draws it if GDM itself answers.
-sudo /usr/sbin/gdm3 >/dev/null 2>&1 &
-for _ in $(seq 20); do ! busctl --system status org.gnome.DisplayManager >/dev/null 2>&1 || break; sleep 0.5; done
 session=()
 [[ $(gnome-shell --version) != *' 42.'* ]] || session=(XDG_SESSION_ID=none) # without one, GNOME 42 breaks outside a real session
-boot login GNOME_SHELL_SESSION_MODE=gdm "${session[@]}"
-sleep 4
-background=$(call /org/gnome/Shell org.gnome.Shell.Eval '[Main.screenShield._dialog?.constructor.name, Main.screenShield._lockDialogGroup.get_theme_node().get_background_image()?.get_uri()].join(" ")')
+for try in 1 2 3; do # without a screen, GDM sometimes goes away before GNOME Shell asks for it
+  sudo /usr/sbin/gdm3 >/dev/null 2>&1 &
+  for _ in $(seq 40); do ! busctl --system status org.gnome.DisplayManager >/dev/null 2>&1 || break; sleep 0.5; done
+  boot login GNOME_SHELL_SESSION_MODE=gdm "${session[@]}"
+  sleep 4
+  background=$(call /org/gnome/Shell org.gnome.Shell.Eval '[Main.screenShield._dialog?.constructor.name, Main.screenShield._lockDialogGroup.get_theme_node().get_background_image()?.get_uri()].join(" ")')
+  [[ $background == *'screenShield is null'* ]] && (( try < 3 )) || break
+  echo "GDM did not answer, again"; stop; sudo pkill -x gdm3 || true; sleep 2
+done
 echo "login screen: $background"
 [[ $background == *background.png* ]] || { echo "FAIL: the login screen does not show the theme"; bad=1; }
 call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/login.png || true
