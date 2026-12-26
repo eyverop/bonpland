@@ -70,7 +70,7 @@ Every change is installed on these versions in a clean container, where a real G
 
 It needs the GNOME desktop, the standard one in Ubuntu. On Kubuntu, Xubuntu or Ubuntu Server it stops without changing anything.
 
-The menus of an application come from its keyboard shortcuts, and windows that were already open on 22.04 and 24.04 change between light and dark when you open them again.
+The menus of an application come from its keyboard shortcuts, and on 22.04 and 24.04 an application that is already open changes between light and dark when you close it and open it again.
 
 ## Go back
 

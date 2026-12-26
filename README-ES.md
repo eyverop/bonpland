@@ -70,7 +70,7 @@ Cada cambio se instala en estas versiones en un contenedor limpio, donde arranca
 
 Necesita el escritorio GNOME, el normal de Ubuntu. En Kubuntu, Xubuntu o Ubuntu Server se detiene sin cambiar nada.
 
-Los menús de una aplicación salen de sus atajos de teclado. En 22.04 y 24.04, las ventanas que ya estaban abiertas cambian entre claro y oscuro al volver a abrirlas.
+Los menús de una aplicación salen de sus atajos de teclado. En 22.04 y 24.04, una aplicación que ya estaba abierta cambia entre claro y oscuro al cerrarla y volver a abrirla.
 
 ## Volver atrás
 

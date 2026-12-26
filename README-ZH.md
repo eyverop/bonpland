@@ -70,7 +70,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 需要 GNOME 桌面，即 Ubuntu 的标准桌面。在 Kubuntu、Xubuntu 或 Ubuntu Server 上，脚本会直接停止，不做任何更改。
 
-应用菜单由应用的键盘快捷键生成。在 22.04 和 24.04 上，已打开的窗口需要重新打开才会在浅色与深色之间切换。
+应用菜单由应用的键盘快捷键生成。在 22.04 和 24.04 上，已打开的应用需要关闭后重新打开才会在浅色与深色之间切换。
 
 ## 还原
 
