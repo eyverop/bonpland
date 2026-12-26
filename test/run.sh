@@ -1,21 +1,28 @@
 #!/usr/bin/env bash
-# Runs inside a clean ubuntu:XX.XX container as root: installs, boots a real GNOME Shell and checks it.
+# Runs as root in a clean ubuntu:XX.XX container. "setup" adds a desktop and a user; then, with systemd running,
+# it installs as that user, boots a real GNOME Shell and checks it.
 set -Eeuo pipefail
 export DEBIAN_FRONTEND=noninteractive
 here=$(cd "$(dirname "$0")" && pwd)
 
-if [[ $EUID == 0 ]]; then
+if [[ ${1:-} == setup ]]; then
   apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
-  apt-get install -y -qq --no-install-recommends sudo ca-certificates curl dconf-cli dbus dbus-user-session gnome-shell \
+  apt-get install -y -qq --no-install-recommends sudo ca-certificates curl dconf-cli systemd-sysv libpam-systemd dbus-user-session gnome-shell \
     gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell fontconfig nautilus >/dev/null
   curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/mozilla.asc
   echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
   printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
   apt-get update -qq; apt-get install -y -qq --no-install-recommends firefox >/dev/null
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
-  mkdir -p /run/dbus /run/user/1000 /out /tmp/.X11-unix; chmod 1777 /tmp/.X11-unix; chown tester /run/user/1000 /out; chmod 700 /run/user/1000
-  dbus-daemon --system --fork
-  exec sudo -u tester -H env -u SUDO_USER XDG_RUNTIME_DIR=/run/user/1000 dbus-run-session bash "$here/run.sh"
+  exit
+fi
+
+if [[ $EUID == 0 ]]; then
+  systemctl is-system-running --wait || true
+  loginctl enable-linger tester
+  bus=/run/user/$(id -u tester)
+  for _ in $(seq 30); do [[ -S $bus/bus ]] && break; sleep 1; done
+  exec sudo -u tester -H env -u SUDO_USER XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/run.sh"
 fi
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -49,7 +56,7 @@ done
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/shell.log 2>&1 &
 call() { gdbus call --session --timeout 20 -d org.gnome.Shell -o "$1" -m "$2" "${@:3}"; }
 for _ in $(seq 60); do call /org/gnome/Shell org.gnome.Shell.Eval 'Main.layoutManager._startingUp' 2>/dev/null | grep -q false && break; sleep 1; done
-call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.hide()' || { tail -40 /out/shell.log; fail "GNOME Shell did not start"; }
+call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.hide()' || { grep -m4 -A14 -E 'JS ERROR|-ERROR' /out/shell.log; tail -5 /out/shell.log; fail "GNOME Shell did not start"; }
 sleep 6
 call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/desktop.png || true
 

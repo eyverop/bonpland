@@ -18,7 +18,13 @@ jobs:
       matrix: { version: ['22.04', '24.04', '25.10', '26.04', '26.10'] }
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir -m 777 out && docker run --rm --privileged -v "$PWD:/repo:ro" -v "$PWD/out:/out" ubuntu:${{ matrix.version }} bash /repo/test/run.sh
+      - run: |
+          docker run --name setup -v "$PWD:/repo:ro" ubuntu:${{ matrix.version }} bash /repo/test/run.sh setup
+          docker commit -q setup desktop
+      - run: |
+          mkdir -m 777 out
+          docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
+          docker exec desktop bash /repo/test/run.sh
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'desktop-${{ matrix.version }}', path: out }
