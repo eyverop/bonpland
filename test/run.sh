@@ -18,6 +18,7 @@ if [[ ${1:-} == setup ]]; then
 fi
 
 if [[ $EUID == 0 ]]; then
+  for _ in $(seq 60); do [[ -S /run/dbus/system_bus_socket ]] && break; sleep 0.5; done
   systemctl is-system-running --wait || true
   loginctl enable-linger tester
   bus=/run/user/$(id -u tester)
