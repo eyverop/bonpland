@@ -101,7 +101,7 @@ firefox_profiles() {
 }
 
 install_firefox_theme() {
-  local profile skipped="Firefox theme skipped"
+  local profile item saved skipped="Firefox theme skipped"
   command -v firefox >/dev/null || { warn "$skipped: Firefox is not installed."; return 0; }
   if pidof firefox firefox-bin >/dev/null; then
     printf '  Close Firefox and press Enter to theme it too... '
@@ -112,8 +112,11 @@ install_firefox_theme() {
   [[ -n $(firefox_profiles) ]] || timeout 20 firefox --headless </dev/null >/dev/null 2>&1 || true
   # The theme script deletes user.js and chrome/ from every profile.
   while read -r profile; do
-    mkdir -p "$backup/firefox/${profile##*/}"
-    cp -a "$profile"/{user.js,chrome} "$backup/firefox/${profile##*/}/" 2>/dev/null || true
+    saved=$backup/firefox/${profile#"$HOME"/}
+    mkdir -p "$saved"
+    for item in user.js chrome; do
+      [[ ! -e $profile/$item ]] || cp -a "$profile/$item" "$saved/" || { warn "$skipped: could not back up $profile/$item."; return 0; }
+    done
   done < <(firefox_profiles)
   quiet "$work/theme/tweaks.sh" -f || warn "$skipped: its installer failed (see above)."
 }
@@ -183,7 +186,7 @@ INI
 }
 
 enable_extensions() { # Adds to the user's own extensions, and pins the dock apps that exist here.
-  python3 - "$@" <<'PY'
+  /usr/bin/python3 - "$@" <<'PY' # not the one of a virtualenv or conda, which has no gi
 import os, sys
 from gi.repository import Gio
 

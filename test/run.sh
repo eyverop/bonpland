@@ -36,7 +36,7 @@ mkdir -p ~/.mozilla/firefox/abc.default/chrome; echo 'user_pref("mine", 1);' > ~
 
 SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"
 
-grep -q mine ~/.local/share/bonpland/backup-*/firefox/abc.default/user.js || fail "user.js was not backed up"
+grep -q mine ~/.local/share/bonpland/backup-*/firefox/.mozilla/firefox/abc.default/user.js || fail "user.js was not backed up"
 grep -q legacyUserProfileCustomizations ~/.mozilla/firefox/abc.default/user.js || fail "Firefox theme missing"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == *mine@example.com* ]] || fail "user extensions lost"
 for f in ~/.themes/MacTahoe-{Light-green/gnome-shell,Dark-solid-pink/gtk-3.0} ~/.config/gtk-4.0/gtk.css \
@@ -65,7 +65,9 @@ call /org/gnome/Shell org.gnome.Shell.Eval 'Main.messageTray.getSources().forEac
 sleep 1
 call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/desktop.png || true
 
-bad=0
+bad=0 want=6
+[[ $(gnome-shell --version) != *' 51.'* ]] || want=4 # no Search Light or Dash2Dock for GNOME 51 yet
+(( $(ls ~/.local/share/gnome-shell/extensions | wc -l) == want )) || fail "expected $want extensions: $(ls ~/.local/share/gnome-shell/extensions)"
 for dir in ~/.local/share/gnome-shell/extensions/*/; do
   uuid=$(basename "$dir"); state=$(call /org/gnome/Shell org.gnome.Shell.Eval "Main.extensionManager.lookup('$uuid')?.state")
   echo "$uuid: $state"; [[ $state == "(true, '1')" ]] || bad=1 # 1 is active
