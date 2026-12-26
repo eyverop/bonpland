@@ -47,10 +47,9 @@ main() {
   say "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
   quiet "$work/theme/install.sh" -t all -b -l
-  # Since 26.04 Ubuntu's own theme forces these with !important, over any other theme.
+  # Since 26.04 Ubuntu's own theme forces a black bar with !important, over any other theme.
   cat >> "$HOME/.themes/MacTahoe-Light-green/gnome-shell/gnome-shell.css" <<'CSS'
 #panel, #panel:overview { background-color: transparent !important; }
-#panel .panel-button { font-weight: bold !important; }
 CSS
   install_firefox_theme
 

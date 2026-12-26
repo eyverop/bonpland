@@ -72,8 +72,8 @@ for dir in ~/.local/share/gnome-shell/extensions/*/; do
   uuid=$(basename "$dir"); state=$(call /org/gnome/Shell org.gnome.Shell.Eval "Main.extensionManager.lookup('$uuid')?.state")
   echo "$uuid: $state"; [[ $state == "(true, '1')" ]] || bad=1 # 1 is active
 done
-bar=$(call /org/gnome/Shell org.gnome.Shell.Eval '[Main.panel.get_theme_node().get_background_color().alpha, Main.panel.statusArea.dateMenu.get_theme_node().get_font().get_weight()].join()')
-[[ $bar == *'0,700'* ]] || fail "the top bar is not transparent and bold: $bar"
+bar=$(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.panel.get_theme_node().get_background_color().alpha')
+[[ $bar == "(true, '0')" ]] || fail "the top bar is not transparent: $bar"
 python3 - <<'PY' || fail "Blur my Shell ignores the values of the video"
 import os
 from gi.repository import Gio
