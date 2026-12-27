@@ -69,6 +69,8 @@ entry.search, entry.search:focus-within, searchbar entry, headerbar entry {
 }
 /* As tall as the buttons: a taller one makes the whole bar grow, even the hidden one of Files. */
 headerbar entry { min-height: 24px; padding-top: 5px; padding-bottom: 5px; margin-top: 8px; margin-bottom: 8px; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
+/* Inside a group the capsule is the group: its margins and the ones of the field would add up. */
+headerbar .linked:not(.path-bar) > entry { margin-top: 0; margin-bottom: 0; background-color: transparent; box-shadow: none; }
 entry:focus-within, spinbutton:focus-within {
   outline: 3px solid alpha(@accent_bg_color, 0.55); outline-offset: 0; box-shadow: inset 0 0 0 1px @accent_bg_color;
 }
