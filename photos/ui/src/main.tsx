@@ -104,6 +104,7 @@ function App({ start }: { start: Start }) {
   useLayoutEffect(() => {
     const tell = () => {
       const r = title.current!.getBoundingClientRect();
+      title.current!.style.setProperty("--off", `${innerWidth - 2 * r.left - r.width}px`);
       void call("strip", { x: r.left, width: r.width });
     };
     const watch = new ResizeObserver(tell);

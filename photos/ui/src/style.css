@@ -180,6 +180,17 @@ em {
   gap: 7px;
 }
 
+/* Centred in the window while there is room, not between the two groups of buttons. */
+.title::before,
+.title::after {
+  content: "";
+  flex: 0 1000 max(0px, var(--off, 0px));
+}
+
+.title::after {
+  flex-basis: max(0px, -1 * var(--off, 0px));
+}
+
 .title strong {
   font-weight: 600;
   overflow: hidden;
@@ -544,7 +555,11 @@ footer {
   gap: 4px;
 }
 
-.zoom input {
+.zoom > * {
+  flex: none;
+}
+
+.zoom input[type="range"] {
   width: 120px;
 }
 
@@ -556,6 +571,7 @@ footer {
   min-width: 68px;
   height: 28px;
   padding: 0 8px;
+  white-space: nowrap;
   border-radius: 99px;
   font-variant-numeric: tabular-nums;
 }
@@ -611,8 +627,6 @@ aside {
   min-height: 0;
   overflow: hidden auto;
   padding: 6px 16px 24px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--track) transparent;
 }
 
 .panel[inert] {
