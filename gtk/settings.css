@@ -1,0 +1,42 @@
+/* System Settings of macOS 27 over GNOME Settings. A row of its sidebar is the only one in GNOME with a grid in it, and the
+   rest is kept inside a navigation split view. Icons with colour come from icons.py. */
+
+/* Sidebar: warm glass, tight rows, groups apart by space. */
+navigation-split-view > .sidebar-pane {
+  background-image: linear-gradient(165deg, alpha(#d99a5b, 0.13), alpha(#d99a5b, 0.03) 30%, transparent 55%);
+}
+navigation-split-view .navigation-sidebar > row { margin-top: 0; margin-bottom: 0; }
+navigation-split-view .navigation-sidebar > separator { min-height: 13px; margin: 0; background: none; }
+
+/* GNOME Settings puts 12 px above and below and 6 px at the sides of each grid: taken back, so the selection is the grid. */
+.navigation-sidebar > row > grid { margin: -12px -14px; padding: 6px 8px; min-height: 20px; border-radius: 8px; }
+.navigation-sidebar > row > grid > image { -gtk-icon-size: 20px; margin-right: -4px; }
+.navigation-sidebar > row:selected > grid { background-color: #0a7aff; }
+.navigation-sidebar > row:selected > grid > label { color: #ffffff; }
+.navigation-sidebar > row:selected > grid > image { color: #ffffff; }
+.navigation-sidebar > row:selected:backdrop > grid { background-color: @bp_select_gray; }
+.navigation-sidebar > row:selected:backdrop > grid > label, .navigation-sidebar > row:selected:backdrop > grid > image { color: @bp_fg; }
+
+/* Panels: flat grey cards on the plain window, with inset hairlines. */
+navigation-split-view list.boxed-list, navigation-split-view list.boxed-list-separate > row, navigation-split-view .card {
+  border-radius: 12px; background-color: @bp_group; box-shadow: none;
+}
+navigation-split-view list.boxed-list > row:first-child { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+navigation-split-view list.boxed-list > row:last-child { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+navigation-split-view list.boxed-list > row:not(:last-child) {
+  border-bottom-color: transparent;
+  background-image: linear-gradient(@bp_line, @bp_line); background-size: calc(100% - 20px) 1px;
+  background-position: bottom center; background-repeat: no-repeat;
+}
+navigation-split-view list.boxed-list > row { min-height: 38px; }
+navigation-split-view preferencesgroup > box > box label.heading { font-size: 1em; }
+
+/* Pop-up buttons: the value in plain text, and a small round button with two chevrons. */
+navigation-split-view image.dropdown-arrow, navigation-split-view dropdown > button > box > arrow {
+  min-width: 20px; min-height: 20px; border-radius: 999px; background-color: @bp_fill;
+}
+navigation-split-view image.dropdown-arrow {
+  color: transparent; background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgdmlld0JveD0iMCAwIDIwIDIwIj48cGF0aCBkPSJNNi44IDguMiAxMCA1LjJsMy4yIDNNNi44IDExLjhsMy4yIDMgMy4yLTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzdjN2M3YyIgc3Ryb2tlLXdpZHRoPSIxLjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg=="); background-size: 20px 20px; background-position: center; background-repeat: no-repeat;
+}
+navigation-split-view dropdown > button > box > arrow { -gtk-icon-source: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgdmlld0JveD0iMCAwIDIwIDIwIj48cGF0aCBkPSJNNi44IDguMiAxMCA1LjJsMy4yIDNNNi44IDExLjhsMy4yIDMgMy4yLTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzdjN2M3YyIgc3Ryb2tlLXdpZHRoPSIxLjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg=="); -gtk-icon-size: 20px; }
+navigation-split-view list.boxed-list dropdown > button { background: none; }
