@@ -87,7 +87,8 @@ main() {
 .bms-popup-background-dark .quick-settings .quick-slider, .bms-popup-surface-dark .quick-settings .quick-slider { background-color: rgba(255, 255, 255, 0.1) !important; }\
 .bms-popup-background-light .quick-settings .quick-slider, .bms-popup-surface-light .quick-settings .quick-slider { background-color: rgba(255, 255, 255, 0.34) !important; }\
 .bms-popup-background-dark .calendar .calendar-day.calendar-today, .bms-popup-background-light .calendar .calendar-day.calendar-today,\
-.bms-popup-background-dark .calendar .calendar-day.calendar-today:hover, .bms-popup-background-light .calendar .calendar-day.calendar-today:hover { background-color: #ff3b30 !important; color: white !important; }\
+.bms-popup-background-dark .calendar .calendar-day.calendar-today:hover, .bms-popup-background-light .calendar .calendar-day.calendar-today:hover,\
+.bms-popup-background-dark .calendar .calendar-day.calendar-today:selected, .bms-popup-background-light .calendar .calendar-day.calendar-today:selected { background-color: #ff3b30 !important; color: white !important; }\
 .bms-popup-background-dark .calendar .calendar-month-header .calendar-month-label, .bms-popup-background-light .calendar .calendar-month-header .calendar-month-label { color: #ff453a !important; font-weight: bold; }\
 .bms-popup-background-light .switcher-list { background-color: rgba(236, 236, 240, 0.62) !important; border: 1px solid rgba(0, 0, 0, 0.1) !important; }'
   add_extension search-light@icedman.github.com icedman/search-light
@@ -859,7 +860,9 @@ edge-distance=0.66
 dock-padding=1.0
 border-radius=4.0
 border-thickness=1
-border-color=(1.0, 1.0, 1.0, 0.25)
+border-color=(1.0, 1.0, 1.0, 0.35)
+# Neutral glass, which works over the light and the dark wallpaper.
+background-color=(0.45, 0.45, 0.48, 0.32)
 customize-label=true
 label-border-radius=6.0
 label-border-thickness=1
