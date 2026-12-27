@@ -34,6 +34,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 gsettings set org.gnome.shell enabled-extensions "['mine@example.com']"
 # Someone who already used Blur my Shell must get the values too.
 dconf write /org/gnome/shell/extensions/blur-my-shell/settings-version 15
+tiling=$(gsettings get org.gnome.mutter edge-tiling)$(gsettings get org.gnome.desktop.wm.keybindings maximize)
 mkdir -p ~/.mozilla/firefox/abc.default/chrome; echo 'user_pref("mine", 1);' > ~/.mozilla/firefox/abc.default/user.js
 
 dock=~/.local/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com # what matters here is its style file
@@ -90,7 +91,7 @@ cmp ~/.config/gtk-4.0/windows-assets/titlebutton-close.png ~/.themes/MacTahoe-Da
 [[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 8 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
 [[ $(fc-list : family style | grep -cE '^SF (Pro Display|Mono)') == 6 ]] || fail "fonts: $(fc-list : family style | grep '^SF')"
 # Every key we write must exist in the installed extension with a value it accepts.
-for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu global-menu@unmade.space:global-menu; do
+for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu global-menu@unmade.space:global-menu clipboard-indicator@tudmotu.com:clipboard-indicator tilingshell@ferrarodomenico.com:tilingshell; do
   dir=~/.local/share/gnome-shell/extensions/${name%:*}/schemas id=org.gnome.shell.extensions.${name#*:}
   [[ -d $dir ]] || continue
   while IFS='=' read -r key value; do
@@ -146,10 +147,10 @@ call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false fal
 
 bad=0
 case $(gnome-shell --version) in
-  *' 42.'*) want=5 ;; # no clock on the right, menus or own extension
-  *' 46.'*) want=8 ;; # no application menu
-  *' 51.'*) want=7 ;; # no Search Light or Dash2Dock yet
-  *) want=9 ;;
+  *' 42.'*) want=7 ;; # no clock on the right, menus or own extension
+  *' 46.'*) want=10 ;; # no application menu
+  *' 51.'*) want=9 ;; # no Search Light or Dash2Dock yet
+  *) want=11 ;;
 esac
 (( $(ls ~/.local/share/gnome-shell/extensions | wc -l) == want )) || fail "expected $want extensions: $(ls ~/.local/share/gnome-shell/extensions)"
 for dir in ~/.local/share/gnome-shell/extensions/*/; do
@@ -159,11 +160,11 @@ done
 bar=$(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.panel.get_theme_node().get_background_color().alpha')
 [[ $bar == "(true, '0')" ]] || fail "the top bar is not transparent: $bar"
 where() { call /org/gnome/Shell org.gnome.Shell.Eval "['left','center','right'].find(b => Main.panel['_'+b+'Box'].get_children().some(c => c.visible && $1))"; }
-if (( want > 6 )); then
+if (( want > 8 )); then
   [[ $(where 'c === Main.panel.statusArea.dateMenu.container') == *right* ]] || fail "the clock is not on the right"
   [[ $(where 'c === Main.panel.statusArea.activities?.container') != *left* ]] || fail "Activities is still in the bar"
 fi
-if (( want > 5 )); then # the volume in the top right corner, the overview without a smaller copy of the wallpaper
+if (( want > 7 )); then # the volume in the top right corner, the overview without a smaller copy of the wallpaper
   call /org/gnome/Shell org.gnome.Shell.Eval "const i = new imports.gi.Gio.ThemedIcon({name: 'audio-volume-high-symbolic'}); Main.osdWindowManager.showAll ? Main.osdWindowManager.showAll(i, null, 0.6, 1) : Main.osdWindowManager.show(-1, i, null, 0.6, 1)" >/dev/null; sleep 1
   osd=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => { const b = Main.osdWindowManager._osdWindows[0]._hbox, [x, y] = b.get_transformed_position(); return [x + b.width > 1800 && y > 20 && y < 150, x, y, b.width].join(' '); })()")
   echo "volume in the corner: $osd"; [[ $osd == *'"true '* ]] || fail "the volume is not in the top right corner"
@@ -202,7 +203,7 @@ if [[ -d ~/.local/share/gnome-shell/extensions/global-menu@unmade.space ]]; then
   [[ $menu == *'"true true true true '* ]] || fail "the menu of the application does not look like macOS"
   call /org/gnome/Shell org.gnome.Shell.Eval 'global.B.menu.close(false)' >/dev/null
 fi
-if (( want == 7 )); then # Ubuntu Dock stays: as wide as its icons, at the bottom
+if (( want == 9 )); then # Ubuntu Dock stays: as wide as its icons, at the bottom
   dock_box=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => { const find = a => a.name === 'dashtodockContainer' ? a : a.get_children().map(find).find(Boolean); const d = find(Main.uiGroup), b = d.get_children()[0]; return [d._position ?? d.position, Math.round(b.width), Math.round(b.height)].join(' '); })()")
   echo "Ubuntu Dock: $dock_box"
   read -r _ _ width height <<<"$(tr -d "',\")" <<<"$dock_box")"
@@ -242,6 +243,7 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
 fi
 stop
 bash "$here/snip.sh" || bad=1
+bash "$here/windows.sh" || bad=1
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
 boot other GSETTINGS_BACKEND=memory
@@ -283,5 +285,6 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
 [[ $(systemctl --user is-active bonpland-style) != active && ! -e ~/.config/systemd/user/bonpland-style.service ]] || fail "the style service is still there"
 [[ $(gsettings get org.gnome.desktop.wm.preferences button-layout) != *close,* ]] || fail "window buttons not restored"
+[[ $(gsettings get org.gnome.mutter edge-tiling)$(gsettings get org.gnome.desktop.wm.keybindings maximize) == "$tiling" && -z $(dconf read /org/gnome/shell/disabled-extensions) ]] || fail "the tiling of Ubuntu is not restored"
 (( bad == 0 )) || fail "see above"
 echo "OK $(gnome-shell --version)"
