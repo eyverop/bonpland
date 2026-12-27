@@ -139,6 +139,9 @@ if shell >= 45:
     check('a picture waits in memory', len(pictures(runtime)) == 1 and not pictures(f'{cache}/*'))
     pin('picture'); until('a pinned picture is in the disk', lambda: len(pictures(f'{cache}/*')) == 1 and not pictures(runtime))
     pin('picture'); until('and it leaves when it is no longer pinned', lambda: not pictures(f'{cache}/*'))
+# As when the extensions start again after a lock: it writes an empty history and the whole one in a row, and the last one has to stay.
+ev(f'(() => {{ const c = {clip}, all = c.clipItemsRadioGroup; for (let i = 0; i < 20; i++) {{ c.clipItemsRadioGroup = []; c._updateCache(); c.clipItemsRadioGroup = all; c._updateCache(); }} }})()'); time.sleep(1.5)
+check('what is pinned stays in the disk after many writes', b'second' in on_disk(), os.listdir(cache))
 before = history()
 ev("Main.sessionMode.pushMode('unlock-dialog')"); time.sleep(1.5)
 check('it stops while the screen is locked', not ev(f'!!{clip}'))
