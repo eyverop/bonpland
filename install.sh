@@ -57,14 +57,15 @@ main() {
   patch_extension search-light@icedman.github.com extension.js '/^    this\._release_ui();$/{N;s/^\(.*\)\n\(    this\._remove_events();\)$/\2\n\1/}'
   patch_extension search-light@icedman.github.com extension.js "s/icon.style = '/&icon-size: 15px; /" # as small as the other icons of the bar
   add_extension dash2dock-lite@icedman.github.com icedman/dash2dock-lite
-  # macOS: the lamp ends as wide as the icon, not in a point. Calendar: red day over a black date.
-  patch_extension dash2dock-lite@icedman.github.com integrations.js "/case 'bottom':/,/break;/s/x += ofs;/w = 2 * ofs;/"
-  patch_extension dash2dock-lite@icedman.github.com extension.js 's/x += (sz \/ 2) \*/w = sz */' # the same on GNOME 42
+  # macOS: the lamp ends in the middle of the icon and as wide as it, not in a point at the edge of the screen. Calendar: red day over a black date.
+  patch_extension dash2dock-lite@icedman.github.com integrations.js "/case 'bottom':/,/break;/{s/y = \(dock.*\);/y += ofs; h = Math.max(0, \1 - y);/;s/x += ofs;/w = 2 * ofs;/}"
+  patch_extension dash2dock-lite@icedman.github.com extension.js 's/x += (sz \/ 2) \*/w = sz */; s/\/\/ y += sz\/2;/y += w \/ 2; h = Math.max(0, h - w \/ 2);/' # the same on GNOME 42
   patch_extension dash2dock-lite@icedman.github.com apps/calendar.js "s/day_color = '#000000'/day_color = '#ff0000'/; s/date_color = '#ff0000'/date_color = '#000000'/; s/^\( *\)16\(,\?\)$/\124\2/; s/DejaVuSans/SF Pro Display/"
   add_extension CoverflowAltTab@palatis.blogspot.com
   add_extension compiz-alike-magic-lamp-effect@hermes83.github.com
   # On GNOME 42 it hides its object, and Dash2Dock cannot tell it where the icon is.
-  patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js 's/^function init() {}/function init() { return new CompizMagicLampEffectExtension(); }/'
+  patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js 's/^function init() {}/function init() { return new CompizMagicLampEffectExtension(); }/; s/\(dashIcon = .*y: \)\(monitor.*\), width: 0, height: 0}/\1transformed_position[1], width: 0, height: \2 - transformed_position[1]}/'
+  patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js '/this.icon.y = .*iconMonitor.height/{N;s/.*/if (this.icon.y + this.icon.height < this.iconMonitor.height - 1) this.icon.height = this.iconMonitor.height - this.icon.y - this.icon.height \/ 2;/}' # Ubuntu Dock gives the whole icon
   add_extension kiwi@kemma            # clock on the right
   add_extension kiwimenu@kemma        # system menu on the left
   add_extension global-menu@unmade.space # menus of the application next to it
