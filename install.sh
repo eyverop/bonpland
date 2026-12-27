@@ -13,6 +13,7 @@ main() {
 
   (( EUID != 0 )) || die "Run it as your normal user, without sudo. It asks for the password itself."
   command -v apt-get >/dev/null || die "This script is for Ubuntu and Debian."
+  banner
   command -v gnome-shell >/dev/null || die "GNOME Shell is not installed. Kubuntu, Xubuntu and Ubuntu Server need: sudo apt install ubuntu-desktop"
   [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]] || die "Open a terminal inside the desktop session and run it there."
 
@@ -159,8 +160,24 @@ main() {
 .quick-settings { padding-top: 20px !important; }
 /* The title of an open quick setting was white on a light menu. */
 .bms-popup-background-light .quick-toggle-menu .header { color: rgba(0, 0, 0, 0.85); }
+/* Golden Gate: inset selections and a fine glass edge around the menu. */
+#panel .panel-button { border-radius: 8px; }
+.global-menu-popup .popup-menu-content, .kiwi-main-menu .popup-menu-content {
+  border-radius: 17px; padding: 6px; box-shadow: 0 8px 26px 0 rgba(0,0,0,0.19);
+}
+.global-menu-popup .popup-menu-item, .kiwi-main-menu .popup-menu-item {
+  border-radius: 7px; padding: 4px 10px; margin: 0; font-size: 11pt;
+}
+.global-menu-popup .popup-menu-item:focus, .global-menu-popup .popup-menu-item:hover,
+.kiwi-main-menu .popup-menu-item:focus, .kiwi-main-menu .popup-menu-item:hover {
+  background-color: #007aff; color: white;
+}
 CSS
   install_firefox_theme
+  if [[ ${BONPLAND_SKIP_CHROME:-0} != 1 ]]; then
+    say "Google Chrome · Golden Gate"
+    bash "$source/chrome/install.sh" "${update:-install}" </dev/null || failure "Chrome setup failed. Check the messages above before restarting."
+  fi
   add_scroll # after the theme, which writes user.js again
   connect_flatpak
   # Dash to Dock from extensions.gnome.org brings its own style, which hides the one of the theme.
@@ -211,6 +228,16 @@ CSS
   restart_computer
 }
 
+banner() {
+  if [[ -t 1 && -z ${NO_COLOR+x} && ${TERM:-dumb} != dumb && ${COLUMNS:-80} -ge 52 ]]; then
+    printf '\n\033[38;5;111m    ╭──────────────────────────────────────────╮\n'
+    printf '    │  \033[38;5;222m◉ \033[38;5;215m◉ \033[38;5;117m◉   \033[1;97mB O N P L A N D   \033[0;38;5;153mGolden Gate   \033[38;5;111m│\n'
+    printf '    ╰──────────────────────────────────────────╯\033[0m\n\n'
+  else
+    printf '\n  BONPLAND  /  Golden Gate\n\n'
+  fi
+}
+
 restart_computer() { # Only when everything worked and someone is looking. It is a normal restart: an application with unsaved work can stop it.
   local left
   [[ -z $failed ]] || { warn "Something above failed, so the computer does not restart on its own. Restart it to see the rest."; return 0; }
@@ -258,6 +285,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   rm -rf "$style_service" "$data/bonpland/style.sh" "$last"
   remove_notes
   remove_templates
+  [[ ! -f $data/bonpland/chrome/restore.sh ]] || bash "$data/bonpland/chrome/restore.sh"
   remove_scroll
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
@@ -871,7 +899,7 @@ dock = [  # left to right; the first one installed of each row
     ['org.gnome.Totem', 'org.gnome.Showtime'],
     ['org.gnome.Calendar'],
     ['top.eyver.bonpland.Notes'],
-    ['firefox_firefox', 'firefox', 'firefox-esr', 'org.mozilla.firefox'],
+    ['google-chrome', 'firefox_firefox', 'firefox', 'firefox-esr', 'org.mozilla.firefox'],
     ['org.gnome.Shotwell', 'shotwell'],
     ['org.gnome.Ptyxis', 'org.gnome.Terminal'],
     ['org.gnome.SystemMonitor', 'gnome-system-monitor', 'net.nokyan.Resources'],

@@ -1,6 +1,6 @@
 // The top of the window: its buttons, back and forward, and the tabs. What is left over moves the window.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, FileText, PanelLeft, PenSquare, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, FolderPlus, PanelLeft, PenSquare, Plus, X } from "lucide-react";
 import { call } from "./bridge";
 import { t } from "./i18n";
 import type { Tab } from "./types";
@@ -12,6 +12,7 @@ type Props = {
   canBack: boolean;
   canForward: boolean;
   onSidebar(): void;
+  onFolder(): void;
   onStep(by: number): void;
   onNewNote(): void;
   onActivate(id: string): void;
@@ -21,7 +22,7 @@ type Props = {
   onMenu(id: string, event: React.MouseEvent): void;
 };
 
-export function Strip({ tabs, active, insets, canBack, canForward, onSidebar, onStep, onNewNote, onActivate, onClose, onNewTab, onReorder, onMenu }: Props) {
+export function Strip({ tabs, active, insets, canBack, canForward, onSidebar, onFolder, onStep, onNewNote, onActivate, onClose, onNewTab, onReorder, onMenu }: Props) {
   const list = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ id: string; by: number } | null>(null);
@@ -68,7 +69,10 @@ export function Strip({ tabs, active, insets, canBack, canForward, onSidebar, on
 
   return (
     <header className="strip" style={{ paddingLeft: insets.left, paddingRight: insets.right }}>
-      <button className="icon-button" title={t("Show or hide the sidebar")} onClick={onSidebar}>
+      <button className="icon-button head-folder" title={t("New folder")} onClick={onFolder}>
+        <FolderPlus size={18} />
+      </button>
+      <button className="icon-button head-sidebar" title={t("Show or hide the sidebar")} onClick={onSidebar}>
         <PanelLeft size={15} />
       </button>
       <button className="icon-button" title={t("Back (Alt+Left)")} disabled={!canBack} onClick={() => onStep(-1)}>

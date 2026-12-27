@@ -2,9 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  ArrowDownAZ,
   Bold,
-  CaseSensitive,
   ClipboardCopy,
   CircleCheck,
   Command as CommandIcon,
@@ -25,6 +23,9 @@ import {
   PanelRight,
   Paperclip,
   Pencil,
+  PenTool,
+  Search,
+  Share,
   PenSquare,
   Pin,
   PinOff,
@@ -43,6 +44,7 @@ import type { Node } from "prosemirror-model";
 import type { Command as EditorCommand } from "prosemirror-state";
 import { addColumnAfter, addRowAfter, deleteColumn, deleteRow, deleteTable } from "prosemirror-tables";
 import { call, listen } from "./bridge";
+import { Drawing } from "./drawing";
 import { insertTable, setStyle } from "./editing";
 import { attachPath, Editor, forget, settle, type EditorHandle } from "./editor";
 import { longDate } from "./format";
@@ -63,6 +65,7 @@ import { FileView, type FileHandle } from "./textfile";
 import type { About, Attachment, Block, Bootstrap, Folder, NoteDetail, NotePage, NoteRow, Place, SavedSearch, Session, Settings, Sort, Tab, TextFile, View } from "./types";
 import { welcome } from "./welcome";
 import "./style.css";
+import "./golden.css";
 
 type Start = {
   new: boolean;
@@ -79,7 +82,7 @@ type Start = {
 const DEFAULT_SETTINGS: Settings = { defaultFolder: 1, listStyle: "list", density: "comfortable", noteFont: "system", showThumbnails: true, theme: "system" };
 
 type Panel =
-  | { kind: "palette" | "settings" | "empty" }
+  | { kind: "palette" | "settings" | "empty" | "drawing" }
   | { kind: "move" | "export" | "erase"; notes: NoteRow[] }
   | { kind: "tags" }
   | { kind: "folder"; parent: number | null }
@@ -594,6 +597,7 @@ function App({ start }: { start: Start }) {
       case "new-smart": return setPanel({ kind: "smart" });
       case "open": return void openFiles();
       case "import": return void importMarkdown();
+      case "copy-markdown": return note && !active.file ? void copyMarkdown([note]) : undefined;
       case "save": return active.file ? void file()?.save(false) : say(t("Notes save themselves as you type."));
       case "save-as": return active.file ? void file()?.save(true) : note ? setPanel({ kind: "export", notes: [note] }) : undefined;
       case "close-tab": return closeTab(active.id);
@@ -631,7 +635,7 @@ function App({ start }: { start: Start }) {
       if (event.altKey && !event.ctrlKey && (key === "arrowleft" || key === "arrowright")) return act(key === "arrowleft" ? "back" : "forward");
       if (event.ctrlKey && event.altKey) return key === "i" ? act("inspector") : key === "s" ? act("sidebar") : undefined;
       if (event.ctrlKey && event.shiftKey) {
-        const found = { n: "new-folder", t: "reopen-tab", s: "save-as", f: "find", "+": "zoom-in" }[key];
+        const found = { n: "new-folder", t: "reopen-tab", s: "save-as", f: "find", c: "copy-markdown", "+": "zoom-in" }[key];
         return found ? act(found) : undefined;
       }
       if (event.ctrlKey) {
@@ -763,27 +767,33 @@ function App({ start }: { start: Start }) {
         <button className={`icon-button ${gallery ? "" : "narrow-only"}`} title={gallery ? t("Back to gallery") : t("Back to list")} onClick={() => go({ note: null })}>
           {gallery ? <LayoutGrid size={15} /> : <List size={15} />}
         </button>
+        <button className="icon-button compose" title={t("New note (Ctrl+N)")} onClick={() => newNote()}>
+          <PenSquare size={18} />
+        </button>
+        <span className="spacer" />
         {note && (
-          <>
-            {tool("Format", <CaseSensitive size={18} />, (event) => (event.stopPropagation(), setMenu(null), setFormat(format ? null : { x: event.currentTarget.getBoundingClientRect().left, y: event.currentTarget.getBoundingClientRect().bottom + 6 })), !!format)}
+          <div className="tool-group">
+            {tool("Format", <span className="format-label">Aa</span>, (event) => (event.stopPropagation(), setMenu(null), setFormat(format ? null : { x: Math.max(4, Math.min(window.innerWidth - 260, event.currentTarget.getBoundingClientRect().left)), y: event.currentTarget.getBoundingClientRect().bottom + 6 })), !!format)}
             {tool("Checklist (Ctrl+Shift+L)", <CircleCheck size={15} />, () => act(setStyle("checklist")), style === "checklist")}
             {tool("Table", <Table size={15} />, () => act(insertTable))}
             {tool("Attach a file", <Paperclip size={15} />, attachFiles)}
-          </>
+            {tool("Drawing", <PenTool size={17} />, () => setPanel({ kind: "drawing" }))}
+          </div>
         )}
         <span className="spacer" />
         {note && (
-          <>
-            {tool(note.pinned ? "Unpin" : "Pin", note.pinned ? <PinOff size={15} /> : <Pin size={15} />, () => togglePin(note))}
-            {tool("Tags", <Hash size={15} />, () => setPanel({ kind: "tags" }))}
-            {tool("Move to folder", <FolderInput size={15} />, () => setPanel({ kind: "move", notes: [note] }))}
+          <div className="tool-group">
+            <button className={`icon-button ${inspector ? "on" : ""}`} title={t("Inspector (Ctrl+Alt+I)")} onClick={() => run("inspector")}>
+              <PanelRight size={17} />
+            </button>
+            {tool("Export as Markdown…", <Share size={17} />, () => setPanel({ kind: "export", notes: [note] }))}
             <button className="icon-button" title={t("More")} onClick={(event) => openMenu(event, noteMenu([note]), below(event))}>
               <MoreHorizontal size={16} />
             </button>
-          </>
+          </div>
         )}
-        <button className={`icon-button ${inspector ? "on" : ""}`} title={t("Inspector (Ctrl+Alt+I)")} onClick={() => run("inspector")}>
-          <PanelRight size={15} />
+        <button className="icon-button" title={t("Find")} onClick={() => run(gallery ? "palette" : "find")}>
+          <Search size={17} />
         </button>
       </div>
       {readOnly && (
@@ -833,7 +843,7 @@ function App({ start }: { start: Start }) {
   };
 
   return (
-    <div className={`window ${sidebar ? "" : "no-sidebar"}`}>
+    <div className={`window ${sidebar ? "" : "no-sidebar"} ${sidebar && !active.file && tabs.length === 1 && insets.left <= 110 && insets.right <= 10 && !isLibrary && !gallery ? "unified" : ""}`}>
       <Strip
         tabs={tabs.map((tab) => ({ tab, title: tabTitle(tab) }))}
         active={active.id}
@@ -841,6 +851,7 @@ function App({ start }: { start: Start }) {
         canBack={!active.file && active.at > 0}
         canForward={!active.file && active.at < active.places.length - 1}
         onSidebar={() => run("sidebar")}
+        onFolder={() => run("new-folder")}
         onStep={step}
         onNewNote={() => newNote()}
         onActivate={activate}
@@ -907,7 +918,7 @@ function App({ start }: { start: Start }) {
           ) : (
             <>
               <section className="list-pane" aria-label={title}>
-                <header className="list-head">
+                <header className={`list-head ${search || view.kind === "search" ? "searching" : ""}`}>
                   <div className="list-title">
                     <h1>{title}</h1>
                     <span className="list-count">
@@ -924,7 +935,7 @@ function App({ start }: { start: Start }) {
                         {t("Empty Trash")}
                       </button>
                     )}
-                    <button className="icon-button" title={settings.listStyle === "list" ? t("View as gallery") : t("View as list")} onClick={() => updateSetting({ listStyle: settings.listStyle === "list" ? "gallery" : "list" })}>
+                    <button className="icon-button view-style" title={settings.listStyle === "list" ? t("View as gallery") : t("View as list")} onClick={() => updateSetting({ listStyle: settings.listStyle === "list" ? "gallery" : "list" })}>
                       {settings.listStyle === "list" ? <LayoutGrid size={15} /> : <LayoutList size={15} />}
                     </button>
                     <button
@@ -938,9 +949,9 @@ function App({ start }: { start: Start }) {
                         )
                       }
                     >
-                      <ArrowDownAZ size={15} />
+                      <MoreHorizontal size={19} />
                     </button>
-                    <button className="icon-button" title={t("New note (Ctrl+N)")} onClick={() => newNote()}>
+                    <button className="icon-button list-compose" title={t("New note (Ctrl+N)")} onClick={() => newNote()}>
                       <PenSquare size={15} />
                     </button>
                   </div>
@@ -1003,6 +1014,7 @@ function App({ start }: { start: Start }) {
         <Palette commands={commands} folders={data.folders} tags={data.tags} onOpenNote={(identifier) => go({ note: identifier, ...((isLibrary || active.file) && { view: { kind: "all" } as View }) })} onFolder={(folder) => select({ kind: "folder", folderId: folder.id })} onTag={(tag) => select({ kind: "tag", tag })} onSearch={(text) => select({ kind: "search", query: text })} onClose={close} />
       )}
       {panel?.kind === "settings" && <SettingsSheet settings={settings} folders={data.folders} onChange={updateSetting} onClose={close} />}
+      {panel?.kind === "drawing" && note && <Drawing onClose={close} onInsert={(image) => { editor.current?.attach([image]); close(); }} />}
       {panel?.kind === "move" && (
         <FolderPicker
           folders={data.folders.filter((folder) => panel.notes.some((row) => row.folderId !== folder.id))}
