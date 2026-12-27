@@ -83,6 +83,10 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 在 64 位 PC（amd64）上，bonpland 从 Google 的签名软件源安装 Google Chrome，设为默认浏览器，并通过 GTK 主题赋予类似 Safari 的浅色与深色配色。它不会改动你的 Chrome 配置文件。Chrome 仍保留自己的形状和按钮，因此并不是 Safari 的复制品。ARM 上保留原有浏览器。
 
+<p align="center">
+  <img src="./.github/shots/chrome.gif" alt="Chrome 的起始页、新标签页和 bonpland 页面" width="900">
+</p>
+
 ### 截图工具栏
 
 <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> 打开玻璃质感的工具栏：截取矩形、任意形状、窗口或整个屏幕，在截图上绘画，录屏，取色，或复制图片中的文字。截图会立即复制并保存。
@@ -97,6 +101,10 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 <p align="center">
   <img src="./.github/shots/windows.gif" alt="Mission Control：所有窗口铺开在壁纸上" width="900">
+</p>
+
+<p align="center">
+  <img src="./.github/shots/minimize.gif" alt="窗口收进程序坞图标，然后恢复" width="900">
 </p>
 
 <details>

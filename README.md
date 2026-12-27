@@ -83,6 +83,10 @@ A notes app of its own, restyled after the Notes of macOS. It opens where you le
 
 On 64-bit PCs (amd64), bonpland installs Google Chrome from Google's signed repository, makes it the default browser and gives it Safari-like colours through the GTK theme, light and dark. It does not touch your Chrome profiles. Chrome keeps its own shapes and buttons, so it will not be a copy of Safari. On ARM it keeps your browser.
 
+<p align="center">
+  <img src="./.github/shots/chrome.gif" alt="Chrome with the start page, a new tab and the page of bonpland" width="900">
+</p>
+
 ### Snipping bar
 
 <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> opens a glass bar: snip a rectangle, a freeform, a window or the screen, draw on it, record, pick a colour or copy the text of an image. Each snip is copied and saved at once.
@@ -97,6 +101,10 @@ On 64-bit PCs (amd64), bonpland installs Google Chrome from Google's signed repo
 
 <p align="center">
   <img src="./.github/shots/windows.gif" alt="Mission Control: all the windows spread over the wallpaper" width="900">
+</p>
+
+<p align="center">
+  <img src="./.github/shots/minimize.gif" alt="A window folding into its icon in the dock, and coming back" width="900">
 </p>
 
 <details>

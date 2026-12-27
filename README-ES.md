@@ -83,6 +83,10 @@ Una aplicación de notas propia, rediseñada al estilo de Notas de macOS. Se abr
 
 En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio firmado de Google, lo deja como navegador predeterminado y le da colores al estilo de Safari a través del tema GTK, en claro y oscuro. No toca tus perfiles de Chrome. Chrome conserva sus formas y botones, así que no es una copia de Safari. En ARM se queda tu navegador.
 
+<p align="center">
+  <img src="./.github/shots/chrome.gif" alt="Chrome con la página de inicio, una pestaña nueva y la página de bonpland" width="900">
+</p>
+
 ### Barra de recorte
 
 <kbd>Super</kbd>+<kbd>Mayús</kbd>+<kbd>S</kbd> abre una barra de vidrio: recorta un rectángulo, una forma libre, una ventana o la pantalla, dibuja encima, graba, toma un color o copia el texto de una imagen. Cada recorte se copia y se guarda al momento.
@@ -97,6 +101,10 @@ En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio fi
 
 <p align="center">
   <img src="./.github/shots/windows.gif" alt="Mission Control: todas las ventanas repartidas sobre el fondo" width="900">
+</p>
+
+<p align="center">
+  <img src="./.github/shots/minimize.gif" alt="Una ventana que se pliega hasta su icono del dock y vuelve" width="900">
 </p>
 
 <details>
