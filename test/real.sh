@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 sed -i '/^XDG_/d' /etc/environment # the ones of the runner
 export DEBIAN_FRONTEND=noninteractive
-out=$PWD/out; mkdir -m 777 -p "$out"
+out=/tmp/out; mkdir -m 777 -p "$out"
 apt-get update -qq
 modprobe vkms || { apt-get install -y -qq "linux-modules-extra-$(uname -r)" >/dev/null; modprobe vkms; }
 apt-get install -y -qq --no-install-recommends gdm3 gnome-shell gnome-session gnome-session-bin nautilus dconf-cli xwayland libgl1-mesa-dri libegl1 libinput-tools yaru-theme-icon librsvg2-common adwaita-icon-theme >/dev/null
@@ -32,7 +32,7 @@ install -D scroll/bonpland-scroll /usr/local/libexec/bonpland-scroll
 install -m 644 scroll/bonpland-scroll.service /etc/systemd/system/
 systemctl daemon-reload; systemctl start bonpland-scroll
 # DEBUG
-sed -i "s/^  _start() {/  _start() {\n    { const [x, y] = global.get_pointer(); let a = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y); const chain = []; for (; a; a = a.get_parent()) chain.push(String(a)); console.log('bonpland-debug', x, y, Main.actionMode, !!this._indicator, chain.join(' < '), windowAt(x, y)?.get_wm_class(), windowAt(x, y)?.window_type); }/; s/^  _hide() {/  _hide() {\n    console.log('bonpland-debug hide', !!this._indicator, new Error().stack);/" "$dir/$uuid"/scroll.js
+sed -i "s/^  _start() {/  _start() {\n    { const [x, y] = global.get_pointer(); let a = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y); const chain = []; for (; a; a = a.get_parent()) chain.push(String(a)); console.log('bonpland-debug focus', global.display.focus_window?.get_wm_class(), global.display.focus_window?.title, x, y, Main.actionMode, !!this._indicator, chain.join(' < '), windowAt(x, y)?.get_wm_class(), windowAt(x, y)?.window_type); }/; s/^  _hide() {/  _hide() {\n    console.log('bonpland-debug hide', !!this._indicator, global.display.focus_window?.get_wm_class(), global.display.focus_window?.title, new Error().stack);/" "$dir/$uuid"/scroll.js
 sudo sed -i "s/^    def start(self, factor):/    def start(self, factor):\n        print('debug start', factor, self.asked, self.asked and self.asked.held, flush=True)/; s/^    def tell(self, word):/    def tell(self, word):\n        print('debug tell', word, bool(self.client), flush=True)/" /usr/local/libexec/bonpland-scroll; sudo systemctl restart bonpland-scroll
 systemctl restart gdm3
 cat > /tmp/real.py <<'P'
@@ -48,7 +48,7 @@ def js(code):
     if not text.startswith('(true, '): print(code[:80], r.stdout, r.stderr); return None
     text = text[7:-1]
     return json.loads(json.loads(text[1:-1] if text[0] == "'" else text)) if text not in ("''", '""') else None
-def shot(name): print(as_user('gdbus', 'call', '--session', '-d', 'org.gnome.Shell', '-o', '/org/gnome/Shell/Screenshot', '-m', 'org.gnome.Shell.Screenshot.Screenshot', 'true', 'false', f'{os.getcwd()}/out/{name}.png').stdout)
+def shot(name): print(as_user('gdbus', 'call', '--session', '-d', 'org.gnome.Shell', '-o', '/org/gnome/Shell/Screenshot', '-m', 'org.gnome.Shell.Screenshot.Screenshot', 'true', 'false', f'/tmp/out/{name}.png').stdout)
 until(lambda: js('Main.layoutManager._startingUp') is False, 'no desktop', 60)
 print('seat', open('/run/systemd/seats/seat0').read())
 os.environ['HOTPLUG'] = '1'

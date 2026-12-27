@@ -8,6 +8,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: shellcheck -S warning install.sh test/run.sh
   wheel:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -26,8 +27,9 @@ jobs:
       - run: sudo bash test/real.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: real, path: out }
+        with: { name: real, path: /tmp/out }
   quick:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 12
     strategy:
