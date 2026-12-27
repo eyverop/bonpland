@@ -6,13 +6,13 @@ export DEBIAN_FRONTEND=noninteractive
 out=/tmp/out; mkdir -m 777 -p "$out"
 apt-get update -qq
 modprobe vkms || { apt-get install -y -qq "linux-modules-extra-$(uname -r)" >/dev/null; modprobe vkms; }
-apt-get install -y -qq --no-install-recommends gdm3 gnome-shell gnome-session gnome-session-bin nautilus dconf-cli xwayland libgl1-mesa-dri libegl1 libinput-tools yaru-theme-icon librsvg2-common adwaita-icon-theme >/dev/null
+apt-get install -y -qq --no-install-recommends gdm3 gnome-shell gnome-session gnome-session-bin nautilus dconf-cli xwayland libgl1-mesa-dri libegl1 libinput-tools yaru-theme-icon librsvg2-common python3-nautilus adwaita-icon-theme >/dev/null
 ls -l /dev/dri; cat /usr/lib/udev/rules.d/61-mutter.rules || true
 sed -i '/vkms/d' /usr/lib/udev/rules.d/61-mutter.rules || true
 udevadm control --reload; udevadm trigger -s drm; udevadm settle
 useradd -m -s /bin/bash tester; mkdir /home/tester/many; (cd /home/tester/many; seq -f "file %g.txt" 100 600 | xargs -d "\n" touch)
 uuid=bonpland@eyverop dir=/home/tester/.local/share/gnome-shell/extensions
-mkdir -p "$dir"; cp -r extension "$dir/$uuid"; chown -R tester: /home/tester
+mkdir -p "$dir"; install -D scroll/bonpland-files.py /home/tester/.local/share/nautilus-python/extensions/bonpland-files.py; cp -r extension "$dir/$uuid"; chown -R tester: /home/tester
 sudo -u tester -H env -i HOME=/home/tester USER=tester PATH=/usr/bin:/bin dbus-run-session dconf load / <<INI
 [org/gnome/shell]
 enabled-extensions=['$uuid']

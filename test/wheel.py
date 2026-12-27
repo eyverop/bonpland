@@ -280,6 +280,36 @@ def shell(mouse):
     mouse.click()
     print('ok  it goes on when the window under it gets the keyboard')
 
+    # Files must not open the file under the click. This shell has no real mouse, so the click comes from its virtual one.
+    apps, many, mark = (os.path.expanduser(p) for p in ('~/.local/share/applications', '~/many', '~/opened'))
+    os.makedirs(many)
+    for n in range(100, 400):
+        open(f'{many}/file {n}.txt', 'w').write('text')
+    open(f'{apps}/opened.desktop', 'w').write(f'[Desktop Entry]\nType=Application\nName=opened\nExec=touch {mark}\nMimeType=text/plain;\n')
+    subprocess.run(['xdg-mime', 'default', 'opened.desktop', 'text/plain'], check=True)
+    subprocess.run(['gsettings', 'set', 'org.gnome.nautilus.preferences', 'default-folder-viewer', 'list-view'], check=True)
+    subprocess.Popen(['nautilus', '--new-window', many], env={**os.environ, 'WAYLAND_DISPLAY': 'wayland-0'}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    files = "global.get_window_actors().map(a => a.meta_window).find(w => w.title === 'many')"
+    until(lambda: js(f'!!{files}'), 'Files does not open the folder', 20)
+    time.sleep(3)
+    js(f'[{files}.activate(global.get_current_time())]')
+    left, top, wide, high = js(f'(r => [r.x, r.y, r.width, r.height])({files}.get_frame_rect())')
+    point(left + wide * 3 // 5, top + high // 2)
+
+    def press(button, times=1):
+        for state in ('PRESSED', 'RELEASED') * times:
+            js(f'[global.testPointer.notify_button(global.get_current_time() * 1000, {button}, imports.gi.Clutter.ButtonState.{state})]')
+        time.sleep(2)
+        return os.path.exists(mark)
+
+    assert not press(2), 'Files opened the file under the wheel'
+    assert press(1, 2), 'the test does not open files'
+    print('ok  Files does not open the file under the wheel, and a double click still does')
+    js(f'[{files}.delete(global.get_current_time())]')
+    time.sleep(1)
+    js(f'[{window}.activate(global.get_current_time())]')
+    point(*middle)
+
     def works(what):
         until(lambda: not shown(), f'{what} does not hide it')
         seen.read(0.1)

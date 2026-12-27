@@ -20,7 +20,6 @@ jobs:
           HOTPLUG=1 python3 test/wheel.py service
           systemd-analyze security --no-pager bonpland-scroll | grep ✗
   real:
-    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -34,7 +33,7 @@ jobs:
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      matrix: { version: ['24.04', '25.10', '26.04', '26.10'] }
+      matrix: { version: ['24.04', '25.10', '26.04', '26.10'], nofiles: [''], include: [{ version: '24.04', nofiles: '1' }, { version: '26.10', nofiles: '1' }] }
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -42,10 +41,10 @@ jobs:
           docker commit setup desktop
           mkdir -m 777 out
           docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
-          docker exec desktop bash /repo/test/quick.sh
+          docker exec -e NOFILES=${{ matrix.nofiles }} desktop bash /repo/test/quick.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'quick-${{ matrix.version }}', path: out }
+        with: { name: 'quick-${{ matrix.version }}-${{ matrix.nofiles }}', path: out }
   ubuntu:
     if: false
     runs-on: ubuntu-latest

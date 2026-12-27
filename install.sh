@@ -22,6 +22,7 @@ main() {
   style_service=$HOME/.config/systemd/user/bonpland-style.service
   scroll_program=/usr/local/libexec/bonpland-scroll
   scroll_service=/etc/systemd/system/bonpland-scroll.service
+  scroll_files=$data/nautilus-python/extensions/bonpland-files.py
   scroll_mark=X-Bonpland-Scroll=true
   firefox_scroll='user_pref("general.autoScroll", true); // bonpland'
   chromium='^Exec=.*(google-chrome|com\.google\.Chrome|[Cc]hromium(-browser)?( |$)|brave|microsoft-edge|com\.microsoft\.Edge|vivaldi)' # the browsers made from it
@@ -261,10 +262,14 @@ add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The bro
   sudo systemctl daemon-reload
   sudo systemctl enable -q "${scroll_service##*/}"
   sudo systemctl restart "${scroll_service##*/}" || warn "Scrolling with the wheel button will only work in the browsers."
+  # Files opens what is under a click of the wheel, and there is always something under it.
+  if sudo apt-get install -y -qq python3-nautilus </dev/null >/dev/null; then install -D -m 644 "$source/scroll/bonpland-files.py" "$scroll_files"
+  else warn "In Files, a click of the wheel will also open the file under it."; fi
 }
 
 remove_scroll() {
   local profile file
+  rm -f "$scroll_files" "${scroll_files%/*}/__pycache__/bonpland-files."*
   grep -ls "^$scroll_mark" "$data"/applications/*.desktop | xargs -r -d '\n' rm -f || true
   while read -r profile; do
     grep -qsxF "$firefox_scroll" "$profile/user.js" || continue
