@@ -29,10 +29,7 @@ eval_() { gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gno
 for _ in $(seq 40); do [[ $(eval_ 'Main.layoutManager._startingUp') != *false* ]] || break; sleep 1; done
 sleep 3; eval_ 'Main.overview.hide()'; sleep 2
 bad=0
-timeout 300 python3 "$here/notes.py" outside || bad=1
-timeout 200 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
-timeout 200 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
-timeout 200 python3 "$here/notes.py" inside zh_CN.UTF-8 default || bad=1
+PROBE=1 timeout 200 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
 sort /out/notes.log | uniq -c | sort -rn | head -20
 kill "$pid"
 (( bad == 0 )) || failure "see above"

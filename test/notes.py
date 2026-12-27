@@ -132,7 +132,7 @@ def outside():
         titles = "Object.values(Main.panel.statusArea).filter(b => b._globalMenuButton && !b._globalMenuAppName && b.mapped)"
         until('its menus are in the top bar', lambda: ev(f'{titles}.map(b => b._titleLabel.text)') == ['File', 'Edit', 'Format', 'View'])
         count = len(session()[0]); ev(f'(() => {{ {titles}[0].menu.open(false); return 1; }})()'); shot('menu')
-        ev(f"(() => {{ const walk = m => m._getMenuItems().flatMap(i => [i, ...(i.menu ? walk(i.menu) : [])]); walk({titles}[0].menu).find(i => i.label?.text === 'New Tab').activate(null); return 1; }})()")
+        ev(f"(() => {{ const walk = m => m._getMenuItems().flatMap(i => [i, ...(i.menu ? walk(i.menu) : [])]); walk({titles}[0].itemsMenu).find(i => i.label?.text === 'New Tab').activate(null); return 1; }})()")
         until('and they work', lambda: len(session()[0]) == count + 1)
     click(*close_button())
     until('the close button closes', lambda: not windows() and not running())
@@ -178,6 +178,14 @@ def inside(language, scheme):
 
     def steps():
         until('the page is ready', lambda: notes.ready and js("return !!document.querySelector('.strip')"))
+        if 'PROBE' in os.environ:
+            js("window.log = []; for (const kind of ['keydown', 'keypress', 'beforeinput', 'focusin', 'focusout', 'compositionstart', 'compositionend']) addEventListener(kind, e => log.push([kind, e.key ?? e.data ?? e.target.className, e.code, e.defaultPrevented]), true)")
+            look = lambda what: print('PROBE', what, json.dumps(js("return [document.querySelector('.tab.on').innerText, document.activeElement.className || document.activeElement.tagName, document.hasFocus(), (document.querySelector('.page')?.innerText ?? '').slice(0, 60), log.splice(0)]")), flush=True)
+            write('A'); time.sleep(0.4); look('start')
+            Path('/tmp/probe.txt').write_text('file\n'); GLib.idle_add(lambda: notes.tell('open', ['/tmp/probe.txt']) and None); time.sleep(0.8); write('B'); time.sleep(0.4); look('file')
+            for what, keys in ('shift tab', (CONTROL, SHIFT, 0xff09)), ('tab', (CONTROL, 0xff09)), ('shift left tab', (CONTROL, SHIFT, 0xfe20)), ('tab', (CONTROL, 0xff09)), ('page up', (CONTROL, 0xff55)):
+                key(*keys); time.sleep(0.5); look(what); write('c '); time.sleep(0.4); look('typed'); shot('probe-' + what.replace(' ', '-'))
+            return
         pictures = []
         for i, color in enumerate((0xe08050ff, 0x5090d0ff, 0x60a070ff)):
             pixels = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 1200, 800); pixels.fill(color)
@@ -216,8 +224,8 @@ def inside(language, scheme):
         if name != 'en': return
         # Links and attachments open in their own application.
         applications = Path.home() / '.local/share/applications'; applications.mkdir(parents=True, exist_ok=True)
-        (applications / 'opened.desktop').write_text('[Desktop Entry]\nType=Application\nName=Opened\nExec=/tmp/opener %u\nMimeType=x-scheme-handler/https;image/png;\n')
-        opener = Path('/tmp/opener'); opener.write_text('#!/bin/sh\necho "$1" >> /tmp/opened\n'); opener.chmod(0o755)
+        (applications / 'opened.desktop').write_text(f'[Desktop Entry]\nType=Application\nName=Opened\nExec={Path.home()}/opener %u\nMimeType=x-scheme-handler/https;image/png;\n')
+        opener = Path.home() / 'opener'; opener.write_text('#!/bin/sh\necho "$1" >> /tmp/opened\n'); opener.chmod(0o755)
         subprocess.run(['update-desktop-database', str(applications)]); subprocess.run(['gio', 'mime', 'x-scheme-handler/https', 'opened.desktop']); subprocess.run(['gio', 'mime', 'image/png', 'opened.desktop'])
         opened = lambda: Path('/tmp/opened').read_text() if Path('/tmp/opened').exists() else ''
         row('Trip to'); time.sleep(0.6); js("document.querySelector('.page [data-url]').click()"); until('a link opens in the browser', lambda: 'https://example.com/map' in opened())

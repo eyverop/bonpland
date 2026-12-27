@@ -125,7 +125,8 @@ class Notes(Gtk.Application):
         style.load_from_data(CSS.encode())
         # Above the theme, which bonpland puts where the user's own style goes.
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), style, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
-        self.window = Gtk.ApplicationWindow(application=self, title='Notes', icon_name=ID, child=overlay, titlebar=Gtk.Box(visible=False), css_classes=['notes'], width_request=480, height_request=360)
+        self.window = Gtk.ApplicationWindow(application=self, title='Notes', icon_name=ID, child=overlay, titlebar=Gtk.Box(visible=False), width_request=480, height_request=360)
+        self.window.add_css_class('notes')  # css_classes= would take away the ones of GTK, and with them the corners and the shadow
         self.desktop = Gio.Settings.new('org.gnome.desktop.interface')
         self.desktop.connect('changed::color-scheme', lambda *_: self.tell('dark', self.dark()))
         self.paint(self.dark())
