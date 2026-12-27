@@ -14,8 +14,8 @@ if [[ ${1:-} == setup ]]; then
   echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
   printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
   apt-get update -qq
-  apt-get install -y -qq --no-install-recommends firefox eog totem gnome-calendar shotwell gnome-terminal gnome-system-monitor gdm3 flatpak >/dev/null
-  systemctl mask gdm gdm3 # there is no screen to start it on
+  apt-get install -y -qq --no-install-recommends firefox eog totem gnome-calendar shotwell gnome-terminal gnome-system-monitor gdm3 ubuntu-session flatpak >/dev/null
+  systemctl mask gdm gdm3 # there is no screen to start it on. Without the sessions of ubuntu-session, GDM aborts as soon as it finds a graphics card
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
   exit
 fi
