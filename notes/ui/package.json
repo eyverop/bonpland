@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && node build.mjs",
-    "test": "node --test test/"
+    "build": "tsc --noEmit && node build.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

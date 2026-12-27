@@ -48,14 +48,14 @@ class Handler(BaseHTTPRequestHandler):
         request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         name, args = request['name'], request['args']
         try:
-            if name in ('strip', 'look', 'closed', 'open_link', 'open_attachment', 'licences', 'zoom', 'copy'):
+            if name in ('strip', 'look', 'closed', 'stay', 'open_link', 'open_attachment', 'licences', 'zoom', 'copy'):
                 result = None
             elif name in ('choose_open', 'choose_save', 'clipboard_image'):
                 result = json.loads((folder / f'{name}.json').read_text(encoding='utf-8'))
             else:
                 result = store.call(name, args)
             if name == 'start':
-                result |= {'language': language, 'dark': False, 'insets': {'left': 78, 'right': 8}, 'open': []}
+                result |= {'language': language, 'dark': False, 'insets': {'left': 78, 'right': 8}}
             self.send(json.dumps(result).encode())
         except NotesError as error:
             self.send(json.dumps(str(error)).encode(), status=400)

@@ -74,7 +74,6 @@ type Start = {
   language: string;
   dark: boolean;
   insets: { left: number; right: number };
-  open: string[];
 };
 
 const DEFAULT_SETTINGS: Settings = { defaultFolder: 1, listStyle: "list", density: "comfortable", noteFont: "system", showThumbnails: true, theme: "system" };
@@ -158,7 +157,8 @@ function App({ start }: { start: Start }) {
   const live = useRef({ tabs, activeId: active.id, sidebar, inspector, sort, view, list, listKey });
   live.current = { tabs, activeId: active.id, sidebar, inspector, sort, view, list, listKey };
 
-  const [saver] = useState(() => new Saver((error) => setUnsaved(error ? message(error) : null)));
+  const [saver] = useState(() => new Saver((error) => (setUnsaved(error ? message(error) : null), error || (warned.current = false))));
+  const warned = useRef(false);
 
   const say = useCallback((text: string, action?: Toast["action"]) => {
     const next = { text, action };
@@ -315,6 +315,11 @@ function App({ start }: { start: Start }) {
   };
   const leave = async () => {
     await saver.flush();
+    // What could not be written stays on the screen; closing again gives it up.
+    if (saver.failed && !warned.current) {
+      warned.current = true;
+      return call("stay");
+    }
     await call("closed");
   };
 
@@ -330,7 +335,7 @@ function App({ start }: { start: Start }) {
     }
   };
   const openFiles = async (paths?: string[] | null) => {
-    for (const path of paths || (await call<string[]>("choose_open", { kind: "text" }).catch(() => []))) await openFile(path);
+    for (const path of paths || (await call<string[]>("choose_open", { title: t("Open a text file…") }).catch(() => []))) await openFile(path);
   };
 
   // A new note nobody wrote in does not stay behind when it is left.
@@ -440,7 +445,7 @@ function App({ start }: { start: Start }) {
   const saveAttachment = (file: Attachment) => change(async () => say(t("Saved {name} to Downloads.", { name: await call<string>("save_attachment", { identifier: file.id }) })));
   const attachFiles = async () => {
     try {
-      editor.current?.attach(await Promise.all((await call<string[]>("choose_open", { kind: "any" })).map(attachPath)));
+      editor.current?.attach(await Promise.all((await call<string[]>("choose_open", { title: t("Attach a file") })).map(attachPath)));
     } catch (error) {
       fail(error);
     }
@@ -448,7 +453,7 @@ function App({ start }: { start: Start }) {
   const importMarkdown = () =>
     change(async () => {
       let last = "";
-      for (const path of await call<string[]>("choose_open", { kind: "text" })) {
+      for (const path of await call<string[]>("choose_open", { title: t("Import Markdown…") })) {
         const { name, text } = await call<{ name: string; text: string }>("read_text", { path });
         const created = await call<NoteDetail>("create", { folder: view.kind === "folder" ? view.folderId : settings.defaultFolder, blocks: markdownToBlocks(text, name) });
         put(created);
@@ -666,7 +671,6 @@ function App({ start }: { start: Start }) {
   };
   useEffect(() => {
     const stop = listen((type, data) => events.current(type, data));
-    if (start.open.length) void openFiles(start.open);
     const close = () => (setMenu(null), setFormat(null));
     window.addEventListener("click", close);
     window.addEventListener("blur", close);

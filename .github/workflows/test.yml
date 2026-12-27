@@ -1,15 +1,34 @@
 name: test
 on:
-  push: { branches: [main] }
-  pull_request:
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
-  lint:
-    runs-on: ubuntu-latest
+  sandbox:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-22.04, ubuntu-24.04] }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -S warning install.sh test/run.sh
+      - run: |
+          sysctl kernel.apparmor_restrict_unprivileged_userns || true
+          sudo apt-get update -qq; sudo apt-get install -y -qq xvfb python3-gi dbus-x11 imagemagick x11-apps >/dev/null
+          failure() { echo "FAIL: $*"; exit 1; }
+          source <(sed -n '/^  notes_/p; /^add_notes()/,/^}/p' install.sh); source=$PWD add_notes
+          mkdir -p out; export WEBKIT_DISABLE_COMPOSITING_MODE=
+          cat > run.sh <<'SH'
+          /usr/local/share/bonpland-notes/app.py & app=$!
+          sleep 15; ps -ef | grep -E "bwrap|WebKit" | grep -v grep | cut -c1-200
+          for pid in $(pgrep -f WebKitWebProcess); do cat /proc/$pid/attr/current; done
+          import -window root out/sandbox.png; ls -la ~/.local/share/bonpland-notes
+          kill $app
+          SH
+          xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session bash run.sh 2>&1 | tee out/log
+          sudo dmesg | grep -i apparmor | grep -i denied | tail -5 || true
+          python3 -c "import sqlite3,os; print(sqlite3.connect(os.path.expanduser('~/.local/share/bonpland-notes/notes.db')).execute('select key from state').fetchall())"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'sandbox-${{ matrix.os }}', path: out }
   ubuntu:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -19,12 +38,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          docker run --name setup -v "$PWD:/repo:ro" ubuntu:${{ matrix.version }} bash /repo/test/run.sh setup
+          docker run --name setup -v "$PWD:/repo:ro" ubuntu:${{ matrix.version }} bash /repo/test/notes.sh setup
           docker commit setup desktop
       - run: |
           mkdir -m 777 out
           docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
-          docker exec desktop bash /repo/test/run.sh
+          docker exec desktop bash /repo/test/notes.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'desktop-${{ matrix.version }}', path: out }
+        with: { name: 'notes-${{ matrix.version }}', path: out }

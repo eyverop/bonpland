@@ -6,6 +6,8 @@ export class Saver {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private running: Promise<void> = Promise.resolve();
   private wait = 200;
+  /** The last flush could not write something. */
+  failed = false;
   constructor(private onError: (error: unknown | null) => void) {}
 
   later(key: string, job: Job) {
@@ -29,6 +31,7 @@ export class Saver {
 
   private async drain() {
     const start = performance.now();
+    this.failed = false;
     for (const [key, job] of [...this.jobs]) {
       this.jobs.delete(key);
       try {
@@ -36,6 +39,7 @@ export class Saver {
         this.onError(null);
       } catch (error) {
         if (!this.jobs.has(key)) this.jobs.set(key, job);
+        this.failed = true;
         this.onError(error);
       }
     }

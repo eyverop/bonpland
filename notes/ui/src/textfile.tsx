@@ -79,7 +79,7 @@ export const FileView = forwardRef<FileHandle, Props>(function FileView(props, r
 
   const save = async (as: boolean, force = false): Promise<boolean> => {
     try {
-      const path = as ? await call<string | null>("choose_save", { name: live.current.name }) : null;
+      const path = as ? await call<string | null>("choose_save", { title: t("Save as…"), name: live.current.name }) : null;
       if (as && !path) return false;
       await saver.flush();
       const text = area.current!.value;
