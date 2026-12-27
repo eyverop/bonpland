@@ -24,7 +24,8 @@ It starts from the setup in [I Turned my Linux into MacOS](https://www.youtube.c
 |---|---|
 | Extensions | User Themes, Blur my Shell, Search Light, Dash2Dock Animated, Coverflow Alt-Tab, Compiz alike magic lamp effect. Ubuntu Dock is turned off |
 | Top bar | System menu and menus of the application on the left, clock on the right, notifications in the top right corner. Made by Kiwi, Kiwi Menu and Global Menu |
-| Windows | Close, minimize and maximize on the left |
+| Menus | Glass, right under their title, with the accent under the pointer and shortcuts as symbols: <kbd>⌃</kbd> Ctrl, <kbd>⌥</kbd> Alt, <kbd>⇧</kbd> Shift, <kbd>⌘</kbd> Super |
+| Windows | Close, minimize and maximize on the left. They minimize into their icon in the dock |
 | Theme | Shell `MacTahoe-Light`, applications `MacTahoe-Dark-solid`, and the GTK 4 and Firefox versions, with a blue accent |
 | Light and dark | Theme and icons follow the Dark Style switch of the desktop |
 | Terminal | The colours of the theme and a slightly clear background, instead of Ubuntu's purple |
@@ -33,7 +34,7 @@ It starts from the setup in [I Turned my Linux into MacOS](https://www.youtube.c
 | Icons and cursor | `MacTahoe-dark` and `MacTahoe` |
 | Wallpaper | MacTahoe, which changes between day and night with the light and dark styles |
 | Font | SF Pro Display 11 |
-| Dock | Files, Image Viewer, Videos, Calendar, Firefox, Shotwell, Terminal and System Monitor, if you have them, plus Downloads and Trash |
+| Dock | Files, Image Viewer, Videos, Calendar, Firefox, Shotwell, Terminal and System Monitor, if you have them, plus Downloads and Trash. A dot marks the open ones and Calendar shows today's date |
 
 Open the search, the Spotlight equivalent, with <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Space</kbd>.
 

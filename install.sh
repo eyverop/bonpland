@@ -47,15 +47,24 @@ main() {
   extensions=()
   add_extension user-theme@gnome-shell-extensions.gcampax.github.com
   add_extension blur-my-shell@aunetx
+  # macOS: the accent under the pointer. It goes here because the style of an extension always wins over the theme.
+  patch_extension blur-my-shell@aunetx stylesheet.css '$a\
+.bms-popup-background-dark .popup-menu-content .popup-menu-item:hover, .bms-popup-background-dark .popup-menu-content .popup-menu-item:focus,\
+.bms-popup-background-light .popup-menu-content .popup-menu-item:hover, .bms-popup-background-light .popup-menu-content .popup-menu-item:focus {\
+  color: white !important; background-color: #2e7cf7 !important; background-color: -st-accent-color !important; }'
   add_extension search-light@icedman.github.com icedman/search-light
   # Closing it moves the focus, which closes it again halfway and crashes GNOME Shell (icedman/search-light#166): stop listening first.
   patch_extension search-light@icedman.github.com extension.js '/^    this\._release_ui();$/{N;s/^\(.*\)\n\(    this\._remove_events();\)$/\2\n\1/}'
+  patch_extension search-light@icedman.github.com extension.js "s/icon.style = '/&icon-size: 15px; /" # as small as the other icons of the bar
   add_extension dash2dock-lite@icedman.github.com icedman/dash2dock-lite
   # macOS: the lamp ends as wide as the icon, not in a point. Calendar: red day over a black date.
   patch_extension dash2dock-lite@icedman.github.com integrations.js "/case 'bottom':/,/break;/s/x += ofs;/w = 2 * ofs;/"
+  patch_extension dash2dock-lite@icedman.github.com extension.js 's/x += (sz \/ 2) \*/w = sz */' # the same on GNOME 42
   patch_extension dash2dock-lite@icedman.github.com apps/calendar.js "s/day_color = '#000000'/day_color = '#ff0000'/; s/date_color = '#ff0000'/date_color = '#000000'/; s/^\( *\)16\(,\?\)$/\124\2/; s/DejaVuSans/SF Pro Display/"
   add_extension CoverflowAltTab@palatis.blogspot.com
   add_extension compiz-alike-magic-lamp-effect@hermes83.github.com
+  # On GNOME 42 it hides its object, and Dash2Dock cannot tell it where the icon is.
+  patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js 's/^function init() {}/function init() { return new CompizMagicLampEffectExtension(); }/'
   add_extension kiwi@kemma            # clock on the right
   add_extension kiwimenu@kemma        # system menu on the left
   add_extension global-menu@unmade.space # menus of the application next to it
@@ -65,7 +74,7 @@ main() {
     s/'Return'/'↩'/; s/'Escape'/'⎋'/; s/'Tab'/'⇥'/; s/'Backspace'/'⌫'/; s/'Delete'/'⌦'/; s/'Home'/'↖'/; s/'End'/'↘'/; s/'Page Up'/'⇞'/; s/'Page Down'/'⇟'/; s/'Left'/'←'/; s/'Up'/'↑'/; s/'Right'/'→'/; s/'Down'/'↓'/"
   # Its own background is a black layer over the glass; the pill of an open menu covers the whole title.
   # shellcheck disable=SC2016
-  patch_extension global-menu@unmade.space appearance.js '/style += ` background-color:/d; s/let style = `-natural-hpadding/let style = `border-width: 6px 0; -natural-hpadding/'
+  patch_extension global-menu@unmade.space appearance.js '/style += ` background-color:/d; s/let style = `-natural-hpadding/let style = `border-left-width: 0; border-right-width: 0; -natural-hpadding/'
 
   say "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
@@ -80,7 +89,7 @@ main() {
 /* macOS: a title of the bar only lights up while its menu is open. */
 #panel .panel-button:hover, #panel .panel-button:hover.clock-display .clock { box-shadow: none; }
 #panel .panel-button:active, #panel .panel-button:checked, #panel .panel-button:active.clock-display .clock, #panel .panel-button:checked.clock-display .clock { box-shadow: inset 0 0 0 1000px rgba(255, 255, 255, 0.28); }
-/* macOS: menus start under their title, with a thin edge, visible separators and the accent under the pointer. */
+/* macOS: menus start under their title, with a thin edge, and visible separators. */
 .global-menu-popup .popup-menu-content, .kiwi-main-menu .popup-menu-content { margin-left: 0; }
 .global-menu-popup .popup-menu-item, .kiwi-main-menu .popup-menu-item { padding: 4px 10px; }
 .kiwi-main-menu, .kiwi-recent-menu { font-size: 10pt; }
@@ -88,10 +97,6 @@ main() {
 .bms-popup-background-light .popup-menu-content { border: 1px solid rgba(255, 255, 255, 0.4); }
 .bms-popup-background-dark .quick-settings, .bms-popup-background-light .quick-settings { border: none; }
 .bms-popup-background-dark .popup-separator-menu-item .popup-separator-menu-item-separator { background-color: rgba(255, 255, 255, 0.16); }
-.bms-popup-background-dark .popup-menu-content .popup-menu-item:hover, .bms-popup-background-dark .popup-menu-content .popup-menu-item:focus,
-.bms-popup-background-light .popup-menu-content .popup-menu-item:hover, .bms-popup-background-light .popup-menu-content .popup-menu-item:focus {
-  color: white !important; background-color: #2e7cf7 !important; background-color: -st-accent-color !important; /* the second one since GNOME 47 */
-}
 .quick-settings { padding-top: 20px !important; }
 CSS
   install_firefox_theme

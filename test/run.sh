@@ -156,18 +156,18 @@ lamp=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => {
   return [icons.some(a => { const [left] = a.get_transformed_position(), [width] = a.get_transformed_size(); return Math.abs(left + width / 2 - x) < width / 3; }), x, ...icons.map(a => [a.get_transformed_position()[0], a.get_transformed_size()[0]].join('+'))].join(' ');
 })()")
 echo "lamp ends in the icon: $lamp"
-[[ $lamp == *"'true "* ]] || bad=1
+[[ $lamp == *'"true '* ]] || fail "windows do not minimize into their icon"
 if [[ -d ~/.local/share/gnome-shell/extensions/global-menu@unmade.space ]]; then
+  call /org/gnome/Shell org.gnome.Shell.Eval "$win.meta_window.activate(global.get_current_time())" >/dev/null; sleep 2
   menu=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => {
-    $win.meta_window.activate(global.get_current_time());
     global.B = Object.values(Main.panel.statusArea).find(b => b._globalMenuButton && !b._globalMenuAppName); global.B.menu.open(false); return global.B._titleLabel.text;
   })()"); sleep 2
   menu+=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => {
     const keys = [], walk = a => { if (a.has_style_class_name?.('global-menu-accel')) keys.push(a.text); a.get_children().forEach(walk); }; walk(global.B.menu.box);
-    return [Math.abs(global.B.menu.box.get_transformed_position()[0] - global.B.get_transformed_position()[0]) < 2, keys.some(k => /[⌃⌥⇧⌘]/.test(k)), !keys.some(k => /Ctrl|Shift|Alt/.test(k)), global.B.get_transformed_position()[0], global.B.menu.box.get_transformed_position()[0], ...keys].join(' ');
+    return [Math.abs(global.B.menu.box.get_transformed_position()[0] - global.B.get_transformed_position()[0]) < 2, keys.some(k => /[⌃⌥⇧⌘]/.test(k)), !keys.some(k => /Ctrl|Shift|Alt/.test(k)), global.B.menu.isOpen, global.B.get_transformed_position()[0], global.B.menu.box.get_transformed_position()[0], ...keys].join(' ');
   })()")
   echo "menu under its title, with symbols: $menu"
-  [[ $menu == *"'true true true "* ]] || bad=1
+  [[ $menu == *'"true true true true '* ]] || fail "the menu of the application does not look like macOS"
   call /org/gnome/Shell org.gnome.Shell.Eval 'global.B.menu.close(false)' >/dev/null
 fi
 if (( want == 7 )); then # Ubuntu Dock stays: as wide as its icons, at the bottom
