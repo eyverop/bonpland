@@ -123,9 +123,12 @@ def outside():
     start(); key(CONTROL, 0xff09); time.sleep(0.4); key(CONTROL, 's')
     until('the file is saved when asked', lambda: file.read_bytes() == b'zero and first\r\nsecond\r\n')
     copy = Path('/tmp/copy.txt'); copy.unlink(missing_ok=True)
-    key(CONTROL, SHIFT, 's'); time.sleep(1.5); shot('save-as'); key(CONTROL, 'a'); write(str(copy)); time.sleep(0.5); key(ENTER)
+    main = ev(f'{WINDOW}.meta_window.get_id()'); focused = 'global.display.focus_window?.get_id()'
+    def chooser(): until('the file chooser opens', lambda: ev(focused) not in (None, main)); time.sleep(1)
+    key(CONTROL, SHIFT, 's'); chooser(); shot('save-as'); key(CONTROL, 'a'); write(str(copy)); time.sleep(0.5); key(ENTER)
     until('and with another name', lambda: copy.read_bytes() == file.read_bytes() if copy.exists() else None)
-    file.write_text('other\n'); key(CONTROL, 'o'); time.sleep(1.5); shot('open'); write(str(file)); time.sleep(0.8); key(ENTER)
+    until('and it closes', lambda: ev(focused) == main)
+    file.write_text('other\n'); key(CONTROL, 'o'); chooser(); shot('open'); write(str(file)); time.sleep(0.8); key(ENTER)
     until('a file is chosen', lambda: str(file) in [tab[2] for tab in session()[0]])
     time.sleep(0.5); shot('before-closing')
     if ev("Main.extensionManager.lookup('global-menu@unmade.space')?.state === 1"):
@@ -253,4 +256,4 @@ def inside(language, scheme):
 ev("(() => { const C = imports.gi.Clutter, seat = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat(); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); return 1; })()")
 key(SHIFT)
 outside() if sys.argv[1] == 'outside' else inside(*sys.argv[2:])
-sys.exit(bool(failed))
+sys.stdout.flush(); os._exit(bool(failed))  # Python 3.10 sometimes never ends with the threads of this test

@@ -166,10 +166,10 @@ call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false fal
 
 bad=0 gnome=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
 case $(gnome-shell --version) in
-  *' 42.'*) want=7 ;; # no clock on the right, menus or own extension
-  *' 46.'*) want=10 ;; # no application menu
-  *' 51.'*) want=9 ;; # no Search Light or Dash2Dock yet
-  *) want=11 ;;
+  *' 42.'*) want=8 ;; # no clock on the right, menus or own extension
+  *' 46.'*) want=11 ;; # no application menu
+  *' 51.'*) want=10 ;; # no Search Light or Dash2Dock yet
+  *) want=12 ;;
 esac
 (( $(ls ~/.local/share/gnome-shell/extensions | wc -l) == want )) || fail "expected $want extensions: $(ls ~/.local/share/gnome-shell/extensions)"
 for dir in ~/.local/share/gnome-shell/extensions/*/; do
@@ -263,9 +263,9 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
     [[ $(call /org/gnome/Shell org.gnome.Shell.Eval "$search._visible") == *false* ]] || fail "the search does not close with $close"
   done
 fi
-python3 "$here/notes.py" outside || bad=1
-python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
-python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
+timeout 300 python3 "$here/notes.py" outside || bad=1
+timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
+timeout 300 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
 interface set color-scheme default
 stop
 bash "$here/snip.sh" || bad=1
@@ -273,6 +273,7 @@ bash "$here/templates.sh" || bad=1
 [[ -e "$(xdg-user-dir TEMPLATES)/Word Document.docx" ]] || fail "no templates"
 bash "$here/keys.sh" || bad=1
 bash "$here/windows.sh" || bad=1
+bash "$here/phone.sh" || bad=1
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
 boot other GSETTINGS_BACKEND=memory
@@ -318,6 +319,9 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(systemctl --user is-active bonpland-style) != active && ! -e ~/.config/systemd/user/bonpland-style.service ]] || fail "the style service is still there"
 [[ $(gsettings get org.gnome.desktop.wm.preferences button-layout) != *close,* ]] || fail "window buttons not restored"
 [[ $(gsettings get org.gnome.mutter edge-tiling)$(gsettings get org.gnome.desktop.wm.keybindings maximize) == "$tiling" && -z $(dconf read /org/gnome/shell/disabled-extensions) ]] || fail "the tiling of Ubuntu is not restored"
+! pgrep -u "$EUID" -f gsconnect@andyholmes.github.io || fail "GSConnect is still running"
+left=$(find ~/.local/share/{dbus-1,applications,nautilus-python} -iname "*gsconnect*" 2>/dev/null) || true
+[[ -z $left ]] || fail "GSConnect left $left"
 [[ ! -e /usr/local/share/bonpland-notes && ! -e /usr/local/share/applications/top.eyver.bonpland.Notes.desktop && ! -e /etc/apparmor.d/bonpland-notes ]] || fail "Notes is still there"
 [[ -s ~/.local/share/bonpland-notes/notes.db ]] || fail "the notes of the user are gone"
 (( bad == 0 )) || fail "see above"

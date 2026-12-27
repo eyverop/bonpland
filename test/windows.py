@@ -142,7 +142,7 @@ if shell >= 45:
 before = history()
 ev("Main.sessionMode.pushMode('unlock-dialog')"); time.sleep(1.5)
 check('it stops while the screen is locked', not ev(f'!!{clip}'))
-ev("Main.sessionMode.popMode('unlock-dialog')"); until('it is back', f'{clip}?._selectionOwnerChangedId'); time.sleep(1)
+ev("Main.sessionMode.popMode('unlock-dialog')"); until('it is back', f'{clip}?._selectionOwnerChangedId'); time.sleep(4)  # the icons of the desktop start again too, and take the keyboard
 check('the history survives locking the screen', sorted(history()) == sorted(before), history())
 
 # The layouts. The work area is the screen without the bar and the dock.

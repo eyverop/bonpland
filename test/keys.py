@@ -134,16 +134,21 @@ if version >= 45:
 else: key(SUPER, CONTROL, LEFT)
 until('back in the first desktop', f'{active} === 0')
 
-# New Document in Files, with the keys of a menu.
-ev(f'{files}[0].activate(global.get_current_time())'); time.sleep(1)
-x, y, w, h = ev(f'(r => [r.x, r.y, r.width, r.height])({files}[0].get_frame_rect())')
+# New Document in Files, with the keys of a menu, in a folder where a click cannot fall on a file.
+folder = f'{home}/empty'; os.makedirs(folder)
+subprocess.Popen(['nautilus', '--new-window', folder], env=dict(os.environ, WAYLAND_DISPLAY='wayland-0'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+empty = f"{files}.find(w => w.title === 'empty')"
+until('an empty folder', f'!!{empty}', 20); time.sleep(1)
+ev(f'{empty}.activate(global.get_current_time())'); time.sleep(1)
+x, y, w, h = ev(f'(r => [r.x, r.y, r.width, r.height])({empty}.get_frame_rect())')
 now = 'imports.gi.GLib.get_monotonic_time()'
 ev(f'global.P.notify_absolute_motion({now}, {x + w - 60}, {y + h - 40})'); time.sleep(0.2)
 for down in 1, 0: ev(f'global.P.notify_button({now}, imports.gi.Clutter.BUTTON_SECONDARY, {down})'); time.sleep(0.1)
 time.sleep(1); shot('menu'); key('d'); time.sleep(1); shot('new-document')
-ours, before = os.listdir(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_TEMPLATES)), set(os.listdir(home))
-key(DOWN); key(RETURN); until('New Document: a file from our templates', lambda: any(name in ours for name in set(os.listdir(home)) - before))
+ours = os.listdir(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_TEMPLATES))
+key(DOWN); key(RETURN); until('New Document: a file from our templates', lambda: any(name in ours for name in os.listdir(folder)))
 time.sleep(1); shot('created'); key(ESCAPE); key(ESCAPE); time.sleep(0.5)
+ev(f'{empty}.delete(global.get_current_time())'); until('its window closes', f'{files}.length === 1')
 
 key(SUPER, '1'); time.sleep(1)
 if version >= 45: key(SUPER, SHIFT, '1'); until('Super+Shift+1: another window', f'{files}.length === 2', 15); time.sleep(1)
