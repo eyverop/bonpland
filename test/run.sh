@@ -241,6 +241,7 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
   done
 fi
 stop
+bash "$here/snip.sh" || bad=1
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
 boot other GSETTINGS_BACKEND=memory
