@@ -12,7 +12,7 @@ source <(sed '$d' "$here/../install.sh")
 data=$HOME/.local/share phone=gsconnect@andyholmes.github.io; phone_ports=$data/bonpland/phone-ports # as in main()
 daemon=$data/gnome-shell/extensions/$phone/service/daemon.js
 
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends iproute2 ufw xvfb xclip dbus dconf-cli procps python3-gi </dev/null >/dev/null
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends iproute2 ufw xvfb xclip dbus dconf-cli procps python3-gi libnotify-bin </dev/null >/dev/null
 sudo useradd -m pocket
 sudo mkdir -p /home/pocket/.local/share/gnome-shell/extensions
 sudo cp -r "$data/gnome-shell/extensions/$phone" /home/pocket/.local/share/gnome-shell/extensions/
@@ -101,7 +101,7 @@ pocket_gs -d "$desk" --notification 'Mamá' --notification-appname Messages --no
 notified() { [[ $(ask "Main.messageTray.getSources().flatMap(s => s.notifications).map(n => n.title + ' ' + (n.body ?? n.bannerBodyText)).join('|')") == *'Lunch at one?'* ]]; }
 until_true 10 notified || problem "a notification of the phone does not arrive"
 sleep 1; shot notification
-gdbus call --session --timeout 20 -d org.freedesktop.Notifications -o /org/freedesktop/Notifications -m org.freedesktop.Notifications.Notify Tester 0 '' 'Update ready' 'from the computer' '[]' '{}' 5000 >/dev/null
+notify-send -a Tester 'Update ready' 'from the computer' # as applications do: on GNOME 42 GSConnect only hears libnotify
 told() { grep -q 'Update ready' /out/phone-told.log; }
 until_true 10 told || problem "a notification of the computer does not arrive"
 
