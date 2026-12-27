@@ -38,8 +38,8 @@ point() { ev "global.P.notify_absolute_motion(imports.gi.GLib.get_monotonic_time
 click() { point "$1" "$2"; sleep 0.3; ev "const t=()=>imports.gi.GLib.get_monotonic_time(); global.P.notify_button(t(), ${3:-1}, 1); global.P.notify_button(t()+20000, ${3:-1}, 0)" >/dev/null; }
 open() { # CLASS X Y W H COMMAND...
   "${@:6}" >/dev/null 2>&1 & local i
-  for i in $(seq 60); do sleep 1; [[ $(ev "global.get_window_actors().some(a => (a.meta_window.get_wm_class() || '').toLowerCase().includes('$1'))") == *true* ]] && break; done
-  sleep 2; ev "const w = global.get_window_actors().map(a => a.meta_window).filter(w => (w.get_wm_class() || '').toLowerCase().includes('$1')).pop(); if (w) { w.unmaximize?.(3); w.move_resize_frame(true, $2*global.K, $3*global.K, $4*global.K, $5*global.K); w.activate(global.get_current_time()); } String(w?.get_wm_class())"
+  for i in $(seq 60); do sleep 1; [[ $(ev "global.get_window_actors().some(a => (a.meta_window.get_wm_class() || '').toLowerCase().includes('$1'))") == *"'true'"* ]] && break; done
+  sleep 4; ev "const w = global.get_window_actors().map(a => a.meta_window).filter(w => (w.get_wm_class() || '').toLowerCase().includes('$1')).pop(); if (w) { w.unmaximize?.(3); w.move_resize_frame(true, $2*global.K, $3*global.K, $4*global.K, $5*global.K); w.activate(global.get_current_time()); } String(w?.get_wm_class())"
 }
 closeall() { ev 'global.get_window_actors().forEach(a => a.meta_window.delete(global.get_current_time()))' >/dev/null; sleep 2; }
 windows() { open nautilus 180 110 1000 640 nautilus --new-window "$HOME"; open "$term" 860 330 820 480 "${termcmd[@]}"; sleep 1; }
@@ -49,6 +49,15 @@ key() { ev "const t=()=>imports.gi.GLib.get_monotonic_time(); global.KB.notify_k
 menu() { ev "Main.panel.statusArea.$1.menu.$2()" >/dev/null; sleep 2; }
 search="Main.extensionManager.lookup('search-light@icedman.github.com').stateObj"
 
+scheme() { gsettings get org.gnome.desktop.interface color-scheme; timeout 20 gdbus call --session -d org.freedesktop.portal.Desktop -o /org/freedesktop/portal/desktop -m org.freedesktop.portal.Settings.Read org.freedesktop.appearance color-scheme; timeout 20 python3 -c "
+import gi; gi.require_version('Adw','1'); from gi.repository import Adw,Gtk
+Adw.init(); print('adw dark:', Adw.StyleManager.get_default().get_dark(), Gtk.Settings.get_default().find_property('gtk-interface-color-scheme') and Gtk.Settings.get_default().props.gtk_interface_color_scheme)"; ps aux | grep -E "[x]dg-desktop-portal" | awk '{print $11}'; }
+if [[ $PHASE == control-* ]]; then # does the portal answer without this change?
+  [[ $PHASE != control-main ]] || curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash
+  boot shell; date +%T; scheme; date +%T; windows; date +%T; shot windows; scheme
+  journalctl --user --no-pager -n 400 | grep -iE "portal|timed out|failed" | cut -c1-200 | tail -30
+  kill "$shell"; exit 0
+fi
 if [[ $PHASE == before ]]; then
   boot shell; shot desktop; windows; shot windows; menu quickSettings open; shot quick; menu quickSettings close
   kill "$shell"; exit 0
@@ -83,10 +92,7 @@ fi
 
 if [[ $PHASE == macos ]]; then
   mkdir -p ~/Desktop
-  scheme() { gsettings get org.gnome.desktop.interface color-scheme; timeout 20 gdbus call --session -d org.freedesktop.portal.Desktop -o /org/freedesktop/portal/desktop -m org.freedesktop.portal.Settings.Read org.freedesktop.appearance color-scheme; timeout 20 python3 -c "
-import gi; gi.require_version('Adw','1'); from gi.repository import Adw,Gtk
-Adw.init(); print('adw dark:', Adw.StyleManager.get_default().get_dark(), Gtk.Settings.get_default().find_property('gtk-interface-color-scheme') and Gtk.Settings.get_default().props.gtk_interface_color_scheme)"; ps aux | grep -E "[x]dg-desktop-portal" | awk '{print $11}'; }
-  boot shell; scheme; ev 'Main.extensionManager.getUuids().map(u => u + "=" + Main.extensionManager.lookup(u).state).join(" ")'
+  boot shell; date +%T; scheme; date +%T; ev 'Main.extensionManager.getUuids().map(u => u + "=" + Main.extensionManager.lookup(u).state).join(" ")'
   shot desktop; windows; shot windows
   for a in kiwimenu dateMenu quickSettings; do
     i=$(ev "Object.keys(Main.panel.statusArea).find(k => k.toLowerCase().includes('$a'.toLowerCase()))"); i=$(tr -d "(\"') " <<<"${i#*,}"); echo "menu $a: $i"
@@ -99,6 +105,7 @@ Adw.init(); print('adw dark:', Adw.StyleManager.get_default().get_dark(), Gtk.Se
   notify=$(gdbus call --session -d org.freedesktop.Notifications -o /org/freedesktop/Notifications -m org.freedesktop.Notifications.Notify Terminal 0 utilities-terminal "Bonpland" "The install has finished." '[]' '{}' 5000); echo "$notify"; sleep 1.5; shot notification; sleep 5
   scheme; gsettings set org.gnome.desktop.interface color-scheme default; sleep 5; scheme; shot light-live
   closeall; pkill nautilus; sleep 3; windows; shot light; ev "Main.panel.statusArea.quickSettings.menu.open()" >/dev/null; sleep 2; shot light-quick
+  journalctl --user --no-pager -n 600 | grep -iE "portal|timed out|failed" | cut -c1-200 | tail -30
   grep -iE 'JS ERROR|error in ext|-WARNING' /out/shell.log | sort | uniq -c | sort -rn | head -20
   kill "$shell"; exit 0
 fi
