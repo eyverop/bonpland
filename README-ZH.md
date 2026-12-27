@@ -16,6 +16,8 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 只需输入一次密码。完成后请注销并重新登录。
 
+刚装好 Debian 13 和 GNOME？可选的 [Debian 安装后配置指南（西班牙语）](DEBIAN-ES.md) 介绍了如何配置 APT、编解码器、Flathub 和应用程序。脚本会调用原有的 Bonpland 安装程序来设置 Mac 风格的桌面。
+
 ## 功能
 
 以 Datastream 的视频 [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg) 中的设置为基础，数值均读自画面，并在此之上更接近 macOS：

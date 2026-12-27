@@ -16,6 +16,8 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 It asks for your password once. When it finishes, log out and back in.
 
+On a fresh Debian 13 GNOME desktop, the optional [Debian setup guide (Spanish)](DEBIAN-ES.md) covers APT, codecs, Flathub and applications. It runs the same Bonpland installer for the Mac desktop.
+
 ## What it does
 
 It starts from the setup in [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg) by Datastream, with the values read from the screen, and then goes closer to macOS than the video does:

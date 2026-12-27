@@ -16,6 +16,8 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 Pide tu contraseña una vez. Al terminar, cierra la sesión y vuelve a entrar.
 
+¿Acabas de instalar Debian 13 con GNOME? La [posinstalación de Debian](DEBIAN-ES.md) prepara APT, códecs, Flathub y aplicaciones, y ejecuta este mismo instalador para aplicar el aspecto Mac.
+
 ## Qué hace
 
 Parte de la configuración de [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg), de Datastream, con los valores leídos de la pantalla, y después se acerca a macOS más que el video:
