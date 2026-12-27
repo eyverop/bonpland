@@ -377,7 +377,9 @@ def notes():
 
 
 def chrome():
-    (HOME / '.config/google-chrome').mkdir(parents=True, exist_ok=True)
+    # The first run, which reads what bonpland sets for new profiles, also opens a dialog: skipped, so the profile gets it here.
+    (HOME / '.config/google-chrome/Default').mkdir(parents=True, exist_ok=True)
+    (HOME / '.config/google-chrome/Default/Preferences').write_text(Path('/opt/google/chrome/initial_preferences').read_text())
     (HOME / '.config/google-chrome/First Run').touch()
     (HOME / '.config/google-chrome/Local State').write_text('{"browser": {"last_whats_new_version": 9999}}')  # no news tab on camera
     sh('gsettings set org.gnome.desktop.interface color-scheme default')  # light, as before: the film and its page want it

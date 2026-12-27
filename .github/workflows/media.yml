@@ -16,7 +16,7 @@ jobs:
           docker commit setup desktop
       - run: |
           mkdir -m 777 out; git rev-parse HEAD > out/ref.txt
-          docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
+          docker run -d --name desktop --hostname ubuntu --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
           docker exec -e SCALE=2 -e SLOW=8 desktop bash /repo/test/media/run.sh
       - if: always()
         run: tail -n 40 out/*.log || true
