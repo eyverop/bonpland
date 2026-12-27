@@ -48,7 +48,7 @@ def shot(name):
 
 
 CONTROL, SHIFT = 0xffe3, 0xffe1
-ENTER, ESCAPE, END = 0xff0d, 0xff1b, 0xff57
+ENTER, ESCAPE, END, UP, F10 = 0xff0d, 0xff1b, 0xff57, 0xff52, 0xffc7
 now = 'imports.gi.GLib.get_monotonic_time()'
 def key(*values):
     ev('; '.join(f'global.KB.notify_keyval({now}, {value if isinstance(value, int) else ord(value)}, {down})' for down, order in ((1, values), (0, values[::-1])) for value in order)); time.sleep(0.05)
@@ -90,9 +90,15 @@ def files():
             application = desktop.get_child_at_index(i)
             if application and 'nautilus' in (application.get_name() or '').lower(): yield from (n for n in tree(application) if n.get_state_set().contains(Atspi.StateType.SHOWING))
 
+    # GTK 4 does not tell accessibility what its menus have: there, the keyboard chooses the last but one, where extensions go.
+    old = ' 42.' in subprocess.run(['gnome-shell', '--version'], capture_output=True, text=True).stdout
+
     def menu(name):
         subprocess.Popen(['nautilus', '--select', str(folder / name)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         until(f'Files shows {name}', lambda: ev("!!global.display.focus_window && /nautilus/i.test(global.display.focus_window.get_wm_class() ?? '')")); time.sleep(3)
+        if not old:
+            ev('global.display.focus_window.activate(global.get_current_time())'); key(SHIFT, F10); time.sleep(1.5); shot('files-' + name.replace(' ', '-'))
+            key(UP); key(UP); time.sleep(0.3); shot('files-chosen-' + name.replace(' ', '-')); return key(ENTER)
         boxes = [node.get_extents(Atspi.CoordType.WINDOW) for node in seen() if node.get_name() == name]
         box = next((b for b in boxes if b.width > 0 and b.height > 0), None); print('    ', name, 'is at', [(b.x, b.y, b.width, b.height) for b in boxes])
         if box:
@@ -100,12 +106,17 @@ def files():
             move(left + box.x + box.width / 2, top + box.y + box.height / 2); button(True, 3); button(False, 3)
         time.sleep(1); shot('files-' + name.replace(' ', '-'))
         return {node.get_name(): node for node in seen() if node.get_role() in (Atspi.Role.MENU_ITEM, Atspi.Role.PUSH_BUTTON)}
-    text = menu('text.txt'); check('nothing to edit in a text', 'Edit' not in text and 'Properties' in ' '.join(filter(None, text)), sorted(filter(None, text)))
+    text = menu('text.txt')
+    if old: check('nothing to edit in a text', 'Edit' not in text and 'Properties' in ' '.join(filter(None, text)), sorted(filter(None, text)))
+    else: time.sleep(4); check('nothing to edit in a text', not windows())
     key(ESCAPE); subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL); time.sleep(1)
     picture = menu('a b.png')
-    if 'Edit' not in picture: return check('a picture can be edited', False, sorted(filter(None, picture)))
-    check('a picture can be edited', True)
-    picture['Edit'].do_action(0)
+    if old:
+        if 'Edit' not in picture: return check('a picture can be edited', False, sorted(filter(None, picture)))
+        picture['Edit'].do_action(0)
+    until('a picture can be edited', windows)
+    viewer = subprocess.run(['gio', 'mime', 'image/png'], env={**os.environ, 'XDG_CURRENT_DESKTOP': 'ubuntu:GNOME', 'LANG': 'C.UTF-8'}, capture_output=True, text=True).stdout.splitlines()[0]
+    check('pictures still open where they did', 'bonpland' not in viewer, viewer)
     until('and it opens in Photos', lambda: ev(f'{WINDOW}.meta_window.get_title()') == 'a b.png'); time.sleep(2); shot('files-opened')
     subprocess.run(['pkill', '-f', APP]); subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL)
     until('it is closed', lambda: not windows())
@@ -177,7 +188,9 @@ def tools(language, scheme):
     check('nothing sticks out', page.js("return [...document.querySelectorAll('button, .slider, footer, h3')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1 || e.scrollWidth > e.clientWidth + 2); }).map(e => e.innerText || e.getAttribute('aria-label'))") == [])
 
     page.js("globalThis.__seen = []; for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(type, (e) => __seen.push([type, e.target.className, Math.round(e.clientX), Math.round(e.clientY)].join(' ')), true)")
-    page.drag(page.point("document.querySelector('.grip.se')"), page.on(0.5, 0.5)); shot(f'{name}-cropped'); page.save(path); print('    ', page.js('return __seen'))
+    corner = page.point("document.querySelector('.grip.se')")
+    until('the page feels the pointer', lambda: (move(corner[0] - 2, corner[1]), move(*corner), page.js("return __seen.some((e) => e.startsWith('pointermove grip'))"))[-1])
+    page.drag(corner, page.on(0.5, 0.5)); shot(f'{name}-cropped'); page.save(path); print('    ', page.js('return __seen'))
     size, at = look(path); check('the corner crops', abs(size[0] - 600) < 6 and abs(size[1] - 400) < 6 and at(20, 20) == (0xc0, 0x50, 0x40), [size, at(20, 20)])
     page.label('Revert', 'Volver al original'); page.settle(); page.save(path)
     check('the original comes back, byte by byte', path.read_bytes() == first)
