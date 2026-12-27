@@ -19,9 +19,9 @@ jobs:
           docker commit setup desktop
           mkdir -m 777 out
           if [[ '${{ inputs.boots }}' ]]; then
-            for v in x w n nw c; do
+            for v in c k a p; do
               docker run -d --name d$v --privileged --tmpfs /run --tmpfs /tmp:exec -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
-              docker exec d$v bash -c "echo $v > /variant"; docker exec d$v bash /repo/test/quick.sh 2>&1 | grep -E 'BOOTS|true' &
+              docker exec d$v bash -c "echo $v > /variant"; docker exec d$v bash /repo/test/quick.sh 2>&1 | grep -E 'BOOTS|STUCK' &
             done; wait; exit
           fi
           docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp:exec -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init

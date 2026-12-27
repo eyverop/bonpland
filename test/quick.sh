@@ -30,13 +30,17 @@ settings | dconf load /; enable_extensions "${extensions[@]}"; say installed
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
 if [[ -e /variant ]]; then # how often does GNOME Shell not finish starting?
   v=$(</variant); [[ $v != *w* ]] || dconf reset -f /org/gnome/desktop/background/
-  [[ $v != *n* ]] || gsettings set org.gnome.shell enabled-extensions "['user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'bonpland@eyverop']"
-  [[ $v != *c* ]] || gsettings set org.gnome.shell enabled-extensions "['user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'bonpland@eyverop', 'clipboard-indicator@tudmotu.com']"
+  gsettings set org.gnome.shell enabled-extensions "['user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'bonpland@eyverop', 'clipboard-indicator@tudmotu.com']"
+  e=~/.local/share/gnome-shell/extensions/clipboard-indicator@tudmotu.com
+  [[ $v != *k* ]] || sed -i 's/^        this.#device = seat.*//; s/^    #notify (key, state) {/&\n        this.#device ??= Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);/; s/this.#device.run_dispose/this.#device?.run_dispose/' $e/keyboard.js
+  [[ $v != *a* ]] || sed -i 's/^        Main.uiGroup.add_child(this._cursorActor);//' $e/extension.js
+  [[ $v != *p* ]] || sed -i 's/^        Main.panel.addToStatusArea.*//' $e/extension.js
+  [[ $v != *k* ]] || cat $e/keyboard.js
   stuck=0
   for n in $(seq 14); do
     gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/tmp/boot.log 2>&1 & pid=$!
     for _ in $(seq 24); do sleep 0.5; grep -q "GNOME Shell started" /tmp/boot.log && break; done
-    grep -q "GNOME Shell started" /tmp/boot.log || { stuck=$((stuck + 1)); gdbus call --session --timeout 5 -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval 'Main.layoutManager._startingUp' || true; }
+    grep -q "GNOME Shell started" /tmp/boot.log || { stuck=$((stuck + 1)); gdbus call --session --timeout 5 -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval '(() => { const c = Main.overview._overview.controls, l = Main.layoutManager; return ["STUCK", l._startingUp, l.uiGroup.scale_x, l.uiGroup.opacity, Main.sessionMode.hasOverview, Main.overview.visible, c.opacity, c.mapped, c.has_allocation(), c.dash.translation_y, c.layout_manager._runPostAllocation?.length, c._stateAdjustment.value, !!l._bgManagers[0]?.backgroundActor, global.stage.is_mapped(), global.window_group.has_clip].join(" "); })()' || true; }
     kill $pid; wait $pid || true
   done
   echo "BOOTS $v stuck $stuck of 14"; exit
