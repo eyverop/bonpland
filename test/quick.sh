@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# TEMPORARY: only the clipboard and the layouts, without the rest of the install.
+set -Eeuo pipefail
+export DEBIAN_FRONTEND=noninteractive
+if [[ ${1:-} == setup ]]; then
+  apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
+  apt-get install -y -qq --no-install-recommends sudo ca-certificates curl unzip git sassc systemd-sysv libpam-systemd dbus-user-session gnome-shell libgl1-mesa-dri libegl1 xwayland dconf-cli python3-gi libglib2.0-bin libglib2.0-dev-bin libxml2-utils librsvg2-common gir1.2-gtk-4.0 yaru-theme-gnome-shell ubuntu-settings adwaita-icon-theme fonts-dejavu-core procps >/dev/null
+  apt-get install -y -qq --no-install-recommends gnome-shell-extension-ubuntu-tiling-assistant >/dev/null 2>&1 || true
+  useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester; exit
+fi
+if [[ $EUID == 0 ]]; then
+  for _ in $(seq 60); do [[ -S /run/dbus/system_bus_socket ]] && break; sleep 0.5; done
+  systemctl is-system-running --wait || true
+  loginctl enable-linger tester; bus=/run/user/$(id -u tester)
+  for _ in $(seq 30); do [[ -S $bus/bus ]] && break; sleep 1; done
+  exec sudo -u tester -H env -u SUDO_USER XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$0"
+fi
+sed '$d' /repo/install.sh > /tmp/parts.sh; source /tmp/parts.sh
+say() { echo "== $* ${SECONDS}s"; }; warn() { echo "! $*"; }; failure() { warn "$@"; }; add_snip() { :; }
+shell=$(gnome-shell --version | grep -oE '[0-9]+' | head -1); data=$HOME/.local/share; work=$(mktemp -d); source=/repo
+eval "$(declare -f add_extension | sed 's/^add_extension /all_extension /')"
+add_extension() { case $1 in user-theme*|blur*|clipboard*|tiling*) all_extension "$@" ;; esac; }
+git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme" & clone=$!
+eval "$(sed -n '/say "Installing the GNOME ext/,/say "Building/p' /repo/install.sh | sed '$d')"
+wait $clone; say theme
+TERM=xterm bash "$work/theme/install.sh" -t default -a normal -s standard -c light -b </dev/null >/tmp/theme.log 2>&1 || tail -20 /tmp/theme.log
+ls ~/.themes; mkdir -p ~/.themes/MacTahoe-Light/gnome-shell
+eval "$(sed -n "/cat >> .*MacTahoe-Light/,/^CSS/p" /repo/install.sh)"
+settings | dconf load /; enable_extensions "${extensions[@]}"; say installed
+[[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
+bash /repo/test/windows.sh; say tested
