@@ -331,7 +331,7 @@ function App({ start }: { start: Start }) {
     if (open) return activate(open.id);
     const id = crypto.randomUUID();
     try {
-      const file = await call<TextFile>("file_open", { tab: id, path });
+      const file = await call<Pick<TextFile, "name" | "path">>("file_open", { tab: id, path, metadataOnly: true });
       addTab({ id, places: [{ view: { kind: "library" }, note: null }], at: 0, file: { path: file.path, name: file.name, dirty: false } });
     } catch (error) {
       fail(error);

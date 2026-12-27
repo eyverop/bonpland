@@ -245,7 +245,14 @@ class Files(Base):
 
 
 @unittest.skipUnless(NATIVE, 'native document recovery')
-class Recovery(Files):
+class Recovery(Base):
+    file = Files.file
+
+    def test_title_only_open(self):
+        path = self.file(b'content')
+        self.assertEqual(self.store.do_file_open('a', path, metadataOnly=True), {'name': 'a.txt', 'path': path})
+        self.assertEqual(self.store.do_file_load('a')['text'], 'content')
+
     def test_deleted_needs_confirmation(self):
         path = Path(self.file(b'original', "テスト # ? % ' 🐱.txt"))
         self.store.do_file_open('a', str(path))
