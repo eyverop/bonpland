@@ -18,6 +18,8 @@ Pide tu contraseña una vez. Cuando todo está instalado, el equipo se reinicia 
 
 La primera vez empieza por copiar todo el sistema con Timeshift, y eso puede tardar varios minutos. Si en el disco no cabe la copia, lo dice y sigue sin ella.
 
+¿Acabas de instalar Debian 13 con GNOME? La [posinstalación de Debian](DEBIAN-ES.md) prepara APT, códecs, Flathub y aplicaciones, y ejecuta este mismo instalador para aplicar el aspecto Mac.
+
 ## Qué hace
 
 Parte de la configuración de [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg), de Datastream, con los valores leídos de la pantalla, y después se acerca a macOS más que el video:

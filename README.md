@@ -18,6 +18,8 @@ It asks for your password once. When everything is installed, the computer resta
 
 The first time, it starts by copying the whole system with Timeshift, which can take several minutes. If the disk has no room for the copy, it says so and goes on without it.
 
+On a fresh Debian 13 GNOME desktop, the optional [Debian setup guide (Spanish)](DEBIAN-ES.md) covers APT, codecs, Flathub and applications. It runs the same Bonpland installer for the Mac desktop.
+
 ## What it does
 
 It starts from the setup in [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg) by Datastream, with the values read from the screen, and then goes closer to macOS than the video does:
