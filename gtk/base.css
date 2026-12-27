@@ -7,9 +7,11 @@ window.csd.maximized, window.csd.fullscreen, window.csd.tiled, window.csd.tiled-
 window.csd.tiled-bottom, window.csd.tiled-left { border-radius: 0; }
 window.csd.background { background-color: @bp_window; color: @bp_fg; }
 
-/* The sidebar is warm and reaches the top, with the window buttons inside. */
-.sidebar-pane, window .sidebar-pane:backdrop, placessidebar.sidebar {
-  background-color: @bp_sidebar; background-image: none; box-shadow: none; border: none;
+/* The sidebar is warm and reaches the edges, with the window buttons inside. The theme floats it in a panel, hence the weight. */
+window.background .sidebar-pane.sidebar-pane:dir(ltr), window.background .sidebar-pane.sidebar-pane:dir(rtl),
+window.background .sidebar-pane.sidebar-pane:backdrop:dir(ltr), window.background .sidebar-pane.sidebar-pane:backdrop:dir(rtl),
+window.background placessidebar.sidebar.sidebar {
+  margin: 0; border-radius: 0; background-color: @bp_sidebar; background-image: none; box-shadow: none; border: none;
 }
 .sidebar-pane headerbar, .sidebar-pane .top-bar, .sidebar-pane toolbarview, .sidebar-pane .navigation-sidebar,
 .sidebar-pane scrolledwindow, .sidebar-pane list, .sidebar-pane placessidebar, .sidebar-pane viewport {
@@ -35,11 +37,17 @@ headerbar button:not(.close):not(.minimize):not(.maximize):checked { background-
 headerbar button.suggested-action, headerbar button.destructive-action { margin-top: 8px; margin-bottom: 8px; border-radius: 999px; min-height: 24px; padding: 5px 14px; }
 headerbar button:disabled { color: alpha(@bp_fg, 0.30); }
 headerbar button:not(.close):not(.minimize):not(.maximize):backdrop { box-shadow: inset 0 0 0 1px @bp_rim; color: @bp_dim; }
+/* A switcher is one track: its buttons are not glass circles of their own. */
+headerbar viewswitcher.viewswitcher > button.toggle.toggle:not(.close):not(.minimize):not(.maximize) { margin: 0; background-color: transparent; box-shadow: none; }
+headerbar viewswitcher.viewswitcher > button.toggle.toggle:checked:not(.close):not(.minimize) { background-color: @bp_glass; box-shadow: 0 1px 6px @bp_shadow, inset 0 0 0 1px @bp_rim; }
+headerbar viewswitcher { margin-top: 8px; margin-bottom: 8px; }
 /* Buttons that belong together share one capsule. */
-headerbar .linked > button:not(:first-child), headerbar .linked > menubutton:not(:first-child) > button {
+headerbar .linked.linked.linked.linked > button:not(:first-child), headerbar .linked.linked.linked.linked > menubutton:not(:first-child) > button,
+headerbar splitbutton.splitbutton > menubutton > button, headerbar splitbutton > menubutton:not(:first-child) > button:not(.close):not(.minimize):not(.maximize):not(.suggested-action) {
   border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 0; padding-left: 7px;
 }
-headerbar .linked > button:not(:last-child), headerbar .linked > menubutton:not(:last-child) > button {
+headerbar .linked.linked.linked.linked > button:not(:last-child), headerbar .linked.linked.linked.linked > menubutton:not(:last-child) > button,
+headerbar splitbutton > button:not(.close):not(.minimize):not(.maximize):not(.suggested-action):first-child {
   border-top-right-radius: 0; border-bottom-right-radius: 0; margin-right: 0; padding-right: 7px;
 }
 
@@ -66,6 +74,7 @@ button.text-button:not(.flat):not(.suggested-action):not(.destructive-action), d
 }
 button.text-button:not(.flat):hover, dropdown > button:hover { background-color: @bp_fill_hover; }
 button.text-button:not(.flat):active { background-color: @bp_fill_active; }
+button.text-button.toggle:not(.flat):not(.suggested-action):checked { background-color: @bp_glass; color: @bp_fg; box-shadow: 0 1px 6px @bp_shadow, inset 0 0 0 1px @bp_line; }
 button.suggested-action:not(.flat) { border: none; border-radius: 7px; background-image: none; background-color: @accent_bg_color; color: @accent_fg_color; box-shadow: none; }
 button.destructive-action:not(.flat) { border: none; border-radius: 7px; background-image: none; background-color: @destructive_bg_color; color: @destructive_fg_color; box-shadow: none; }
 button.pill, button.text-button.pill:not(.flat) { border-radius: 999px; }
@@ -104,7 +113,7 @@ popover > contents, popover.menu > contents {
   border: none; border-radius: 13px; padding: 5px; background-image: none; background-color: @bp_menu; color: @bp_fg;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22), inset 0 0 0 1px @bp_rim, 0 0 0 1px @bp_line;
 }
-popover > arrow { background: none; border: none; }
+popover.background > arrow, popover.menu.background > arrow { background: none; border: none; box-shadow: none; }
 popover.menu box.inline-buttons modelbutton, popover.menu box.circular-buttons modelbutton { min-height: 24px; }
 popover.menu modelbutton { min-height: 26px; padding: 0 10px; margin: 0; border-radius: 8px; }
 popover.menu modelbutton:hover, popover.menu modelbutton:selected, popover.menu modelbutton:focus-visible {
@@ -122,13 +131,12 @@ tooltip label { color: @bp_fg; }
 .navigation-sidebar { padding: 4px 10px; }
 .navigation-sidebar > row { min-height: 32px; padding: 0 8px; margin: 1px 0; border-radius: 8px; }
 .navigation-sidebar > row:hover { background-color: transparent; }
-.navigation-sidebar > row:selected, .navigation-sidebar > row:selected:hover, .navigation-sidebar > row:selected:focus-visible {
-  background-image: none; background-color: @bp_select_gray; color: @bp_fg; font-weight: bold;
+window .navigation-sidebar.navigation-sidebar.navigation-sidebar > row:selected:selected,
+window .sidebar-pane.sidebar-pane .navigation-sidebar.navigation-sidebar:not(.view) > row:selected:selected {
+  background-image: none; background-color: @bp_select_gray; color: @bp_fg; font-weight: bold; outline-offset: -3px;
 }
-.navigation-sidebar > row image { color: @accent_bg_color; }
-.navigation-sidebar > row button image { color: @bp_dim; }
-.navigation-sidebar > row:selected label { color: @bp_fg; }
-.navigation-sidebar > row:selected image { color: @accent_bg_color; }
+window .navigation-sidebar.navigation-sidebar > row image { color: @accent_bg_color; }
+window .navigation-sidebar.navigation-sidebar > row button image { color: @bp_dim; }
 
 /* Content lists: stripes, and the selection in the accent colour. */
 columnview > listview > row:nth-child(even) { background-color: @bp_stripe; }

@@ -17,3 +17,5 @@
 @define-color bp_dialog #2b2a29;
 @define-color bp_knob #e6e6e6;
 @define-color bp_shadow rgba(0, 0, 0, 0.35);
+@define-color bp_calc_digit #6b6a69;
+@define-color bp_calc_function #929090;
