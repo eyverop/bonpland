@@ -15,7 +15,8 @@ nav { display: grid; grid-template-columns: repeat(auto-fill, 96px); gap: 22px 1
   transition: transform .15s ease; }
 .icon img { width: 48px; height: 48px; }
 .folder { grid-template-columns: repeat(3, 20px); grid-auto-rows: 20px; gap: 4px; place-content: center; }
-.folder img { width: 20px; height: 20px; }
+.small { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; overflow: hidden; font-size: 12px; font-weight: 600; }
+.small img { width: 20px; height: 20px; }
 .site:hover .icon { transform: scale(1.05); }
 .site:focus-visible .icon { outline: 3px solid #0a84ff; outline-offset: 2px; }
 .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

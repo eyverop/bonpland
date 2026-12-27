@@ -32,6 +32,22 @@ function favicon(url) {
   return img;
 }
 
+// As Safari: a coloured letter instead of a blank icon.
+function lettered(icon, url, name) {
+  Promise.all([pixels(url), missing]).then(([mine, none]) => {
+    if (mine !== none) return;
+    icon.replaceChildren(name[0].toUpperCase());
+    icon.style.background = tint(name);
+  });
+}
+
+function thumbnail({ title, url }) {
+  const small = element('span', 'small');
+  small.append(favicon(url));
+  lettered(small, url, title || new URL(url).hostname);
+  return small;
+}
+
 function tile(node, name, icon) {
   node.classList.add('site');
   node.title = name;
@@ -47,12 +63,7 @@ function site({ title, url, color }) {
   if (color) icon.style.background = color;
   else {
     icon.append(favicon(url));
-    // As Safari: a coloured letter instead of a blank icon.
-    Promise.all([pixels(url), missing]).then(([mine, none]) => {
-      if (mine !== none) return;
-      icon.replaceChildren(name[0].toUpperCase());
-      icon.style.background = tint(name);
-    });
+    lettered(icon, url, name);
   }
   return tile(link, name, icon);
 }
@@ -73,7 +84,7 @@ function show(items, title) {
     if (!b.children) return site(b);
     const button = element('button');
     const icon = element('span', 'icon folder');
-    icon.append(...b.children.filter((c) => c.url && openable(c)).slice(0, 9).map((c) => favicon(c.url)));
+    icon.append(...b.children.filter((c) => c.url && openable(c)).slice(0, 9).map(thumbnail));
     button.onclick = () => show(b.children, b.title);
     return tile(button, b.title, icon);
   }));
