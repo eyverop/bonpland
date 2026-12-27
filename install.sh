@@ -52,6 +52,7 @@ main() {
   quiet() { ${as_root:-} env TERM=xterm SUDO_USER="$(id -un)" bash "$@" </dev/null >"$work/log" 2>&1 || { failure "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
 
   sudo apt-get update -qq </dev/null
+  copied=
   [[ -n $(first_backup) ]] || copy_system
 
   say "Installing packages (GNOME $shell)"
@@ -206,6 +207,7 @@ CSS
   say "Done. Your old settings: $backup"
   echo "    Search: Ctrl+Super+Space. Snip, record, read text or pick a colour: Super+Shift+S."
   echo "    Phone: install KDE Connect on it, open it in the same network and pair it with this computer."
+  [[ -z $copied ]] || echo "    If the desktop does not start: Ctrl+Alt+F3, and there: sudo timeshift --restore"
   restart_computer
 }
 
@@ -240,7 +242,8 @@ copy_system() { # A restore point of the whole system, before the first change. 
   say "Copying the whole system with Timeshift, to be able to go back (several minutes)"
   # Twice: on one test machine Timeshift once said "Backup location not mounted" about the disk that was running. Cause unknown.
   { sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq timeshift && { sudo timeshift "${options[@]}" || { sleep 5; sudo timeshift "${options[@]}"; }; }; } </dev/null >"$work/log" 2>&1 || true
-  [[ $(sudo timeshift --list --scripted 2>/dev/null </dev/null) == *"Before bonpland"* ]] || { failure "The copy of the system failed:"; tail -15 "$work/log" >&2; }
+  [[ $(sudo timeshift --list --scripted 2>/dev/null </dev/null) == *"Before bonpland"* ]] || { failure "The copy of the system failed:"; tail -15 "$work/log" >&2; return 0; }
+  copied=1
 }
 
 restore() { # Leaves everything as the oldest backup, the one from before the first install.

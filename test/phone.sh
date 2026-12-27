@@ -9,7 +9,8 @@ warn() { echo "$*"; }
 problem() { echo "FAIL: $*" >&2; bad=1; }
 # shellcheck disable=SC1090
 source <(sed '$d' "$here/../install.sh")
-data=$HOME/.local/share phone=gsconnect@andyholmes.github.io; phone_ports=$data/bonpland/phone-ports update= # as in main()
+data=$HOME/.local/share phone=gsconnect@andyholmes.github.io; phone_ports=$data/bonpland/phone-ports # as in main()
+export update=
 daemon=$data/gnome-shell/extensions/$phone/service/daemon.js
 
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends iproute2 ufw xvfb xclip dbus dconf-cli procps python3-gi libnotify-bin </dev/null >/dev/null
@@ -68,7 +69,7 @@ if until_true 8 seen; then problem "the firewall is not closed, so this proves n
 open_phone_ports
 echo "firewall:"; sudo ufw status
 [[ $(sort "$phone_ports" | xargs) == "tcp udp" ]] || problem "written down: $(cat "$phone_ports")"
-sudo ufw delete allow 1714:1764/tcp >/dev/null; update=1; open_phone_ports; update=
+sudo ufw delete allow 1714:1764/tcp >/dev/null; update=1 open_phone_ports
 [[ $(sudo ufw status) != *1764/tcp* ]] || problem "an update opens a port that the user closed"
 sudo ufw allow 1714:1764/tcp >/dev/null
 open_phone_ports; [[ $(wc -l < "$phone_ports") == 2 ]] || problem "a second install writes the ports again"

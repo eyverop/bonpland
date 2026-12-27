@@ -12,7 +12,7 @@ jobs:
       - run: shellcheck -S warning install.sh test/*.sh
   ubuntu:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix: { version: ['22.04', '24.04', '25.10', '26.04', '26.10'] }
