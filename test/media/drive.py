@@ -82,7 +82,7 @@ def key(value, down):
     ev(f'global.KB.notify_keyval(GLib.get_monotonic_time(), {value}, {int(down)})')
 
 
-NAMES = {'super': 0xffeb, 'shift': 0xffe1, 'ctrl': 0xffe3, 'alt': 0xffe9, 'tab': 0xff09, 'enter': 0xff0d, 'esc': 0xff1b, 'f4': 0xffc1}
+NAMES = {'super': 0xffeb, 'shift': 0xffe1, 'ctrl': 0xffe3, 'alt': 0xffe9, 'tab': 0xff09, 'enter': 0xff0d, 'esc': 0xff1b, 'f4': 0xffc1, 'up': 0xff52}
 
 
 def chord(combo):
@@ -745,17 +745,22 @@ def edit():
     time.sleep(8)
     tidy()
     point(1500, 900)
-    found = widget('nautilus', 'Coffee.jpg')
+    x, y, *_ = frame('nautilus')
     with Record('edit') as r:
         w(0.6)
         r.mark('menu')
-        move(found[1], found[2], 0.8)
+        move(x + 285, y + 135, 0.8)
         button(True, 3)
         time.sleep(0.08)
         button(False, 3)
-        w(1.1)
+        w(0.9)
+        shot('edit-menu')
+        chord('up')
+        chord('up')  # the last but one, where extensions go
+        shot('edit-chosen')
         r.mark('edit')
-        press('nautilus', 'Edit', 0.5)
+        w(0.3)
+        chord('enter')
         place('photos', 260, 90, 1400, 860)
         w(2.5)
     sh(f'pkill -f {PHOTOS}; gsettings set org.gnome.desktop.interface toolkit-accessibility false')
