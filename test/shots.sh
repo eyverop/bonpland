@@ -153,6 +153,21 @@ PY2
   exit 0
 fi
 if [[ $PHASE == film-lamp ]]; then
+  # Screenshots leave the deformed window out: they never clear the depth. Only for the capture, not for the install.
+  # Cause and fix: https://github.com/hermes83/compiz-alike-magic-lamp-effect/pull/24
+  python3 - ~/.local/share/gnome-shell/extensions/compiz-alike-magic-lamp-effect@hermes83.github.com/extension.js <<'PY3'
+import sys
+p = sys.argv[1]; s = open(p).read(); mark = '    vfunc_set_actor(actor) {'
+assert s.count(mark) == 1
+s = s.replace(mark, """    vfunc_paint(node, paintContext, flags) {
+        const fb = paintContext.get_framebuffer(), stage = this.actor?.get_stage();
+        if (fb && stage && !stage.peek_stage_views().some(v => v.get_framebuffer() === fb)) fb.clear4f(Cogl.BufferBit.DEPTH, 0, 0, 0, 0);
+        super.vfunc_paint(node, paintContext, flags);
+    }
+
+""" + mark).replace("import Clutter from 'gi://Clutter';", "import Clutter from 'gi://Clutter';\nimport Cogl from 'gi://Cogl';", 1)
+open(p, 'w').write(s)
+PY3
   boot shell; warm; ev "global.get_window_actors().map(a => a.meta_window).filter(w => (w.get_wm_class() || '').toLowerCase().includes('ptyxis')).forEach(w => w.delete(0))"; sleep 2; focus nautilus; tidy; shot lamp-000
   win="global.get_window_actors().find(a => (a.meta_window.get_wm_class() || '').toLowerCase().includes('nautilus'))"
   lamp="$win?.get_effects().find(e => 'EFFECT' in e)"
