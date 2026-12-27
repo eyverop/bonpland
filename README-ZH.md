@@ -18,12 +18,17 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 ## 功能
 
-按照 Datastream 的视频 [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg) 逐步还原设置，数值均读自画面：
+以 Datastream 的视频 [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg) 中的设置为基础，数值均读自画面，并在此之上更接近 macOS：
 
 | 部分 | 结果 |
 |---|---|
 | 扩展 | User Themes、Blur my Shell、Search Light、Dash2Dock Animated、Coverflow Alt-Tab、Compiz alike magic lamp effect，并关闭 Ubuntu Dock |
-| 主题 | Shell 使用 `MacTahoe-Light-green`，应用使用 `MacTahoe-Dark-solid-pink`，并包含 GTK 4 和 Firefox 版本 |
+| 顶栏 | 左侧是系统菜单和应用菜单，右侧是时钟，通知显示在右上角。由 Kiwi、Kiwi Menu 和 Global Menu 实现 |
+| 窗口 | 关闭、最小化和最大化按钮位于左侧 |
+| 主题 | Shell 使用 `MacTahoe-Light`，应用使用 `MacTahoe-Dark-solid`，并包含 GTK 4 和 Firefox 版本，强调色为蓝色 |
+| 浅色与深色 | 主题和图标随桌面的“深色样式”开关切换 |
+| 终端 | 使用主题颜色和略微透明的背景，取代 Ubuntu 的紫色 |
+| 桌面 | 不显示主文件夹 |
 | 主题的其余部分 | 全部变体，可在“优化”中选择：浅色与深色、不透明、9 种强调色、2 种窗口按钮样式以及 Nord 配色。如已安装，登录界面、LibreWolf、Floorp、Flatpak 应用和 Dash to Dock 也会应用主题 |
 | 图标与光标 | `MacTahoe-dark` 和 `MacTahoe` |
 | 壁纸 | MacTahoe，随浅色与深色样式在白天和夜晚之间切换 |
@@ -57,13 +62,15 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 | Ubuntu | GNOME | 结果 | 下载 |
 |---|---|---|---|
-| 22.04 LTS | 42 | 全部功能 | [ISO，4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
-| 24.04 LTS | 46 | 全部功能 | [ISO，6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
+| 22.04 LTS | 42 | 没有右侧时钟、系统菜单和应用菜单 | [ISO，4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 24.04 LTS | 46 | 除应用菜单外的全部功能 | [ISO，6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | 全部功能。Canonical 已停止更新此版本 | [ISO，5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | 全部功能 | [ISO，6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
-| 26.10 | 51 | 没有 Dash2Dock 和 Search Light（尚不支持 GNOME 51），保留 Ubuntu Dock | [ISO，6.6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
+| 26.10 | 51 | 没有 Dash2Dock 和 Search Light（尚不支持 GNOME 51），保留 Ubuntu Dock，位于底部 | [ISO，6.6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
 
 需要 GNOME 桌面，即 Ubuntu 的标准桌面。在 Kubuntu、Xubuntu 或 Ubuntu Server 上，脚本会直接停止，不做任何更改。
+
+应用菜单由应用的键盘快捷键生成。在 22.04 和 24.04 上，已打开的应用需要关闭后重新打开才会在浅色与深色之间切换。
 
 ## 还原
 
@@ -79,7 +86,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 ## 致谢
 
-外观由其他作者完成，脚本运行时从他们各自的页面下载：vinceliuice 的 [MacTahoe 主题](https://github.com/vinceliuice/MacTahoe-gtk-theme)和[图标](https://github.com/vinceliuice/MacTahoe-icon-theme)，icedman 的 [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) 和 [Search Light](https://github.com/icedman/search-light)，以及各扩展的作者。San Francisco 是 Apple 的字体，有其自身的许可；本仓库不包含该字体。本项目与 Apple 和 Canonical 无关。
+外观由其他作者完成，脚本运行时从他们各自的页面下载：vinceliuice 的 [MacTahoe 主题](https://github.com/vinceliuice/MacTahoe-gtk-theme)和[图标](https://github.com/vinceliuice/MacTahoe-icon-theme)，icedman 的 [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) 和 [Search Light](https://github.com/icedman/search-light)，Arnis K 的 [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) 和 [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/)，Unmade 的 [Global Menu](https://github.com/Unmade760/orbit-global-menu)，以及各扩展的作者。San Francisco 是 Apple 的字体，有其自身的许可；本仓库不包含该字体。本项目与 Apple 和 Canonical 无关。
 
 名称由来：太浩湖最早在地图上标为 Bonpland 湖，以植物学家 Aimé Bonpland 命名。
 
