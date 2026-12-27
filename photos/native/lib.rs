@@ -1,5 +1,5 @@
 //! The editor without its window: pictures in and out, what the tools do to them, and the models.
-
+pub mod editor;
 pub mod file;
 pub mod look;
 pub mod picture;
