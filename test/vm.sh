@@ -58,6 +58,7 @@ boot)
   shot before
   mon 'sendkey ret'; sleep 2; mon 'sendkey esc'
   gui 'sudo -n -v && sudo -n true'
+  gui 'apt-get indextargets --format "\$(CODENAME) \$(COMPONENT) \$(ORIGIN) \$(URI)" "Created-By: Packages"; apt-get indextargets --no-release-info --format "\$(URI)" "Created-By: Packages"' >out/targets.log
   gui 'gsettings get org.gnome.desktop.interface gtk-theme; cat /etc/apt/sources.list*/*.sources /etc/apt/sources.list 2>/dev/null || true'
   scp -P 2222 "${opts[@]}" install.sh debian-gnome.py test/vm-check.sh tester@127.0.0.1:
   ;;
@@ -90,6 +91,24 @@ verify)
   gui 'gsettings set org.gnome.desktop.interface color-scheme prefer-dark'
   sleep 6; shot dark
   gui 'gsettings get org.gnome.desktop.interface gtk-theme | grep -i MacTahoe-Dark'
+  gui 'cat /etc/apt/sources.list.d/bonpland-trixie.sources; sudo apt-get update; sudo dpkg --audit' 2>&1 | tee out/apt.log
+  if grep -Ei 'configured multiple times|^E: |^W: ' out/apt.log out/setup.log; then rc=1; fi
+  for app in com.brave.Browser org.onlyoffice.desktopeditors org.dupot.easyflatpak; do
+    gui "systemd-run --user --collect --unit=smoke-$app flatpak run $app"
+    sleep 15
+    shot "$app"
+    gui "flatpak ps --columns=application | grep -F '$app'" >>out/apps.log || rc=1
+    gui "flatpak kill $app" || true
+    sleep 2
+  done
+  for app in vlc thunderbird; do
+    gui "systemd-run --user --collect --unit=smoke-$app $app"
+    sleep 10
+    shot "$app"
+    gui "pgrep -a -x $app" >>out/apps.log || rc=1
+    gui "systemctl --user stop smoke-$app" || true
+  done
+  gui 'journalctl --user -b --no-pager -u "smoke-*" -n 100' >>out/apps.log
   exit "$rc"
   ;;
 report)

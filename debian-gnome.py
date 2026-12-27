@@ -42,6 +42,8 @@ INSTALLER = Path(__file__).resolve().with_name("install.sh")
 SOURCES = Path("/etc/apt/sources.list.d/bonpland-trixie.sources")
 TARGETS = ["apt-get", "indextargets", "--format", "$(CODENAME) $(COMPONENT) $(ORIGIN) $(URI)",
            "Created-By: Packages"]
+CONFIGURED = ["apt-get", "indextargets", "--no-release-info", "--format", "$(URI)",
+              "Created-By: Packages"]
 GRUB = Path("/etc/default/grub.d/99-bonpland.cfg")
 GRUB_CONFIG = """# Bonpland Debian 13
 GRUB_TIMEOUT=1
@@ -63,13 +65,23 @@ def output(*args):
     return run(*args, stdout=subprocess.PIPE).stdout.strip()
 
 
-def extra_sources(targets):
+def extra_sources(targets, configured=""):
     """Completa las suites de Debian sin reescribir fuentes .list ni .sources."""
     present = set()
+    mirrors = set()
     for line in targets.splitlines():
         fields = line.split()
         if len(fields) >= 3 and fields[2] == "Debian":
             present.add(tuple(fields[:2]))
+            if len(fields) == 4:
+                mirrors.add(fields[3].partition("/dists/")[0])
+    # Un componente vacío (p. ej. firmware en trixie-updates) puede no tener
+    # índice en Release. Consultar también los objetivos configurados de APT.
+    for uri in configured.splitlines():
+        mirror, _, suffix = uri.partition("/dists/")
+        parts = suffix.split("/")
+        if mirror in mirrors and len(parts) >= 3:
+            present.add((parts[0], parts[1]))
     result = ""
     for suite in ("trixie", "trixie-updates", "trixie-security"):
         missing = [c for c in ("main", "contrib", "non-free", "non-free-firmware")
@@ -105,7 +117,7 @@ def packages(args):
     update = ["apt-get", "-o", "APT::Update::Error-Mode=any", "update"]
     run("sudo", *update)
     if not SOURCES.exists():
-        extra = extra_sources(output(*TARGETS))
+        extra = extra_sources(output(*TARGETS), output(*CONFIGURED))
         if extra:
             new_config(SOURCES, extra, update)
 
