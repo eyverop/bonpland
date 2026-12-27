@@ -27,7 +27,7 @@ def node(name):
         return next((os.path.dirname(os.path.dirname(p)) for p in glob.glob('/sys/class/input/event*/device/name') if open(p).read().strip() == name), None)
     path = '/dev/input/' + os.path.basename(until(find, f'no device {name}'))
     major, minor = open(f'/sys/class/input/{os.path.basename(path)}/dev').read().strip().split(':')
-    sudo('sh', '-c', f'mkdir -p /dev/input; [ -e {path} ] || mknod {path} c {major} {minor}; chmod 666 {path}')
+    sudo('sh', '-c', f'mkdir -p /dev/input; udevadm settle -t 3; [ -e {path} ] || mknod {path} c {major} {minor}; chmod 666 {path}')
     return path
 
 

@@ -22,30 +22,23 @@ jobs:
     timeout-minutes: 8
     steps:
       - run: |
-          pip install -q --break-system-packages selenium
+          pip install -q --break-system-packages selenium; sudo apt-get install -y -qq xdotool xvfb >/dev/null
           cat > /tmp/b.py <<'P'
-          import sys, time
+          import subprocess, time
           from selenium import webdriver
-          from selenium.webdriver.common.actions.action_builder import ActionBuilder
-          PAGE = 'data:text/html,<title>t</title><body style="margin:0;height:9000px"><a href="data:text/html,x" style="position:absolute;left:500px;top:20px">link</a>'
-          def chrome(*a):
-              o = webdriver.ChromeOptions()
-              for x in ('--headless=new', '--no-sandbox', '--window-size=1000,800', *a): o.add_argument(x)
-              return webdriver.Chrome(options=o)
-          def firefox(on):
-              o = webdriver.FirefoxOptions(); o.add_argument('-headless'); o.set_preference('general.autoScroll', on)
-              return webdriver.Firefox(options=o)
-          for name, make in (('chrome plain', lambda: chrome()), ('chrome flag', lambda: chrome('--enable-features=MiddleClickAutoscroll')), ('firefox off', lambda: firefox(False)), ('firefox on', lambda: firefox(True))):
-              try:
-                  d = make(); d.get(PAGE)
-                  b = ActionBuilder(d); p = b.pointer_action
-                  p.move_to_location(300, 200); p.pointer_down(1); p.pause(.05); p.pointer_up(1); p.pause(.2); p.move_to_location(300, 260); p.pause(.1); p.move_to_location(300, 420); b.perform()
-                  time.sleep(1.5)
-                  print(name, d.capabilities['browserVersion'], 'scrolled', d.execute_script('return scrollY'), flush=True)
-                  d.quit()
-              except Exception as e: print(name, 'ERROR', str(e)[:300], flush=True)
+          PAGE = 'data:text/html,<title>t</title><body style="margin:0;height:9000px"><a href="data:text/html,x" style="position:absolute;left:0;top:0;width:900px;height:100px;background:red">link</a>'
+          def x(*a): subprocess.run(['xdotool', *map(str, a)], check=True)
+          for on in False, True:
+              o = webdriver.FirefoxOptions(); o.set_preference('general.autoScroll', on)
+              d = webdriver.Firefox(options=o); d.set_window_rect(0, 0, 1000, 800); d.get(PAGE); time.sleep(1)
+              x('mousemove', 300, 400); time.sleep(.3); x('click', 2); time.sleep(.4)
+              for y in range(410, 600, 10): x('mousemove', 300, y); time.sleep(.02)
+              time.sleep(1.5); print('firefox', on, d.capabilities['browserVersion'], 'scrolled', d.execute_script('return scrollY'), flush=True)
+              x('click', 1); d.execute_script('scrollTo(0,0)'); time.sleep(.5)
+              x('mousemove', 300, 160); time.sleep(.3); x('click', 2); time.sleep(1)
+              print('firefox', on, 'windows after a wheel click on a link', len(d.window_handles), flush=True); d.quit()
           P
-          python3 /tmp/b.py
+          xvfb-run -s '-screen 0 1200x900x24' python3 /tmp/b.py
   ubuntu:
     runs-on: ubuntu-latest
     timeout-minutes: 25
