@@ -85,7 +85,11 @@ main() {
 .bms-popup-background-light .popup-menu-content .popup-menu-item:hover, .bms-popup-background-light .popup-menu-content .popup-menu-item:focus {\
   color: white !important; background-color: #007aff !important; border-radius: 8px; }\
 .bms-popup-background-dark .quick-settings .quick-slider, .bms-popup-surface-dark .quick-settings .quick-slider { background-color: rgba(255, 255, 255, 0.1) !important; }\
-.bms-popup-background-light .quick-settings .quick-slider, .bms-popup-surface-light .quick-settings .quick-slider { background-color: rgba(255, 255, 255, 0.34) !important; }'
+.bms-popup-background-light .quick-settings .quick-slider, .bms-popup-surface-light .quick-settings .quick-slider { background-color: rgba(255, 255, 255, 0.34) !important; }\
+.bms-popup-background-dark .calendar .calendar-day.calendar-today, .bms-popup-background-light .calendar .calendar-day.calendar-today,\
+.bms-popup-background-dark .calendar .calendar-day.calendar-today:hover, .bms-popup-background-light .calendar .calendar-day.calendar-today:hover { background-color: #ff3b30 !important; color: white !important; }\
+.bms-popup-background-dark .calendar .calendar-month-header .calendar-month-label, .bms-popup-background-light .calendar .calendar-month-header .calendar-month-label { color: #ff453a !important; font-weight: bold; }\
+.bms-popup-background-light .switcher-list { background-color: rgba(236, 236, 240, 0.62) !important; border: 1px solid rgba(0, 0, 0, 0.1) !important; }'
   add_extension search-light@icedman.github.com icedman/search-light
   # Closing it moves the focus, which closes it again halfway and crashes GNOME Shell (icedman/search-light#166): stop listening first.
   patch_extension search-light@icedman.github.com extension.js '/^    this\._release_ui();$/{N;s/^\(.*\)\n\(    this\._remove_events();\)$/\2\n\1/}'
@@ -184,8 +188,6 @@ main() {
 .message, .message-list .message, .notification-banner { border-radius: 20px; }
 .calendar, .events-button, .world-clocks-button, .weather-button { border-radius: 20px; }
 .calendar .calendar-day, .calendar .calendar-today { border-radius: 99px; }
-.calendar .calendar-today, .calendar .calendar-today:hover, .calendar .calendar-today:focus { background-color: #ff3b30 !important; color: white !important; }
-.calendar .calendar-month-label { color: #ff3b30; font-weight: bold; }
 /* Volume, application switcher, search and dialogs. */
 .osd-window { border-radius: 24px; padding: 12px 18px; }
 .osd-window .level { -barlevel-height: 6px; }

@@ -81,8 +81,8 @@ def paint(sky, folds, rim, spark, shade):
     return Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8))
 
 LIGHT = dict(
-    sky=[(0, '93a9bd'), (.45, 'cdd5da'), (1, 'f4eee4')],
-    folds=[[(0, '7c2a1c'), (.35, 'd2552f'), (.7, 'f6a878'), (1, 'ffe4cc')],     # the red of the bridge
+    sky=[(0, '7f97ae'), (.45, 'a9b6c1'), (1, 'bdb4ab')],
+    folds=[[(0, '7c2a1c'), (.35, 'd2552f'), (.7, 'e98a5c'), (1, 'b4603e')],     # the red of the bridge
            [(0, 'f7ece0'), (.45, 'fff8ee'), (.75, 'e6cbb8'), (1, 'b98a80')],    # fog
            [(0, '0e3b46'), (.4, '1f6670'), (.7, '82b3b4'), (1, 'dcebe6')],      # sea
            [(0, '0d1830'), (.45, '23395e'), (.75, '55739b'), (1, 'a9bed3')]],   # ink
