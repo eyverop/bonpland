@@ -22,6 +22,8 @@ El script [debian-gnome.py](debian-gnome.py) prepara el sistema y ejecuta el [in
 
 4. Atiende los avisos de APT, incluidas las licencias que aparezcan. Al terminar, reinicia para cargar las extensiones y las aplicaciones Flatpak. El script no reinicia por su cuenta.
 
+El escritorio de Bonpland ya incluye el historial del portapapeles, en Super+V. Guarda los últimos 25 textos e imágenes que copias, y solo escribe en el disco los que fijas.
+
 Si solo quieres el aspecto Mac, sigue la [instalación habitual](README-ES.md#instalar).
 
 ## Qué toma del video
@@ -48,7 +50,7 @@ Puedes combinar las opciones en la misma ejecución. Para ver primero el efecto 
 
 | Opción | Efecto |
 |---|---|
-| `--extras` | Añade Extension List, Clipboard Indicator, Vitals con intervalo de dos segundos, AppIndicator, Removable Drive Menu y Desktop Icons NG con sus dependencias. Aparecerán indicadores y archivos en el escritorio. El historial del portapapeles puede guardar información sensible |
+| `--extras` | Añade Extension List, Vitals con intervalo de dos segundos, AppIndicator, Removable Drive Menu y Desktop Icons NG con sus dependencias. Aparecerán indicadores y archivos en el escritorio. |
 | `--limpiar` | Instala Showtime para conservar el acceso a Videos en el dock. Pide confirmación a través de APT para retirar Evolution, Música, Tour, Grabadora de sonido y Totem. **Revisa las dependencias**, ya que puede retirar el metapaquete `gnome`. No hace limpieza automática de dependencias |
 | `--sin-bloqueo` | Desactiva el apagado por inactividad y el bloqueo automático. Cualquiera con acceso físico podrá usar la sesión si la dejas abierta |
 | `--grub` | Reduce la espera del menú a un segundo, añade `quiet splash` sin borrar otros parámetros y pide 1920×1080 con modo automático de respaldo |
