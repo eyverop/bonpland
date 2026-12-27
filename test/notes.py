@@ -81,7 +81,17 @@ def start(*args, new=True):
 def painted():  # the gold mark of the sidebar or of a tab
     call('/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot.ScreenshotWindow', GLib.Variant('(bbbs)', (False, False, False, '/tmp/window.png')))
     small = GdkPixbuf.Pixbuf.new_from_file('/tmp/window.png'); data, step, width = small.get_pixels(), small.get_n_channels(), small.get_width()
-    return sum(1 for y in range(0, 60, 2) for x in range(0, width, 2) if (lambda r, g, b: r > 220 and 140 < g < 215 and b < 110)(*data[y * small.get_rowstride() + x * step:][:3])) > 8
+    row = small.get_rowstride()
+    return sum(1 for y in range(0, 90, 2) for at in range(y * row, y * row + width * step, 2 * step) if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110) > 8
+
+
+def close_button():
+    left, top, *_ = ev(f'(() => {{ const r = {WINDOW}.meta_window.get_frame_rect(); return [r.x, r.y]; }})()')
+    call('/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot.Screenshot', GLib.Variant('(bbs)', (False, False, '/tmp/screen.png')))
+    screen = GdkPixbuf.Pixbuf.new_from_file('/tmp/screen.png'); data, step, row = screen.get_pixels(), screen.get_n_channels(), screen.get_rowstride()
+    red = [(x, y) for y in range(top, top + 40) for x in range(left, left + 60) if (lambda r, g, b: r > 200 and g < 130 and b < 130)(*data[y * row + x * step:y * row + x * step + 3])]
+    print('     the close button is', f'red, {len(red)} pixels' if red else 'the one of GTK')
+    return (sum(x for x, _ in red) // len(red), sum(y for _, y in red) // len(red)) if red else (left + 22, top + 19)
 
 
 def outside():
@@ -106,7 +116,7 @@ def outside():
     until('the same tabs come back', lambda: session() == before)
     write('and '); until('with the cursor where it was', lambda: read('SELECT text FROM drafts')[0][0] == 'zero and first\nsecond\n')
     check('the file has not changed', file.read_bytes() == b'first\r\nsecond\r\n')
-    key(CONTROL, SHIFT, 0xff09); time.sleep(0.4); write(' and grapes')  # the tab before
+    key(CONTROL, SHIFT, 0xff09); time.sleep(0.4); write(' and grapes'); shot('tab-before')
     begin = time.time(); key(ALT, 0xffc1)
     until('it closes without asking', lambda: not windows() and not running()); print(f'     closed in {time.time() - begin:.2f} s')
     check('with the last words', text(note('Shopping list')).endswith('Pears and grapes'), text(note('Shopping list')))
@@ -117,8 +127,14 @@ def outside():
     until('and with another name', lambda: copy.read_bytes() == file.read_bytes() if copy.exists() else None)
     file.write_text('other\n'); key(CONTROL, 'o'); time.sleep(1.5); shot('open'); write(str(file)); time.sleep(0.8); key(ENTER)
     until('a file is chosen', lambda: str(file) in [tab[2] for tab in session()[0]])
-    time.sleep(0.5); size = ev(f'(() => {{ const r = {WINDOW}.meta_window.get_frame_rect(); return [r.x, r.y, r.width, r.height]; }})()')
-    shot('before-closing'); click(size[0] + CLOSE[0], size[1] + CLOSE[1])
+    time.sleep(0.5); shot('before-closing')
+    if ev("Main.extensionManager.lookup('global-menu@unmade.space')?.state === 1"):
+        titles = "Object.values(Main.panel.statusArea).filter(b => b._globalMenuButton && !b._globalMenuAppName && b.mapped)"
+        until('its menus are in the top bar', lambda: ev(f'{titles}.map(b => b._titleLabel.text)') == ['File', 'Edit', 'Format', 'View'])
+        count = len(session()[0]); ev(f'(() => {{ {titles}[0].menu.open(false); return 1; }})()'); shot('menu')
+        ev(f"(() => {{ const walk = m => m._getMenuItems().flatMap(i => [i, ...(i.menu ? walk(i.menu) : [])]); walk({titles}[0].menu).find(i => i.label?.text === 'New Tab').activate(null); return 1; }})()")
+        until('and they work', lambda: len(session()[0]) == count + 1)
+    click(*close_button())
     until('the close button closes', lambda: not windows() and not running())
     start('--new'); until('a new note from the dock', lambda: len(session()[0]) >= 4 and session()[0][-1][2] is None)
     for pid in running(): os.kill(int(pid), signal.SIGTERM)
@@ -200,11 +216,12 @@ def inside(language, scheme):
         if name != 'en': return
         # Links and attachments open in their own application.
         applications = Path.home() / '.local/share/applications'; applications.mkdir(parents=True, exist_ok=True)
-        (applications / 'opened.desktop').write_text('[Desktop Entry]\nType=Application\nName=Opened\nExec=sh -c "echo \\"\\$0\\" >> /tmp/opened" %u\nMimeType=x-scheme-handler/https;image/png;\n')
+        (applications / 'opened.desktop').write_text('[Desktop Entry]\nType=Application\nName=Opened\nExec=/tmp/opener %u\nMimeType=x-scheme-handler/https;image/png;\n')
+        opener = Path('/tmp/opener'); opener.write_text('#!/bin/sh\necho "$1" >> /tmp/opened\n'); opener.chmod(0o755)
         subprocess.run(['update-desktop-database', str(applications)]); subprocess.run(['gio', 'mime', 'x-scheme-handler/https', 'opened.desktop']); subprocess.run(['gio', 'mime', 'image/png', 'opened.desktop'])
         opened = lambda: Path('/tmp/opened').read_text() if Path('/tmp/opened').exists() else ''
         row('Trip to'); time.sleep(0.6); js("document.querySelector('.page [data-url]').click()"); until('a link opens in the browser', lambda: 'https://example.com/map' in opened())
-        js("document.querySelector('.figure img').dispatchEvent(new MouseEvent('dblclick', {bubbles: true}))"); check('an attachment opens', host('open_attachment', identifier=pictures[0]['id'])[0]); until('in its application', lambda: pictures[0]['id'] in opened())
+        js("document.querySelector('.figure img').dispatchEvent(new MouseEvent('dblclick', {bubbles: true}))"); answer = host('open_attachment', identifier=pictures[0]['id']); check('an attachment opens', answer[0], answer); until('in its application', lambda: pictures[0]['id'] in opened())
         for url in 'file:///etc/passwd', 'javascript:1', '/etc/passwd': check(f'{url} does not open', host('open_link', url=url)[0] is False)
         # A picture in the clipboard, and a page that wants to run or to read something.
         ev("(() => { const St = imports.gi.St, bytes = imports.gi.GLib.Bytes.new(imports.gi.GLib.file_get_contents('/tmp/p1.png')[1]); St.Clipboard.get_default().set_content(St.ClipboardType.CLIPBOARD, 'image/png', bytes); return 1; })()")
@@ -225,7 +242,7 @@ def inside(language, scheme):
         check('the page stays', js('return location.href') == app.PAGE); check('nothing reached the network', not hits, hits)
         # A disk that cannot be written: it says so, and does not close the first time.
         write('x'); time.sleep(0.6); real = app.Store.do_save
-        def broken(*_): raise OSError('disk full')
+        def broken(*_, **__): raise OSError('disk full')
         app.Store.do_save = broken; js("document.querySelector('.page').focus()"); write('lost?'); time.sleep(0.5); GLib.idle_add(lambda: notes.window.close() and None); time.sleep(1.5); shot('not-written')
         check('it stays open when it cannot write', windows() and notes.window is not None); app.Store.do_save = real; time.sleep(2.5)
 
@@ -238,7 +255,6 @@ def inside(language, scheme):
     GLib.set_prgname(app.ID); notes.run([APP]); check('it ends', not notes.window)
 
 
-CLOSE = [int(x) for x in os.environ.get('CLOSE', '22,19').split(',')]
 ev("(() => { const C = imports.gi.Clutter, seat = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat(); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); return 1; })()")
 key(SHIFT)
 outside() if sys.argv[1] == 'outside' else inside(*sys.argv[2:])

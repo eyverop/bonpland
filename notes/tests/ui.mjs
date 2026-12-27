@@ -167,6 +167,14 @@ try {
     assert.equal(await page.$eval("textarea", (box) => box.value), "zero first\nsecond\n");
     assert.ok(await page.$(".tab.on.dirty"));
     await shot("file");
+    // A tab gives back its cursor, also the first time since the start.
+    await press("Control", "Shift", "Tab");
+    await soon(async () => assert.notEqual(await text(".tab.on"), "todo.txt"));
+    await wait(200);
+    await page.keyboard.type("typed ");
+    await soon(async () => assert.match(await text(".page"), /typed /));
+    for (let i = 0; i < 6; i++) await page.keyboard.press("Backspace");
+    await press("Control", "Tab");
     await press("Control", "w");
     assert.match(await text(".sheet"), /Save the changes to “todo.txt”/);
     await shot("file-close");

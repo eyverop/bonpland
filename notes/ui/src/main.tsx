@@ -631,7 +631,7 @@ function App({ start }: { start: Start }) {
       if (event.altKey && !event.ctrlKey && (key === "arrowleft" || key === "arrowright")) return act(key === "arrowleft" ? "back" : "forward");
       if (event.ctrlKey && event.altKey) return key === "i" ? act("inspector") : key === "s" ? act("sidebar") : undefined;
       if (event.ctrlKey && event.shiftKey) {
-        const found = { n: "new-folder", t: "reopen-tab", s: "save-as", tab: "previous-tab", f: "find" }[key];
+        const found = { n: "new-folder", t: "reopen-tab", s: "save-as", tab: "previous-tab", f: "find", "+": "zoom-in" }[key];
         return found ? act(found) : undefined;
       }
       if (event.ctrlKey) {

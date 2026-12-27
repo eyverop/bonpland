@@ -228,7 +228,7 @@ patch_extension() { # UUID FILE SED_SCRIPT: where that extension is not installe
 }
 
 add_notes() { # The program is for every user of the computer; what each one writes stays in ~/.local/share/bonpland-notes.
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gir1.2-webkit-6.0 desktop-file-utils </dev/null >/dev/null || { failure "Notes was not installed."; return 0; }
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-gi gir1.2-webkit-6.0 desktop-file-utils </dev/null >/dev/null || { failure "Notes was not installed."; return 0; }
   sudo rm -rf "$notes_program"
   sudo install -D -m 644 -t "$notes_program" "$source"/notes/{store.py,search.py,index.html,LICENSE,THIRD_PARTY_LICENSES.txt}
   sudo install -m 755 "$source/notes/app.py" "$notes_program/"
