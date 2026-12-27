@@ -1,3 +1,7 @@
+[workspace]
+members = ["notes/native"]
+resolver = "2"
+
 [package]
 name = "bonpland-scroll"
 version = "0.1.0"
@@ -13,8 +17,8 @@ path = "scroll/main.rs"
 libc = "0.2"
 
 [profile.release]
-lto = true
-codegen-units = 1
+lto = "thin"
+codegen-units = 8
 panic = "abort"
 strip = true
 opt-level = "s"

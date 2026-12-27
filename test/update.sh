@@ -23,6 +23,25 @@ if nothing=$(bash "$here/../install.sh" --update 2>&1); then fail "it updates wh
 [[ $nothing == *"run the install line first"* ]] || fail "$nothing"
 SECONDS=0; curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/25690e0/install.sh | bash; echo "old version installed in ${SECONDS}s"
 
+# Seed the published Python database format before updating. Preserve the draft and attachment too.
+python3 - "$here/../notes" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from store import Store
+store = Store(Path.home() / '.local/share/bonpland-notes')
+picture = store.do_attach('old.png', data='iVBORw0KGgo=')
+note = store.do_create(blocks=[{'style': 'title', 'runs': [{'text': 'Before updating'}]}, {'style': 'image', 'file': picture['id']}])
+store.do_session({'active': note['identifier']})
+Path('/tmp/old.txt').write_text('unchanged')
+store.do_file_open('old', '/tmp/old.txt')
+store.do_file_draft('old', 'not yet saved')
+store.db.close()
+PY
+notes_data=$HOME/.local/share/bonpland-notes
+snapshot_notes() { (cd "$notes_data" && find . -type f -exec sha256sum {} + | sort); }
+before_notes=$(snapshot_notes)
+
 interface() { gsettings "$1" org.gnome.desktop.interface "${@:2}"; }
 interface set color-scheme default; interface set accent-color green 2>/dev/null || true; interface reset monospace-font-name
 for _ in $(seq 20); do [[ $(interface get gtk-theme) != *Light* ]] || break; sleep 0.5; done
@@ -41,6 +60,8 @@ before=$(gsettings get org.gnome.shell enabled-extensions) mono=$(interface get 
 sed 's/^edge-distance=0.66$/edge-distance=0.5/; s/^border-radius=8.0$/border-radius=9.0/' "$here/../install.sh" > /tmp/new.sh
 SECONDS=0; BONPLAND_SOURCE=$here/.. bash /tmp/new.sh --update; echo "updated in ${SECONDS}s"
 
+same "notes after updating" "$(snapshot_notes)" "$before_notes"
+cmp /usr/local/share/bonpland-notes/bonpland-notes "$here/../dist/bonpland-notes-x86_64"
 same "style" "$(interface get color-scheme)" "'default'"
 same "theme" "$(interface get gtk-theme)" "'MacTahoe-Light-green'"
 same "a key that went back to its default" "$(interface get monospace-font-name)" "$mono"
@@ -77,5 +98,6 @@ same "the length of the history" "$(dconf read /org/gnome/shell/extensions/clipb
 ! grep -q autoScroll "$profile/user.js" || fail "the wheel is back in Firefox"
 ! systemctl is-enabled -q $wheel 2>/dev/null && ! systemctl is-active -q $wheel || fail "the service of the wheel is back"
 bash "$here/../install.sh" --restore
+same "notes after restoring" "$(snapshot_notes)" "$before_notes"
 [[ ! -e $last ]] || fail "it remembers an install that is gone"
 echo "OK updated on $(gnome-shell --version)"

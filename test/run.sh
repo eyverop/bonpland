@@ -280,7 +280,20 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
   done
 fi
 bash "$here/gtk.sh" || bad=1
-if grep -qx 'VERSION_ID="26.04"' /etc/os-release; then timeout 120 python3 "$here/notes.py" benchmark; fi
+notes_dir=/usr/local/share/bonpland-notes
+cmp "$notes_dir/index.html" "$here/../notes/index.html"
+cmp "$notes_dir/bonpland-notes" "$here/../dist/bonpland-notes-x86_64"
+if grep -qx 'VERSION_ID="26.04"' /etc/os-release; then
+  # Use the original Python host, page and interpreter cache on this same desktop.
+  sudo apt-get install -y -qq gir1.2-webkit-6.0 >/dev/null
+  ref=/usr/local/share/notes-reference
+  sudo install -D -m 644 -t "$ref" "$here"/../notes/{store.py,search.py,index.html}
+  sudo install -m 755 "$here/../notes/app.py" "$ref/"
+  sudo /usr/bin/python3 -m compileall -q "$ref"
+  NOTES_BENCH_APP="$ref/app.py" timeout 120 python3 "$here/notes.py" benchmark
+  timeout 120 python3 "$here/notes.py" benchmark
+fi
+sudo install -m 755 "$here/../dist/bonpland-notes-test" "$notes_dir/bonpland-notes-test"
 timeout 300 python3 "$here/notes.py" outside || bad=1
 timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
 timeout 300 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1

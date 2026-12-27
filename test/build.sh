@@ -3,14 +3,19 @@
 set -Eeuo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends build-essential ca-certificates >/dev/null
+apt-get install -y -qq --no-install-recommends build-essential ca-certificates pkg-config libsqlite3-dev libgtk-4-dev libwebkitgtk-6.0-dev >/dev/null
 cargo fmt --all --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked
-cargo build --release --locked
+cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
+cargo test --workspace --locked --release
+cargo build --workspace --release --locked
 mkdir -p dist
 for program in "$@"; do
   asset=$program-$(uname -m)
   install -m 755 "target/release/$program" "dist/$asset"
   (cd dist && sha256sum "$asset" | tee "$asset.sha256")
 done
+if [[ $(uname -m) == x86_64 ]]; then
+  # Keep the pipe interface, fault injection and JS test hooks out of the shipped executable.
+  cargo build --release --locked -p bonpland-notes --features test-driver
+  install -m 755 target/release/bonpland-notes dist/bonpland-notes-test
+fi

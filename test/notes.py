@@ -5,7 +5,7 @@ import gi
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import GdkPixbuf, Gio, GLib
 
-APP = '/usr/local/share/bonpland-notes/app.py'
+APP = os.environ.get('NOTES_BENCH_APP', '/usr/local/share/bonpland-notes/bonpland-notes')
 DATA = Path.home() / '.local/share/bonpland-notes'
 WINDOW = "global.get_window_actors().find(a => /eyver.bonpland.Notes/i.test((a.meta_window.get_wm_class() ?? '') + a.meta_window.get_gtk_application_id()))"
 os.environ['WAYLAND_DISPLAY'] = 'wayland-0'
@@ -66,7 +66,7 @@ def session():
 def note(title): return json.loads(read('SELECT blocks FROM notes WHERE title = ? AND deleted IS NULL', title)[0][0])
 def text(blocks): return '\n'.join(''.join(run['text'] for run in block.get('runs', ())) for block in blocks)
 def windows(): return ev(f'!!{WINDOW}')
-def running(): return subprocess.run(['pgrep', '-f', '^/usr/bin/python3 ' + APP], capture_output=True, text=True).stdout.split()
+def running(): return subprocess.run(['pgrep', '-f', '^' + APP + r'( |$)'], capture_output=True, text=True).stdout.split()
 
 
 def start(*args, new=True):
@@ -164,8 +164,6 @@ def outside():
 
 def inside(language, scheme):
     """The page itself, with a library to look at, and the things that it must not do."""
-    sys.path.insert(0, os.path.dirname(APP))
-    import app
     os.environ['LANG'] = os.environ['LANGUAGE'] = language
     subprocess.run(['gsettings', 'set', 'org.gnome.desktop.interface', 'color-scheme', scheme])
     name = language[:2]
@@ -177,23 +175,20 @@ def inside(language, scheme):
         def log_message(self, *_): pass
     server = http.server.HTTPServer(('127.0.0.1', 0), Server); threading.Thread(target=server.serve_forever, daemon=True).start()
     here = f'http://127.0.0.1:{server.server_port}'
-    notes = app.Notes()
+    notes = subprocess.Popen([APP + '-test'], env={**os.environ, 'BONPLAND_INSIDE': '1'},
+                             text=True, encoding='utf-8', stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 
-    def js(code):  # runs it as the body of an async function
-        done, box = threading.Event(), []
-        def finish(view, result):
-            try: box.append(json.loads(view.call_async_javascript_function_finish(result).to_json(0) or 'null'))
-            except GLib.Error as error: box.append(error)
-            done.set()
-        GLib.idle_add(lambda: notes.view.call_async_javascript_function(code, -1, None, None, None, None, finish) and None)
-        if not done.wait(20): raise RuntimeError('the page does not answer: ' + code[:80])
-        if isinstance(box[0], GLib.Error): raise box[0]
-        return box[0]
+    def command(name, value=None):
+        print(json.dumps(dict(name=name, value=value)), file=notes.stdin, flush=True)
+        ok, result = json.loads(notes.stdout.readline())
+        if not ok: raise RuntimeError(result)
+        return result
 
+    def js(code): return command('js', code)
     def host(order, /, **args): return js(f"return await new Promise((good, bad) => {{ const id = -Math.ceil(Math.random() * 1e9), old = __notes.reply; __notes.reply = (n, ok, value) => n === id ? (__notes.reply = old, good([ok, value])) : old(n, ok, value); webkit.messageHandlers.notes.postMessage(JSON.stringify({{id, name: {json.dumps(order)}, args: {json.dumps(args)}}})); }})")
 
     def steps():
-        until('the page is ready', lambda: notes.ready and js("return !!document.querySelector('.strip')"))
+        until('the page is ready', lambda: command('state')['ready'] and js("return !!document.querySelector('.strip')"))
         pictures = []
         for i, color in enumerate((0xe08050ff, 0x5090d0ff, 0x60a070ff)):
             pixels = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 1200, 800); pixels.fill(color)
@@ -219,7 +214,7 @@ def inside(language, scheme):
         check('the lists use smaller copies', list((DATA / 'files').glob('*.thumb')) != [])
         for _ in range(3): press(CONTROL, '+')
         shot(f'{name}-zoom'); strip = js("return document.querySelector('.strip .icon-button').getBoundingClientRect().left")
-        check('it zooms', notes.view.get_zoom_level() == 1.33, notes.view.get_zoom_level()); check('the window buttons do not cover the page', strip > notes.insets()['left'] - 1, [strip, notes.insets()]); press(CONTROL, '0')
+        check('it zooms', command('state')['zoom'] == 1.33, command('state')['zoom']); check('the window buttons do not cover the page', strip > command('state')['insets']['left'] - 1, [strip, command('state')['insets']]); press(CONTROL, '0')
         press(CONTROL, ALT, 'i'); shot(f'{name}-inspector'); js("document.querySelectorAll('.inspector [role=tab]')[1].click()"); shot(f'{name}-inspector-info')
         check('the inspector fits', js("const a = document.querySelector('.inspector').getBoundingClientRect().right, b = document.querySelector('.inspector-head > .icon-button').getBoundingClientRect().right; return b <= a && [...document.querySelectorAll('.inspector [role=tab]')].every(tab => tab.scrollWidth <= tab.clientWidth)"))
         press(CONTROL, ALT, 'i'); press(CONTROL, '2'); js("document.querySelector('.reader-bar .icon-button').click()"); time.sleep(0.5); shot(f'{name}-gallery'); press(CONTROL, '1')
@@ -255,20 +250,16 @@ def inside(language, scheme):
                            'code in the text': "const s = document.createElement('script'); s.textContent = 'window.bad = 1'; document.body.append(s); return window.bad ? 'read' : 'blocked'"}.items():
             check(f'{what}: blocked', js(code) == 'blocked')
         js(f"setTimeout(() => location.href = '{here}/moved', 0)"); js(f"setTimeout(() => open('{here}/opened'), 0)"); js("setTimeout(() => location.href = 'file:///etc/passwd', 0)"); time.sleep(1)
-        check('the page stays', js('return location.href') == app.PAGE); check('nothing reached the network', not hits, hits)
+        check('the page stays', js('return location.href') == 'bonpland-notes://app/'); check('nothing reached the network', not hits, hits)
         # A disk that cannot be written: it says so, and does not close the first time.
-        write('x'); time.sleep(0.6); real = app.Store.do_save
-        def broken(*_, **__): raise OSError('disk full')
-        app.Store.do_save = broken; js("document.querySelector('.page').focus()"); write('lost?'); time.sleep(0.5); GLib.idle_add(lambda: notes.window.close() and None); time.sleep(1.5); shot('not-written')
-        check('it stays open when it cannot write', windows() and notes.window is not None); app.Store.do_save = real; time.sleep(2.5)
+        write('x'); time.sleep(0.6); command('broken', True); js("document.querySelector('.page').focus()"); write('lost?'); time.sleep(0.5); command('close'); time.sleep(1.5); shot('not-written')
+        check('it stays open when it cannot write', windows() and notes.poll() is None); command('broken', False); time.sleep(2.5)
 
-    def work():
-        try: steps()
-        except Exception as error:
-            import traceback; traceback.print_exc(); check('every step', False, repr(error)); shot(f'{name}-stopped')
-        GLib.idle_add(lambda: notes.window and notes.window.close() and None)
-    threading.Thread(target=work, daemon=True).start()
-    GLib.set_prgname(app.ID); notes.run([APP]); check('it ends', not notes.window)
+    try: steps()
+    except Exception as error:
+        import traceback; traceback.print_exc(); check('every step', False, repr(error)); shot(f'{name}-stopped')
+    if notes.poll() is None: command('close')
+    check('it ends', notes.wait(timeout=15) == 0 and not windows())
 
 
 ev("(() => { const C = imports.gi.Clutter, seat = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat(); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); return 1; })()")

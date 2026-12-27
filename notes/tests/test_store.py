@@ -13,6 +13,10 @@ import store as module
 from search import compile_query, ms
 from store import NotesError, Store, to_markdown
 
+NATIVE = os.environ.get('BONPLAND_TEST_NOTES')
+if NATIVE:
+    from native import Store
+
 
 def line(style, text, **more):
     return {'style': style, 'runs': [{'text': text}] if text else [], **more}
@@ -60,6 +64,10 @@ class Search(Base):
                 self.assertEqual(set(self.titles(query=query)), expected)
 
     def test_periods(self):
+        if NATIVE:
+            compile_query = lambda query: self.store.call('_query', dict(query=query))
+        else:
+            from search import compile_query
         self.assertEqual(compile_query('created:2024-02')[1], [ms(datetime(2024, 2, 1)), ms(datetime(2024, 3, 1))])
         self.assertEqual(compile_query('created:2024')[1], [ms(datetime(2024, 1, 1)), ms(datetime(2025, 1, 1))])
         self.assertEqual(compile_query('modified:<=2024-12-31')[1], [ms(datetime(2025, 1, 1))])
@@ -68,7 +76,7 @@ class Search(Base):
         for query in 'created:soon', 'has:nothing', 'words:many', '(a', 'a OR', 'NOT', ')', 'AND', 'x ' * 300, '(' * 100 + 'a':
             with self.subTest(query):
                 if query == '(a':
-                    compile_query(query)  # still being typed
+                    self.store.call('_query', dict(query=query)) if NATIVE else compile_query(query)  # still being typed
                 else:
                     self.assertRaises(NotesError, self.store.call, 'list', {'view': 'search', 'query': query})
 
@@ -158,7 +166,8 @@ class Notes(Base):
         blocks = [line('title', 'A/B'), line('body', 'one *two*'), {'style': 'body', 'runs': [{'text': 'bold ', 'bold': True}, {'text': 'link', 'link': 'https://a.b'}]},
                   line('numbered', 'x'), line('bulleted', 'in', indent=1), line('numbered', 'y'), line('checklist', 'done', checked=True), line('quote', 'q\nr'),
                   {'style': 'table', 'rows': [[[{'text': 'h'}], []], [[{'text': '1|2'}], []]]}, line('monospaced', 'a\n*b*'), {'style': 'divider'}]
-        self.assertEqual(to_markdown(blocks, {}), '''# A/B
+        rendered = self.store.call('_markdown', dict(blocks=blocks)) if NATIVE else to_markdown(blocks, {})
+        self.assertEqual(rendered, '''# A/B
 
 one \\*two\\*
 
@@ -245,7 +254,10 @@ s = Store(sys.argv[2]); note = s.do_create()['identifier']; print(note, flush=Tr
 for n in range(10**9):
     s.do_save(note, [{'style': 'title', 'runs': [{'text': f'{n}'}]}, {'style': 'body', 'runs': [{'text': 'x' * 50000}]}]); s.do_session({'n': n}); print(n, flush=True)
 '''
-        process = subprocess.Popen([sys.executable, '-c', script, str(Path(module.__file__).parent), str(self.home / 'killed')], stdout=subprocess.PIPE, text=True)
+        cmd = [sys.executable, '-c', script, str(Path(module.__file__).parent), str(self.home / 'killed')]
+        if NATIVE:
+            cmd = [NATIVE, '--test-kill', self.home / 'killed', self.home / 'Downloads']
+        process = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True)
         note = process.stdout.readline().strip()
         for _ in range(20):
             process.stdout.readline()

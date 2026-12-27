@@ -495,11 +495,17 @@ patch_extension() { # UUID FILE SED_SCRIPT: where that extension is not installe
 }
 
 add_notes() { # The program is for every user of the computer; what each one writes stays in ~/.local/share/bonpland-notes.
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-gi gir1.2-webkit-6.0 desktop-file-utils </dev/null >/dev/null || { failure "Notes was not installed."; return 0; }
-  sudo rm -rf "$notes_program"
-  sudo install -D -m 644 -t "$notes_program" "$source"/notes/{store.py,search.py,index.html,LICENSE,THIRD_PARTY_LICENSES.txt}
-  sudo install -m 755 "$source/notes/app.py" "$notes_program/"
-  sudo /usr/bin/python3 -m compileall -q "$notes_program" # nobody else can write there, and it opens sooner
+  if ! native_program bonpland-notes; then
+    failure "Could not obtain a verified copy of Notes. The previous installation was left in place."
+    return 0
+  fi
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libwebkitgtk-6.0-4 libsqlite3-0 desktop-file-utils </dev/null >/dev/null || { failure "Notes was not installed."; return 0; }
+  cat "$source/notes/THIRD_PARTY_LICENSES.txt" "$source/THIRD_PARTY_LICENSES.txt" > "$work/THIRD_PARTY_LICENSES.txt"
+  sudo install -D -m 644 -t "$notes_program" "$source"/notes/{index.html,LICENSE} "$work/THIRD_PARTY_LICENSES.txt"
+  sudo install -m 755 "$work/bonpland-notes" "$notes_program/bonpland-notes.new"
+  sudo mv -f "$notes_program/bonpland-notes.new" "$notes_program/bonpland-notes"
+  sudo rm -f "$notes_program"/{app,store,search}.py
+  sudo rm -rf "$notes_program/__pycache__"
   sudo install -D -m 644 -t /usr/local/share/applications "$source/notes/$notes_app.desktop"
   sudo install -D -m 644 -t /usr/local/share/icons/hicolor/scalable/apps "$source/notes/$notes_app.svg"
   sudo update-desktop-database -q /usr/local/share/applications
