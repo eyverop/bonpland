@@ -270,6 +270,7 @@ add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The bro
 remove_scroll() {
   local profile file
   rm -f "$scroll_files" "${scroll_files%/*}/__pycache__/bonpland-files."*
+  rmdir "${scroll_files%/*}/__pycache__" 2>/dev/null || true
   grep -ls "^$scroll_mark" "$data"/applications/*.desktop | xargs -r -d '\n' rm -f || true
   while read -r profile; do
     grep -qsxF "$firefox_scroll" "$profile/user.js" || continue
