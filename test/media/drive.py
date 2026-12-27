@@ -270,9 +270,12 @@ def install():
         r.mark('enter')
         chord('enter')
         w(7)
-    end = time.monotonic() + 1500
+    if not Path('/tmp/served').exists():
+        raise SystemExit('the terminal did not serve the install.sh of this ref: it would record the public one')
+    end = time.monotonic() + 900
     while not Path('/tmp/installed').exists() and time.monotonic() < end:
-        time.sleep(5)
+        time.sleep(30)
+        shot('progress')
     print('install ended:', Path('/tmp/installed').exists())
     w(3)
     with Record('installed', 1):
@@ -474,17 +477,60 @@ def snip():
         w(0.6)
 
 
+def settings():  # framed as the Appearance picture of the 512pixels gallery: the window over the desktop, right of centre
+    sh('gsettings set org.gnome.desktop.interface color-scheme default')
+    time.sleep(3)
+    run('gnome-control-center', 'background')
+    place('settings', 570, 90, 1000, 820)
+    time.sleep(8)
+    tidy()
+    point(1600, 960)
+    with Record('settings') as r:
+        w(1)
+        x, y, width, height = frame('settings')
+        r.mark('dark')
+        click(x + width * 0.74, y + 190, dur=0.9)
+        w(1.8)
+        print('style after the click:', sh('gsettings get org.gnome.desktop.interface color-scheme'))
+        if 'dark' not in sh('gsettings get org.gnome.desktop.interface color-scheme'):
+            sh('gsettings set org.gnome.desktop.interface color-scheme prefer-dark')
+            w(1.8)
+        r.mark('light')
+        sh('gsettings set org.gnome.desktop.interface color-scheme default')
+        w(2)
+
+
+def monitor():  # as the Activity Monitor picture: the window alone, large and centred
+    sh('gsettings set org.gnome.desktop.interface color-scheme default')
+    run('gnome-system-monitor')
+    place('monitor', 390, 90, 1140, 900)
+    time.sleep(8)
+    tidy()
+    point(1500, 900)
+    with Record('monitor') as r:
+        w(0.8)
+        r.mark('processes')
+        for y in (330, 390, 450):
+            move(700, y, 0.45)
+        w(0.5)
+        r.mark('resources')
+        chord('alt+2')
+        w(3)
+
+
 try:
     install()  # it boots the shell itself
 except Exception:
     traceback.print_exc()
+if not Path('/tmp/installed').exists():
+    sys.exit('the install of this ref did not finish: see progress.png')
 lamp_patch()
 boot('shell.log')
 for app in (['nautilus', '--new-window', str(HOME)], ['ptyxis', '--new-window']):  # the first start of anything is slow
     run(*app)
 time.sleep(30)
 closeall()
-for s in (desktop, notes, chrome, windows, snip):
+for s in (desktop, notes, chrome, settings, monitor, windows, snip):
     scene(s)
 (OUT / 'journal.log').write_text(sh('journalctl --user --no-pager -n 500 | cut -c1-250'))
 shell.terminate()

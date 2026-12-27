@@ -20,6 +20,7 @@ if [[ $EUID == 0 ]]; then
   for _ in $(seq 30); do [[ -S $bus/bus ]] && break; sleep 1; done
   systemctl mask --now udisks2 || true
   chfn -f Alex tester || true
+  usermod -s /bin/bash tester # without it the terminal runs sh, which never reads .bashrc
   exec sudo -u tester -H env -u SUDO_USER SCALE="${SCALE:-2}" SLOW="${SLOW:-8}" XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/run.sh"
 fi
 cd ~ || exit
@@ -33,7 +34,7 @@ mkdir src && (cd "$here/../.." && tar c --exclude=.git --exclude=out .) | tar x 
 cat >> .bashrc <<'B'
 PS1='\[\e[1;32m\]~\[\e[0m\] $ '
 export BONPLAND_SOURCE=$HOME/src BONPLAND_NO_RESTART=1
-curl() { if [[ $* == *eyverop/bonpland/main/install.sh ]]; then sed 's|^main "$@"$|main "$@"; touch /tmp/installed|' "$HOME/src/install.sh"; else command curl "$@"; fi; }
+curl() { if [[ $* == *eyverop/bonpland/main/install.sh ]]; then touch /tmp/served; sed 's|^main "$@"$|main "$@"; touch /tmp/installed|' "$HOME/src/install.sh"; else command curl "$@"; fi; }
 B
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
 export WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=ubuntu:GNOME
