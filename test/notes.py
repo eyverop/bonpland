@@ -234,7 +234,7 @@ def inside(language, scheme):
 
 
 CLOSE = [int(x) for x in os.environ.get('CLOSE', '22,19').split(',')]
-ev("(() => { const C = imports.gi.Clutter, seat = C.get_default_backend().get_default_seat(); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); return 1; })()")
+ev("(() => { const C = imports.gi.Clutter, seat = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat(); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); return 1; })()")
 key(SHIFT)
 outside() if sys.argv[1] == 'outside' else inside(*sys.argv[2:])
 sys.exit(bool(failed))

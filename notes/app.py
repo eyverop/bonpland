@@ -13,6 +13,7 @@ from pathlib import Path
 
 import gi
 
+gi.require_version('Gdk', '4.0')
 gi.require_version('Gtk', '4.0')
 gi.require_version('WebKit', '6.0')
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, WebKit  # noqa: E402
@@ -190,11 +191,11 @@ class Notes(Gtk.Application):
         if not self.ready:
             self.waiting.append((kind, data))
             return
-        self.run(f'__notes.event({json.dumps(kind)}, {json.dumps(data)})')
+        self.script(f'__notes.event({json.dumps(kind)}, {json.dumps(data)})')
 
-    def run(self, script):
+    def script(self, code):
         if self.window:
-            self.view.evaluate_javascript(script, -1, None, None, None, None)
+            self.view.evaluate_javascript(code, -1, None, None, None, None)
 
     def received(self, _, value):
         if not self.window:
@@ -216,7 +217,7 @@ class Notes(Gtk.Application):
         error = result.exception()
         if error and not isinstance(error, NotesError):
             traceback.print_exception(type(error), error, error.__traceback__)
-        self.run(f'__notes.reply({number}, {json.dumps(not error)}, {json.dumps(str(error) if error else result.result())})')
+        self.script(f'__notes.reply({number}, {json.dumps(not error)}, {json.dumps(str(error) if error else result.result())})')
 
     def page_start(self):
         self.ready = False
