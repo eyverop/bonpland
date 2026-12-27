@@ -83,6 +83,10 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 在“文件”中右键点击图片，选择“编辑”，即可裁剪、拉直和旋转，调整光线和颜色，添加滤镜，在上面绘图，移除物体，模糊或更换背景，以及添加光源。移除物体、背景和光源使用在你电脑上运行的 AI 模型：首次使用时，会先告知大小并询问是否下载，图片不会离开你的电脑。保存之后，仍可用“复原”恢复原图。
 
+<p align="center">
+  <img src="./.github/shots/photos.gif" alt="圈选照片中的勺子将其移除，然后套用滤镜" width="900">
+</p>
+
 ### Chrome
 
 在 64 位 PC（amd64）上，bonpland 从 Google 的签名软件源安装 Google Chrome，设为默认浏览器，并通过 GTK 主题赋予类似 Safari 的浅色与深色配色。它不会改动你的 Chrome 配置文件。Chrome 仍保留自己的形状和按钮，因此并不是 Safari 的复制品。ARM 上保留原有浏览器。
@@ -102,6 +106,10 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 ### 液态玻璃与图标
 
 从 GNOME 46 起，你可以在“设置 > 外观”中为程序坞、菜单和小组件开启或关闭液态玻璃。选择“透明”或“色调”，再调整模糊程度（默认为 30）。在“图标与小组件”中选择“色调”，就能指定颜色或跟随系统强调色。Ubuntu 22.04 保留原有外观。
+
+<p align="center">
+  <img src="./.github/shots/glass.gif" alt="在“设置”中关闭和开启液态玻璃，程序坞图标随之变色" width="900">
+</p>
 
 也可以在终端里试试透明玻璃和蓝色图标。扩展的设置定义保存在扩展目录里，运行 `gsettings` 时要用 `--schemadir` 指定位置。
 

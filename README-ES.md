@@ -83,6 +83,10 @@ Una aplicación de notas propia, rediseñada al estilo de Notas de macOS. Se abr
 
 En Archivos, haz clic derecho en una imagen y elige *Editar* para recortarla, enderezarla y girarla, ajustar su luz y su color, ponerle un filtro, dibujar encima, quitar objetos, desenfocar o cambiar el fondo o añadir una luz. Quitar objetos, el fondo y las luces usan modelos de IA que funcionan en tu equipo: la primera vez pregunta antes de descargarlos y dice cuánto ocupan, y tus imágenes nunca salen de él. *Volver al original* recupera la imagen de antes, incluso después de guardar.
 
+<p align="center">
+  <img src="./.github/shots/photos.gif" alt="Rodear la cucharilla de una foto para quitarla, y después un filtro" width="900">
+</p>
+
 ### Chrome
 
 En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio firmado de Google, lo deja como navegador predeterminado y le da colores al estilo de Safari a través del tema GTK, en claro y oscuro. No toca tus perfiles de Chrome. Chrome conserva sus formas y botones, así que no es una copia de Safari. En ARM se queda tu navegador.
@@ -102,6 +106,10 @@ En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio fi
 ### Liquid Glass e iconos
 
 Desde GNOME 46, en *Configuración > Apariencia* puedes activar o desactivar Liquid Glass para el dock, los menús y los widgets. Elige *Transparente* o *Tintado* y ajusta el desenfoque (30 por defecto). En *Iconos y widgets*, elige *Tintado* para escoger un color o usar el de acento del sistema. Ubuntu 22.04 conserva su aspecto actual.
+
+<p align="center">
+  <img src="./.github/shots/glass.gif" alt="Liquid Glass apagado y encendido en Configuración, y los iconos del dock cambiando de color" width="900">
+</p>
 
 También puedes probar el vidrio transparente y los iconos azules desde una terminal. El esquema viene con la extensión, así que hay que indicarle su carpeta a `gsettings`.
 

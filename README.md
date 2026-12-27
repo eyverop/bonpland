@@ -83,6 +83,10 @@ A notes app of its own, restyled after the Notes of macOS. It opens where you le
 
 Right-click a picture in Files and choose *Edit* to crop, straighten and rotate it, adjust its light and colour, add a filter, draw on it, remove objects, blur or change the background, or add a light. Removing objects, the background and the lights use AI models that run on your computer: the first time, it asks before downloading them and says how big they are. Your pictures never leave it. *Revert* brings back the original after saving.
 
+<p align="center">
+  <img src="./.github/shots/photos.gif" alt="Circling the spoon in a picture to remove it, then a filter" width="900">
+</p>
+
 ### Chrome
 
 On 64-bit PCs (amd64), bonpland installs Google Chrome from Google's signed repository, makes it the default browser and gives it Safari-like colours through the GTK theme, light and dark. It does not touch your Chrome profiles. Chrome keeps its own shapes and buttons, so it will not be a copy of Safari. On ARM it keeps your browser.
@@ -102,6 +106,10 @@ On 64-bit PCs (amd64), bonpland installs Google Chrome from Google's signed repo
 ### Liquid Glass and icons
 
 On GNOME 46 and later, open *Settings > Appearance* to turn Liquid Glass on or off for the dock, menus and widgets. Choose *Clear* or *Tinted* and adjust the blur (30 by default). Under *Icons and Widgets*, choose *Tinted* to pick a colour or follow the system accent. Ubuntu 22.04 keeps its current look.
+
+<p align="center">
+  <img src="./.github/shots/glass.gif" alt="Liquid Glass off and on in Settings, and the icons of the dock changing colour" width="900">
+</p>
 
 You can also try clear glass and blue icons from a terminal. The schema comes with the extension, so `gsettings` needs its folder.
 
