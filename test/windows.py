@@ -124,15 +124,15 @@ if part == 'style':
             if not visible: return seen
             check('the old picture is there', False) if not content else seen.append(opacity)
         check('the change ends', False); return seen
-    ev('St.Settings.get().enable_animations || St.Settings.get().uninhibit_animations(); St.Settings.get().slow_down_factor = 4')
-    print('animations:', ev('St.Settings.get().enable_animations'))
+    ev('imports.gi.St.Settings.get().enable_animations || imports.gi.St.Settings.get().uninhibit_animations(); imports.gi.St.Settings.get().slow_down_factor = 4')
+    print('animations:', ev('imports.gi.St.Settings.get().enable_animations'))
     scheme('default'); time.sleep(5)
     scheme('prefer-dark'); until('any change of style starts from the old picture', f'{cover}.visible && {cover}.opacity > 200')
     seen = watch(); check('and blends', seen == sorted(seen, reverse=True) and sum(20 < o < 235 for o in seen) > 3, seen)
     scheme('default'); until('half way', f'{cover}.visible && {cover}.opacity < 170 && {cover}.opacity > 40', 10)
     scheme('prefer-dark'); time.sleep(0.1); first = ev(f'{cover}.opacity'); seen = watch(); top = seen.index(max(seen)) if seen else 0
     check('changed back half way it returns without a cut', bool(seen) and seen[0] < 235 and max(seen) == 255 and seen[:top] == sorted(seen[:top]) and seen[top:] == sorted(seen[top:], reverse=True), [first, seen])
-    ev('St.Settings.get().slow_down_factor = 1'); scheme(before)
+    ev('imports.gi.St.Settings.get().slow_down_factor = 1'); scheme(before)
     ev("Main.extensionManager.disableExtension('bonpland@eyverop')"); check('without the extension it is the one of GNOME', ev(f"!Object.hasOwn({cover}, 'run')")); ev("Main.extensionManager.enableExtension('bonpland@eyverop')")
     print('failed:', failed or 'nothing'); sys.exit(bool(failed))
 

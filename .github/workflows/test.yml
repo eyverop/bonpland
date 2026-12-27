@@ -3,9 +3,9 @@ on:
   push: { branches: [main] }
   pull_request:
   workflow_dispatch:
-    inputs: # gh workflow run test.yml --ref BRANCH -f version=26.04 -f part=tools
+    inputs: # gh workflow run test.yml --ref BRANCH -f version=26.04 -f part=windows
       version: { description: 'Only this Ubuntu', type: string }
-      part: { description: 'Only this part of the desktop: core, snip or tools', type: string }
+      part: { description: 'Only this part of the desktop: core, snip, tools, or one script such as windows', type: string }
 permissions: { contents: read, packages: write }
 jobs:
   native:
