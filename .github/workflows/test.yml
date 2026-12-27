@@ -38,7 +38,8 @@ jobs:
           docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
           docker exec desktop bash /repo/test/quick.sh
       - if: always()
-        run: echo "NAME=$(tr : - <<<'${{ matrix.image }}')" >> "$GITHUB_ENV"
+        run: |
+          echo "NAME=$(tr ':' '-' <<<'${{ matrix.image }}')" >> "$GITHUB_ENV"
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'quick-${{ env.NAME }}', path: out }
