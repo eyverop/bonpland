@@ -9,6 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: bash test/native.sh
       - run: shellcheck -S warning install.sh test/*.sh
   ubuntu:
     runs-on: ubuntu-latest

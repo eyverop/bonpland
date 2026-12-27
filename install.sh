@@ -577,6 +577,28 @@ remove_templates() { # Only the ones that are still empty, and they are kept in 
   done
 }
 
+native_program() { # NAME. Verify a private copy before touching any installed files.
+  local name=$1 arch asset sum file
+  case $(dpkg --print-architecture) in
+    amd64) arch=x86_64 ;;
+    arm64) arch=aarch64 ;;
+    *) return 1 ;;
+  esac
+  asset=$name-$arch
+  file=$work/$name
+  if [[ -n ${BONPLAND_SOURCE:-} ]]; then
+    # Both inputs come from this workflow run. A missing artifact must fail the test.
+    cp "$source/dist/$asset" "$file" || return 1
+    sum=$(cut -d ' ' -f1 "$source/dist/$asset.sha256") || return 1
+  else
+    # Pin the digest in the source tree, independently of the release assets.
+    sum=$(cut -d ' ' -f1 "$source/native/$asset.sha256") || return 1
+    curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --connect-timeout 15 --max-time 120 \
+      "https://github.com/eyverop/bonpland/releases/download/native-v1/$asset" -o "$file" || return 1
+  fi
+  [[ $sum =~ ^[a-f0-9]{64}$ ]] && printf '%s  %s\n' "$sum" "$file" | sha256sum --check --status
+}
+
 add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The browsers do it themselves, so that on a link it still opens a tab.
   local profile file id apps=$data/applications known=
   # An update leaves off what the user turned off since the version that brought this.
