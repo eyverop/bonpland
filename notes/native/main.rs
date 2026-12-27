@@ -34,5 +34,19 @@ fn main() -> glib::ExitCode {
             }
         };
     }
+    // With no render device, GTK would use software GL for a window containing
+    // just a WebView and native window buttons. Leave WebKit's own renderer,
+    // hardware desktops and explicit user preferences alone. Set before GTK
+    // starts any threads.
+    if std::env::var_os("GSK_RENDERER").is_none()
+        && !std::path::Path::new("/dev/nvidiactl").exists()
+        && !std::fs::read_dir("/dev/dri").is_ok_and(|mut nodes| {
+            nodes.any(|entry| {
+                entry.is_ok_and(|node| node.file_name().as_encoded_bytes().starts_with(b"renderD"))
+            })
+        })
+    {
+        std::env::set_var("GSK_RENDERER", "cairo");
+    }
     app::run()
 }

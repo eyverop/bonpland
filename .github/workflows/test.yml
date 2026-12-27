@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs: # gh workflow run test.yml --ref BRANCH -f version=26.04 -f part=windows
       version: { description: 'Only this Ubuntu', type: string }
-      part: { description: 'Only this part of the desktop: core, snip, tools, or one script such as windows', type: string }
+      part: { description: 'Only this part of the desktop: core, snip, tools, photos, or one script such as windows', type: string }
 permissions: { contents: read, packages: write }
 jobs:
   native:
@@ -33,6 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash test/native.sh
+      - run: bash test/appearance.sh
       - run: shellcheck -S warning install.sh test/*.sh
   ubuntu:
     needs: native
@@ -42,7 +43,7 @@ jobs:
       fail-fast: false
       matrix:
         version: ${{ fromJSON(inputs.version && format('["{0}"]', inputs.version) || '["22.04", "24.04", "25.10", "26.04", "26.10"]') }}
-        part: ${{ fromJSON(inputs.part && format('["{0}"]', inputs.part) || '["core", "snip", "tools"]') }}
+        part: ${{ fromJSON(inputs.part && format('["{0}"]', inputs.part) || '["core", "snip", "tools", "photos"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

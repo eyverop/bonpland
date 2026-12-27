@@ -48,6 +48,7 @@ launcher() { printf '%s\n' '[Desktop Entry]' Type=Application "Name=$1" "${@:2}"
 launcher google-chrome 'Exec=/usr/bin/google-chrome-stable %U' '[Desktop Action new-private-window]' 'Exec=/usr/bin/google-chrome-stable --incognito'
 launcher com.brave.Browser 'Exec=/usr/bin/flatpak run --command=brave com.brave.Browser --enable-features=Mine @@u %U @@'
 launcher chromium 'Exec=/usr/bin/chromium %U'
+launcher vivaldi 'Exec=/usr/bin/vivaldi --enable-features=MiddleClickAutoscroll %U'
 # Text opens in the editor of the system, and Markdown in one that the user chose.
 launcher org.gnome.TextEditor 'Exec=/usr/bin/true %U' 'MimeType=text/plain;'
 launcher mine-markdown 'Exec=/usr/bin/true %U' 'MimeType=text/markdown;'
@@ -86,7 +87,7 @@ bad=0
 part() { local name; for name in "$@"; do SECONDS=0; bash "$here/$name.sh" || bad=1; echo "$name took ${SECONDS}s"; done; }
 case ${PART:-} in
   snip) part snip; exit "$bad" ;;
-  tools) part templates keys windows widgets; exit "$bad" ;;
+  tools) part templates keys windows widgets glass; exit "$bad" ;;
   '' | core) ;;
   *) part "$PART"; exit "$bad" ;; # one of them, such as windows
 esac
@@ -119,6 +120,7 @@ grep -q '^user_pref("general.autoScroll", true);' ~/.mozilla/firefox/abc.default
 launchers=~/.local/share/applications flag=--enable-features=MiddleClickAutoscroll
 [[ $(grep -h ^Exec "$launchers/google-chrome.desktop") == "Exec=/usr/bin/google-chrome-stable $flag %U"$'\n'"Exec=/usr/bin/google-chrome-stable --incognito $flag" ]] || fail "Chrome: $(<"$launchers/google-chrome.desktop")"
 [[ $(grep -h ^Exec "$launchers/com.brave.Browser.desktop") == "Exec=/usr/bin/flatpak run --command=brave com.brave.Browser --enable-features=Mine,MiddleClickAutoscroll @@u %U @@" ]] || fail "Brave: $(<"$launchers/com.brave.Browser.desktop")"
+[[ $(grep -h ^Exec "$launchers/vivaldi.desktop") == "Exec=/usr/bin/vivaldi $flag %U" ]] || fail "Vivaldi: $(<"$launchers/vivaldi.desktop")"
 [[ $(<"$launchers/chromium.desktop") == mine && ! -e $launchers/firefox.desktop ]] || fail "launchers of the user changed"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == *mine@example.com* ]] || fail "user extensions lost"
 for f in ~/.themes/MacTahoe-{Light/gnome-shell,Dark-solid/gtk-3.0,Light-solid/gtk-3.0} ~/.config/gtk-4.0/gtk.css \
@@ -316,7 +318,7 @@ timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
 timeout 300 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
 interface set color-scheme default
 stop
-[[ -n ${PART:-} ]] || part snip templates keys windows widgets
+[[ -n ${PART:-} ]] || part snip templates keys windows widgets glass photos
 part phone # here, because --restore must leave nothing of it
 [[ -e "$(xdg-user-dir TEMPLATES)/Word Document.docx" ]] || fail "no templates"
 
@@ -354,6 +356,7 @@ systemctl --user start bonpland-style 2>/dev/null || true
 
 mv ~/dock "$dock"
 gio mime text/plain top.eyver.bonpland.Notes.desktop >/dev/null # the test of the wheel changed it
+echo 'user_pref("general.autoScroll", false);' | tee -a ~/.mozilla/firefox/abc.default/user.js > ~/.mozilla/firefox/abc.default/prefs.js # what the user wrote after installing
 bash "$here/../install.sh" --restore
 cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(<"$dock/stylesheet.css") == mine ]] || fail "Dash to Dock not restored"
@@ -362,7 +365,8 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == "['mine@example.com']" ]] || fail "extensions not restored"
 [[ $(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings) == "['$mine']" && -z $(ls "$(xdg-user-dir TEMPLATES)") ]] || fail "shortcuts or templates not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
-[[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
+own='user_pref("general.autoScroll", false);'
+[[ $(<~/.mozilla/firefox/abc.default/prefs.js) == "$own" && $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
 [[ ! -e ~/.local/share/applications/gnome-sound-panel.desktop && -z $(ls ~/.local/share/icons/hicolor/128x128/apps/bonpland-settings-* 2>/dev/null) ]] || fail "the icons of Settings are still there"
 [[ ! -e ~/.local/share/backgrounds/bonpland && ! -e ~/.local/share/gnome-background-properties/bonpland.xml ]] || fail "our wallpaper is still there"

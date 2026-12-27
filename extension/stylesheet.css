@@ -40,6 +40,10 @@
 .bonpland-widget-solid.bonpland-widget-weather { color: #ffffff; background-color: #343850; }
 .bonpland-widget-solid.bonpland-widget-weather.bonpland-widget-day-sky { background-color: #508fd3; }
 .bonpland-widget-glass { color: rgba(255, 255, 255, 0.82); }
+.bonpland-widget-glass.bonpland-widget-light.bonpland-widget-liquid { color: rgba(0, 0, 0, 0.78); }
+.bonpland-widget-glass.bonpland-widget-light.bonpland-widget-liquid .bonpland-widget-off { color: rgba(0, 0, 0, 0.42); }
+.bonpland-widget-glass.bonpland-widget-light.bonpland-widget-liquid .bonpland-widget-today { background-color: rgba(0, 0, 0, 0.7); color: #ffffff; }
+.bonpland-widget-pane { width: 164px; height: 164px; border-radius: 26px; }
 
 .bonpland-widget-month { padding: 16px 12px 0 12px; }
 .bonpland-widget-title { height: 15px; margin-left: 6px; font-size: 11px; font-weight: bold; }
@@ -61,3 +65,37 @@
 .bonpland-widget-degrees { font-size: 46px; font-weight: 300; }
 .bonpland-widget-icon { icon-size: 18px; margin-bottom: 3px; }
 .bonpland-widget-sky-text { font-size: 13px; font-weight: bold; }
+
+/* Liquid Glass off: plain sheets, with the text that Blur my Shell gives to a light and to a dark one. */
+.bonpland-plain.bms-popup-background-light .popup-menu-content,
+.bonpland-plain.bms-popup-background-light .candidate-popup-content,
+.bonpland-plain.bms-popup-background-light .quick-settings,
+.bonpland-plain.bms-popup-background-light .osd-window,
+.bonpland-plain.bms-popup-background-light .resize-popup,
+.bonpland-plain.bms-popup-background-light .switcher-list,
+.bonpland-plain.bms-popup-background-light .workspace-switcher,
+.bonpland-plain.bms-popup-background-light .notification-banner,
+.bonpland-plain.bms-popup-background-light .modal-dialog,
+.bonpland-plain.bms-popup-background-light .run-dialog,
+.bonpland-plain.bms-popup-background-light .clipboard-dialog,
+.bonpland-plain.bms-popup-background-light #dashtodockContainer #dash .dash-background,
+.bonpland-plain.bms-popup-background-light .bms-popup-blur-target { background-color: rgba(242, 242, 245, 0.97) !important; border-color: rgba(0, 0, 0, 0.12) !important; }
+.bonpland-plain.bms-popup-background-dark .popup-menu-content,
+.bonpland-plain.bms-popup-background-dark .candidate-popup-content,
+.bonpland-plain.bms-popup-background-dark .quick-settings,
+.bonpland-plain.bms-popup-background-dark .osd-window,
+.bonpland-plain.bms-popup-background-dark .resize-popup,
+.bonpland-plain.bms-popup-background-dark .switcher-list,
+.bonpland-plain.bms-popup-background-dark .workspace-switcher,
+.bonpland-plain.bms-popup-background-dark .notification-banner,
+.bonpland-plain.bms-popup-background-dark .modal-dialog,
+.bonpland-plain.bms-popup-background-dark .run-dialog,
+.bonpland-plain.bms-popup-background-dark .clipboard-dialog,
+.bonpland-plain.bms-popup-background-dark #dashtodockContainer #dash .dash-background,
+.bonpland-plain.bms-popup-background-dark .bms-popup-blur-target { background-color: rgba(42, 42, 45, 0.97) !important; border-color: rgba(255, 255, 255, 0.14) !important; }
+/* White over a white sheet would not be seen. */
+.bonpland-plain.bms-popup-background-light .quick-settings .quick-slider { background-color: rgba(0, 0, 0, 0.06) !important; }
+.bonpland-plain.bms-popup-background-light .quick-settings .quick-slider .slider { -barlevel-background-color: rgba(0, 0, 0, 0.12); -barlevel-active-background-color: rgba(0, 0, 0, 0.55); }
+/* The search of Search Light has a second background. */
+.bms-popup-background-light #searchLightBlurredBackground, .bms-popup-background-dark #searchLightBlurredBackground { background: transparent !important; border-color: transparent !important; }
+.bms-popup-background-light #searchLight #searchLightBox * { color: rgba(0, 0, 0, 0.85) !important; }

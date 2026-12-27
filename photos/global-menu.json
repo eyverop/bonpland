@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "app": "bonpland-photos",
+  "name": "Photos",
+  "identifiers": ["top.eyver.bonpland.Photos.desktop", "top.eyver.bonpland.Photos"],
+  "menus": [
+    {"label": "File", "items": [
+      {"label": "Open…", "shortcut": "<Ctrl>O"},
+      {"label": "Save", "shortcut": "<Ctrl>S"},
+      {"label": "Save a Copy…", "shortcut": "<Ctrl><Shift>S"},
+      {"separator": true},
+      {"label": "Close", "shortcut": "<Ctrl>W"}
+    ]},
+    {"label": "Edit", "items": [
+      {"label": "Undo", "shortcut": "<Ctrl>Z"},
+      {"label": "Redo", "shortcut": "<Ctrl><Shift>Z"},
+      {"separator": true},
+      {"label": "Rotate Right", "shortcut": "<Ctrl>R"},
+      {"label": "Rotate Left", "shortcut": "<Ctrl><Shift>R"}
+    ]},
+    {"label": "View", "items": [
+      {"label": "Zoom In", "shortcut": "<Ctrl>plus"},
+      {"label": "Zoom Out", "shortcut": "<Ctrl>minus"},
+      {"label": "Fit in Window", "shortcut": "<Ctrl>0"}
+    ]}
+  ]
+}

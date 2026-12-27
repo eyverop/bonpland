@@ -30,6 +30,10 @@ main() {
   notes_profile=/etc/apparmor.d/bonpland-notes
   notes_menu=$HOME/.config/global-menu/shortcuts/apps/bonpland-notes.json
   notes_before=$data/bonpland/text-editor # the application that opened text before Notes
+  photos_app=top.eyver.bonpland.Photos
+  photos_program=/usr/local/share/bonpland-photos
+  photos_profile=/etc/apparmor.d/bonpland-photos
+  photos_menu=$HOME/.config/global-menu/shortcuts/apps/bonpland-photos.json
   # What the last install left, to tell it from what the user changed: its settings, its extensions and the options of the theme.
   last=$data/bonpland/last
   setup=$data/bonpland/bonpland-setup # stays there for --restore, which has no copy of the sources
@@ -38,6 +42,10 @@ main() {
   scroll_files=$data/bonpland/files-enabled # the module of Files is for every user of the computer, and works for those who have this
   scroll_files_python=$data/nautilus-python/extensions/bonpland-files.py # of older versions
   scroll_mark=X-Bonpland-Scroll=true
+  # Settings with our part of its Appearance page: this one goes before Ubuntu's, which stays as it is.
+  appearance_program=/usr/local/bin/gnome-control-center
+  appearance_module=/usr/local/lib/bonpland/settings/libbonpland-appearance.so
+  appearance_service=/usr/local/share/dbus-1/services/org.gnome.Settings.service
   firefox_scroll='user_pref("general.autoScroll", true); // bonpland'
   chromium='^Exec=.*(google-chrome|com\.google\.Chrome|[Cc]hromium(-browser)?( |$)|brave|microsoft-edge|com\.microsoft\.Edge|vivaldi)' # the browsers made from it
   [[ ${1:-} != --restore ]] || { restore; exit; }
@@ -181,6 +189,9 @@ main() {
 .bms-popup-background-light .quick-toggle-menu .header { color: rgba(0, 0, 0, 0.85); }
 /* Golden Gate: round glass with a fine edge, selections inset from it. */
 #panel .panel-button { border-radius: 99px; }
+/* macOS: a soft shadow keeps the white bar readable over a light wallpaper. */
+#panel .panel-button { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+#panel .system-status-icon { icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
 .popup-menu-content { border-radius: 16px; padding: 6px; box-shadow: 0 10px 30px 0 rgba(0, 0, 0, 0.22); }
 .popup-menu-item { border-radius: 8px; margin: 0; }
 .global-menu-popup .popup-menu-item, .kiwi-main-menu .popup-menu-item { padding: 4px 10px; font-size: 10.5pt; }
@@ -239,8 +250,9 @@ CSS
   done
   fc-cache -f "$data/fonts"
 
-  step "Installing Notes and VLC"
+  step "Installing Notes, Photos and VLC"
   add_notes
+  add_photos
   add_player
 
   step "Applying the settings"
@@ -258,6 +270,7 @@ CSS
   fi
   follow_style
   add_window_style
+  add_appearance
   mkdir -p "$last"
   cp "$work/settings.ini" "$last/"
   { [[ -z $update ]] || cat "$last/extensions"; printf '%s\n' "${extensions[@]}"; } | sort -u > "$work/extensions"
@@ -399,6 +412,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   systemctl --user disable --now "${style_service##*/}" 2>/dev/null || true
   rm -rf "$style_service" "$data/bonpland/style.sh" "$data/bonpland/widgets.json" "$last"
   remove_notes
+  remove_photos
   remove_templates
   if [[ -x $setup ]]; then "$setup" icons --remove
   elif [[ -f $data/bonpland/icons.py ]]; then python3 "$data/bonpland/icons.py" --remove # of older versions
@@ -408,6 +422,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   [[ ! -f $data/bonpland/chrome/restore.sh ]] || bash "$data/bonpland/chrome/restore.sh"
   rm -f "$setup"
   remove_scroll
+  remove_appearance
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
   remove_phone
@@ -455,6 +470,7 @@ add_own_extension() { # What no other extension does. GNOME 42 loads extensions 
   rm -rf "$data/gnome-shell/extensions/bonpland@eyverop"
   mkdir -p "$data/gnome-shell/extensions"
   cp -r "$source/extension" "$data/gnome-shell/extensions/bonpland@eyverop"
+  glib-compile-schemas "$data/gnome-shell/extensions/bonpland@eyverop/schemas"
   extensions+=(bonpland@eyverop)
 }
 
@@ -547,6 +563,45 @@ default_notes() { # Text opens in Notes instead of the editor of the system. Onc
   install -D -m 644 "$work/text-editor" "$notes_before"
 }
 
+add_photos() {
+  local known=
+  [[ -z $update || ! -e $last/photos ]] || known=1
+  [[ -z $known || ( -x $photos_program/bonpland-photos && -e /usr/local/share/applications/$photos_app.desktop ) ]] || return 0
+  if ! native_program bonpland-photos; then
+    failure "Could not obtain a verified copy of Photos. The previous installation was left in place."
+    return 0
+  fi
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libwebkitgtk-6.0-4 curl desktop-file-utils </dev/null >/dev/null || { failure "Photos was not installed."; return 0; }
+  sudo install -D -m 644 -t "$photos_program" "$source/photos/index.html" "$source"/{LICENSE,THIRD_PARTY_LICENSES.txt}
+  sudo install -m 755 "$work/bonpland-photos" "$photos_program/bonpland-photos.new"
+  sudo mv -f "$photos_program/bonpland-photos.new" "$photos_program/bonpland-photos"
+  local type before=()
+  for type in image/{jpeg,png,webp,bmp,tiff,gif}; do before+=("$type $(opens "$type")"); done
+  sudo install -D -m 644 -t /usr/local/share/applications "$source/photos/$photos_app.desktop"
+  sudo install -D -m 644 -t /usr/local/share/icons/hicolor/scalable/apps "$source/photos/$photos_app.svg"
+  sudo update-desktop-database -q /usr/local/share/applications
+  for type in "${before[@]}"; do # Photos edits, and pictures still open in the viewer that they had.
+    [[ -z ${type#* } || $(opens "${type% *}") != "$photos_app.desktop" || ${type#* } == "$photos_app.desktop" ]] || gio mime "${type% *}" "${type#* }" >/dev/null || true
+  done
+  if [[ -e /etc/apparmor.d/abi/4.0 ]]; then
+    sudo install -m 644 "$source/photos/apparmor" "$photos_profile"
+    sudo apparmor_parser -r "$photos_profile" 2>/dev/null || echo "    Photos will open after a restart."
+  fi
+  [[ -n $known && ! -e $photos_menu ]] || install -D -m 644 "$source/photos/global-menu.json" "$photos_menu"
+  mkdir -p "$last"
+  touch "$last/photos"
+
+  (( shell == 42 )) || return 0 # Files still uses GTK 3 on Ubuntu 22.04.
+  local modules=(/usr/lib/*/nautilus/extensions-3.0)
+  local module=${modules[0]}/libbonpland-files-old.so
+  [[ -z $known || ! -e $last/files-old || -e $module ]] || return 0
+  if [[ -d ${modules[0]} ]] && native_program bonpland-files-old; then
+    sudo install -m 644 "$work/bonpland-files-old" "$module.new"
+    sudo mv -f "$module.new" "$module"
+    touch "$last/files-old"
+  else warn "Files could not add Edit to the menu for photos."; fi
+}
+
 add_player() { # VLC, once: an update does not bring back one that the user removed.
   local mark=$data/bonpland/vlc
   [[ -z $update || ! -e $mark ]] || return 0
@@ -568,6 +623,16 @@ remove_notes() {
   sudo rm -rf "$notes_program" "$notes_profile" /usr/local/share/{"applications/$notes_app.desktop","icons/hicolor/scalable/apps/$notes_app.svg"}
   sudo update-desktop-database -q /usr/local/share/applications || true
   [[ ! -e $data/bonpland-notes ]] || echo "    Your notes stay in $data/bonpland-notes."
+}
+
+remove_photos() {
+  rm -f "$photos_menu"
+  rm -rf "$data/bonpland-photos/models"
+  [[ ! -e $data/bonpland-photos/originals ]] || echo "    Your original photos stay in $data/bonpland-photos/originals."
+  [[ ! -e $photos_profile ]] || sudo apparmor_parser -R "$photos_profile" 2>/dev/null || true
+  sudo rm -rf "$photos_program" "$photos_profile" /usr/local/share/{"applications/$photos_app.desktop","icons/hicolor/scalable/apps/$photos_app.svg"}
+  sudo rm -f /usr/lib/*/nautilus/extensions-3.0/libbonpland-files-old.so
+  sudo update-desktop-database -q /usr/local/share/applications || true
 }
 
 connect_flatpak() {
@@ -647,7 +712,7 @@ native_program() { # NAME. Verify a private copy before touching any installed f
     # Pin the digest in the source tree, independently of the release assets.
     sum=$(cut -d ' ' -f1 "$source/native/$asset.sha256") || return 1
     curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --connect-timeout 15 --max-time 120 \
-      "https://github.com/eyverop/bonpland/releases/download/native-v1/$asset" -o "$file" || return 1
+      "https://github.com/eyverop/bonpland/releases/download/native-v2/$asset" -o "$file" || return 1
   fi
   [[ $sum =~ ^[a-f0-9]{64}$ ]] && printf '%s  %s\n' "$sum" "$file" | sha256sum --check --status
 }
@@ -667,7 +732,7 @@ add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The bro
     grep -qsE "$chromium" "$file" || continue
     [[ ! -e $id ]] || grep -q "^$scroll_mark" "$id" || continue # the user's own launcher stays as it is
     sed -E "s/^\[Desktop Entry\]\$/&\\n$scroll_mark/
-      /^Exec=/{/--enable-features=/{s/--enable-features=[^ ]*/&,MiddleClickAutoscroll/;b};s/ (@@|%[UuFf])/ --enable-features=MiddleClickAutoscroll&/;t;s/\$/ --enable-features=MiddleClickAutoscroll/}" "$file" > "$work/launcher"
+      /^Exec=/{/MiddleClickAutoscroll/b;/--enable-features=/{s/--enable-features=[^ ]*/&,MiddleClickAutoscroll/;b};s/ (@@|%[UuFf])/ --enable-features=MiddleClickAutoscroll&/;t;s/\$/ --enable-features=MiddleClickAutoscroll/}" "$file" > "$work/launcher"
     cp "$work/launcher" "$id"
   done
   (( shell >= 45 )) || return 0 # the rest needs our extension
@@ -693,6 +758,23 @@ add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The bro
   else warn "In Files, a click of the wheel will also open the file under it."; fi
 }
 
+add_appearance() { # Liquid Glass and the look of the icons, next to the wallpaper in Settings. Without the extension, which has their settings, it adds nothing.
+  local service=/usr/share/dbus-1/services/org.gnome.Settings.service
+  (( shell >= 46 )) && [[ -x /usr/bin/gnome-control-center ]] || return 0
+  if ! native_program bonpland-appearance; then
+    failure "Settings will not show the switches of Liquid Glass."
+    return 0
+  fi
+  sudo install -D -m 644 "$work/bonpland-appearance" "$appearance_module.new"
+  sudo mv -f "$appearance_module.new" "$appearance_module"
+  sudo install -D -m 755 "$source/appearance/gnome-control-center" "$appearance_program"
+  [[ ! -f $service ]] || sed "s|/usr/bin/gnome-control-center|$appearance_program|" "$service" | sudo install -D -m 644 /dev/stdin "$appearance_service"
+}
+
+remove_appearance() {
+  [[ ! -e $appearance_module ]] || sudo rm -rf "$appearance_program" "$appearance_service" "${appearance_module%/*}"
+}
+
 remove_scroll() {
   local profile file
   rm -f "$scroll_files" "$scroll_files_python" "${scroll_files_python%/*}/__pycache__/bonpland-files."*
@@ -700,7 +782,9 @@ remove_scroll() {
   grep -ls "^$scroll_mark" "$data"/applications/*.desktop | xargs -r -d '\n' rm -f || true
   while read -r profile; do
     grep -qsxF "$firefox_scroll" "$profile/user.js" || continue
-    for file in "$profile"/{user,prefs}.js; do [[ ! -e $file ]] || sed -i --follow-symlinks '/"general.autoScroll"/d' "$file"; done
+    sed -i --follow-symlinks '/^user_pref("general.autoScroll", true); \/\/ bonpland$/d' "$profile/user.js"
+    # Firefox keeps its own copy. One that the user wrote stays, in both.
+    grep -q '"general.autoScroll"' "$profile/user.js" || [[ ! -e $profile/prefs.js ]] || sed -i --follow-symlinks '/"general.autoScroll"/d' "$profile/prefs.js"
     [[ -s $profile/user.js ]] || rm -f "$profile/user.js"
   done < <(firefox_profiles)
   [[ -e $scroll_service ]] || return 0
@@ -950,7 +1034,7 @@ style-dialogs=2
 
 [org/gnome/shell/extensions/blur-my-shell/dash-to-dock]
 blur=true
-static-blur=true
+static-blur=$( (( shell >= 46 )) && echo false || echo true)
 override-background=false
 unblur-in-overview=true
 

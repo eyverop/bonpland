@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Photos
+Name[es]=Fotos
+Name[zh_CN]=照片
+Comment=Crop, rotate and retouch photos
+Comment[es]=Recorta, gira y retoca fotos
+Comment[zh_CN]=裁剪、旋转和修饰照片
+Keywords=photos;images;editor;fotos;imágenes;照片;图片;编辑;
+Exec=/usr/local/share/bonpland-photos/bonpland-photos %F
+Icon=top.eyver.bonpland.Photos
+Categories=GNOME;GTK;Graphics;Photography;
+MimeType=image/jpeg;image/png;image/webp;image/bmp;image/tiff;image/gif;
+StartupNotify=true

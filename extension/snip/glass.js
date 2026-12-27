@@ -1,8 +1,6 @@
 // The glass of the bar and the magnifier: what is behind, blurred, bent at the edge and with light on the rim.
 import Clutter from 'gi://Clutter';
-import Cogl from 'gi://Cogl';
-import GObject from 'gi://GObject';
-import Shell from 'gi://Shell';
+import {shader} from '../shader.js';
 
 const declarations = `
 uniform vec2 size;
@@ -41,29 +39,7 @@ float cover = clamp(0.5 - d, 0.0, 1.0) * cogl_color_in.a;
 cogl_color_out = vec4(c * cover, cover);
 `;
 
-// GNOME 51 changed the class that shaders come from.
-const Effect = Shell.GLSLEffect
-  ? GObject.registerClass(class BonplandGlass extends Shell.GLSLEffect {
-    vfunc_build_pipeline() {
-      const hook = (Shell.SnippetHook ?? Cogl.SnippetHook).FRAGMENT;
-      this.add_glsl_snippet(hook, declarations, code, true);
-    }
-
-    put(name, values) {
-      this.set_uniform_float(this.get_uniform_location(name), values.length, values);
-    }
-  })
-  : GObject.registerClass(class BonplandGlass extends Clutter.ShaderEffect {
-    vfunc_get_static_snippet() {
-      const snippet = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, declarations, null);
-      snippet.set_replace(code);
-      return snippet;
-    }
-
-    put(name, values) {
-      this.set_uniform_float(name, values.length, values);
-    }
-  });
+const Effect = shader('BonplandGlass', declarations, code);
 
 // An actor that shows a picture of the whole screen through glass. aim() says which part.
 export class Glass {

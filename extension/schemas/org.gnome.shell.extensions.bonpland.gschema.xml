@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Changed in Settings, Appearance (appearance/lib.rs), and read by glass.js and icons.js. -->
+<schemalist>
+  <schema id="org.gnome.shell.extensions.bonpland" path="/org/gnome/shell/extensions/bonpland/">
+    <key name="liquid-glass" type="b">
+      <default>true</default>
+      <summary>The dock, the menus and the widgets are glass</summary>
+    </key>
+    <key name="glass-style" type="s">
+      <choices><choice value="clear"/><choice value="tinted"/></choices>
+      <default>'clear'</default>
+      <summary>How much of what is behind the glass shows</summary>
+    </key>
+    <key name="glass-blur" type="i">
+      <range min="0" max="100"/>
+      <default>30</default>
+      <summary>How much the glass blurs what is behind</summary>
+    </key>
+    <key name="icon-style" type="s">
+      <choices><choice value="default"/><choice value="dark"/><choice value="clear"/><choice value="tinted"/></choices>
+      <default>'default'</default>
+      <summary>The look of the icons of the applications and of the widgets</summary>
+    </key>
+    <key name="icon-tint" type="s">
+      <choices><choice value="accent"/><choice value="blue"/><choice value="teal"/><choice value="green"/><choice value="yellow"/><choice value="orange"/><choice value="red"/><choice value="pink"/><choice value="purple"/><choice value="slate"/></choices>
+      <default>'accent'</default>
+      <summary>The colour of tinted icons</summary>
+    </key>
+  </schema>
+</schemalist>

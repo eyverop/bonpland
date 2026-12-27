@@ -1,0 +1,6 @@
+window.photos { background: #ffffff; }
+window.photos.dark { background: #1e1e1e; }
+window.photos > overlay { border-radius: inherit; }
+window.photos.csd { border-radius: 26px; }
+window.photos.maximized, window.photos.fullscreen, window.photos.tiled, window.photos.tiled-left, window.photos.tiled-right { border-radius: 0; }
+window.photos headerbar { min-height: 0; padding: 0; margin: 0; background: none; border: none; box-shadow: none; }
