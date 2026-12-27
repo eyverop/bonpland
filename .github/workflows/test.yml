@@ -1,12 +1,66 @@
 name: test
-on:
-  workflow_dispatch:
+on: { workflow_dispatch: }
 permissions: { contents: read }
 jobs:
-  probe:
+  lint:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -S warning install.sh test/run.sh
+  wheel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
       - run: |
-          uname -r; ls -la /dev/uinput /dev/input 2>&1; sudo modprobe uinput; echo "rc $?"; sudo modprobe evdev; echo "rc $?"
-          ls -la /dev/uinput /dev/input 2>&1; grep -iE "UINPUT|INPUT_EVDEV" /boot/config-$(uname -r)
-          sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; echo "extra $?"; sudo modprobe uinput; echo "rc $?"; ls -la /dev/uinput
+          sudo install -D scroll/bonpland-scroll /usr/local/libexec/bonpland-scroll
+          sudo install -m 644 scroll/bonpland-scroll.service /etc/systemd/system/
+          HOTPLUG=1 python3 test/wheel.py service
+          systemd-analyze security --no-pager bonpland-scroll | grep ✗
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          pip install -q --break-system-packages selenium
+          cat > /tmp/b.py <<'P'
+          import sys, time
+          from selenium import webdriver
+          from selenium.webdriver.common.actions.action_builder import ActionBuilder
+          PAGE = 'data:text/html,<title>t</title><body style="margin:0;height:9000px"><a href="data:text/html,x" style="position:absolute;left:500px;top:20px">link</a>'
+          def chrome(*a):
+              o = webdriver.ChromeOptions()
+              for x in ('--headless=new', '--no-sandbox', '--window-size=1000,800', *a): o.add_argument(x)
+              return webdriver.Chrome(options=o)
+          def firefox(on):
+              o = webdriver.FirefoxOptions(); o.add_argument('-headless'); o.set_preference('general.autoScroll', on)
+              return webdriver.Firefox(options=o)
+          for name, make in (('chrome plain', lambda: chrome()), ('chrome flag', lambda: chrome('--enable-features=MiddleClickAutoscroll')), ('firefox off', lambda: firefox(False)), ('firefox on', lambda: firefox(True))):
+              try:
+                  d = make(); d.get(PAGE)
+                  b = ActionBuilder(d); p = b.pointer_action
+                  p.move_to_location(300, 200); p.pointer_down(1); p.pause(.05); p.pointer_up(1); p.pause(.2); p.move_to_location(300, 260); p.pause(.1); p.move_to_location(300, 420); b.perform()
+                  time.sleep(1.5)
+                  print(name, d.capabilities['browserVersion'], 'scrolled', d.execute_script('return scrollY'), flush=True)
+                  d.quit()
+              except Exception as e: print(name, 'ERROR', str(e)[:300], flush=True)
+          P
+          python3 /tmp/b.py
+  ubuntu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { version: ['22.04', '24.04', '25.10', '26.04', '26.10'] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run --name setup -v "$PWD:/repo:ro" ubuntu:${{ matrix.version }} bash /repo/test/run.sh setup
+          docker commit setup desktop
+      - run: |
+          mkdir -m 777 out
+          docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
+          docker exec desktop bash /repo/test/run.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'desktop-${{ matrix.version }}', path: out }
