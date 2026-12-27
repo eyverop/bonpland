@@ -68,7 +68,7 @@ def key(*values):
 
 SUPER, SHIFT, CONTROL, ALT, ESCAPE, ENTER, TAB, LEFT, UP, RIGHT, DOWN = 0xffeb, 0xffe1, 0xffe3, 0xffe9, 0xff1b, 0xff0d, 0xff09, 0xff51, 0xff52, 0xff53, 0xff54
 F5, F6 = 0xffc2, 0xffc3
-until('GNOME Shell starts', '!!Main.panel.statusArea.clipboardIndicator?._selectionOwnerChangedId', 60); time.sleep(3)
+until('GNOME Shell starts', '!Main.layoutManager._startingUp && !!Main.panel.statusArea.clipboardIndicator?._selectionOwnerChangedId', 60); time.sleep(1)
 shell = int(subprocess.run(['gnome-shell', '--version'], capture_output=True, text=True).stdout.split()[2].split('.')[0])
 ev('Main.overview.hide()'); time.sleep(1)
 ev("""const C = imports.gi.Clutter; const seat = (C.get_default_backend ? C.get_default_backend() : global.stage.get_context().get_backend()).get_default_seat();
