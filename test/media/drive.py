@@ -661,7 +661,7 @@ def tree(node, depth=0):
         yield from tree(node.get_child_at_index(i), depth + 1)
 
 
-def widget(app, name, action=False):  # by accessibility: (node, x, y) on the screen
+def widget(app, name, action=False, roles=None):  # by accessibility: (node, x, y) on the screen
     import gi
     gi.require_version('Atspi', '2.0')
     from gi.repository import Atspi
@@ -672,7 +672,7 @@ def widget(app, name, action=False):  # by accessibility: (node, x, y) on the sc
             continue
         for node in tree(a):
             try:
-                if node.get_name() != name or not node.get_state_set().contains(Atspi.StateType.SHOWING) or action and node.get_n_actions() < 1:
+                if node.get_name() != name or not node.get_state_set().contains(Atspi.StateType.SHOWING) or action and node.get_n_actions() < 1 or roles and node.get_role_name() not in roles:
                     continue
                 box = node.get_extents(Atspi.CoordType.WINDOW)
             except GLib.Error:
@@ -694,21 +694,33 @@ def press(app, name, dur=0.7):
     w(0.3)
 
 
+def flip(app, name, dur=0.7):  # a row with a switch: the real pointer, over the switch
+    found = widget(app, name, roles=('switch', 'toggle button', 'check box', 'list item'))
+    if not found:
+        raise RuntimeError(name)
+    node, x, y = found
+    from gi.repository import Atspi
+    click(x + node.get_extents(Atspi.CoordType.WINDOW).width / 2 - 32, y, dur)
+    w(0.3)
+
+
 def glass():
     sh('gsettings set org.gnome.desktop.interface color-scheme default; gsettings set org.gnome.desktop.interface toolkit-accessibility true')
     time.sleep(3)
     run('gnome-control-center', 'background')
     place('settings', 460, 60, 1000, 880)
     time.sleep(10)
+    place('settings', 460, 60, 1000, 880)  # it takes no size until it has drawn
+    time.sleep(2)
     tidy()
     point(1600, 900)
     with Record('glass') as r:
         w(0.8)
         r.mark('off')
-        press('control-center', 'Liquid Glass')
+        flip('control-center', 'Liquid Glass')
         w(1.2)
         r.mark('on')
-        press('control-center', 'Liquid Glass')
+        flip('control-center', 'Liquid Glass')
         w(1.4)
         r.mark('icons')
         press('control-center', 'Tinted')
@@ -825,7 +837,7 @@ def photos():
     around(0.3)
     page.until("!!document.querySelector('.dialog')")
     page.label('Download')
-    page.until("!document.querySelector('.dialog') && !document.querySelector('.busy')")
+    page.until("!document.querySelector('[aria-label=Undo]').disabled")
     time.sleep(2)
     shot('photos-erased')
     page.label('Undo')
@@ -839,7 +851,7 @@ def photos():
         page.tab(2)
         w(0.4)
         around(0.6)
-        page.until("!document.querySelector('.busy')")
+        page.until("!document.querySelector('[aria-label=Undo]').disabled")
         w(1)
         r.mark('enhance')
         page.tab(1)
@@ -849,7 +861,7 @@ def photos():
         r.mark('filter')
         page.tab(3)
         w(0.5)
-        for name in 'Golden', 'Film':
+        for name in 'Golden', 'Radiate':
             page.click(f"[...document.querySelectorAll('button')].find(b => b.innerText.trim() === '{name}')", 0.5)
             w(0.9)
         w(0.8)

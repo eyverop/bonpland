@@ -8,7 +8,7 @@ jobs:
   record:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy: { fail-fast: false, matrix: { scene: [desktop notes, chrome, settings monitor, windows snip, lamp, style, glass, edit photos] } }
+    strategy: { fail-fast: false, matrix: { scene: [glass, photos] } }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
