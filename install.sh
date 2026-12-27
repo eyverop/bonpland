@@ -10,7 +10,7 @@ main() {
   die()  { printf '\033[1;31m  x %s\033[0m\n' "$*" >&2; exit 1; }
 
   (( EUID != 0 )) || die "Run it as your normal user, without sudo. It asks for the password itself."
-  command -v apt-get >/dev/null || die "This script is for Ubuntu."
+  command -v apt-get >/dev/null || die "This script is for Ubuntu and Debian."
   command -v gnome-shell >/dev/null || die "GNOME Shell is not installed. Kubuntu, Xubuntu and Ubuntu Server need: sudo apt install ubuntu-desktop"
   [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]] || die "Open a terminal inside the desktop session and run it there."
 
@@ -32,7 +32,7 @@ main() {
   sudo apt-get update -qq </dev/null
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl unzip sassc procps psmisc dconf-cli \
     libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi imagemagick \
-    gnome-tweaks gnome-shell-extension-manager </dev/null >/dev/null
+    gnome-tweaks gnome-shell-extension-manager gnome-sushi </dev/null >/dev/null
 
   backup=$data/bonpland/backup-$(date +%Y%m%d-%H%M%S)
   say "Saving your current settings in $backup"
@@ -61,7 +61,8 @@ main() {
   patch_extension dash2dock-lite@icedman.github.com integrations.js "/case 'bottom':/,/break;/{s/y = \(dock.*\);/y += ofs; h = Math.max(0, \1 - y);/;s/x += ofs;/w = 2 * ofs;/}"
   patch_extension dash2dock-lite@icedman.github.com extension.js 's/x += (sz \/ 2) \*/w = sz */; s/\/\/ y += sz\/2;/y += w \/ 2; h = Math.max(0, h - w \/ 2);/' # the same on GNOME 42
   patch_extension dash2dock-lite@icedman.github.com apps/calendar.js "s/day_color = '#000000'/day_color = '#ff0000'/; s/date_color = '#ff0000'/date_color = '#000000'/; s/^\( *\)16\(,\?\)$/\124\2/; s/DejaVuSans/SF Pro Display/"
-  add_extension CoverflowAltTab@palatis.blogspot.com
+  # The theme has the Apps icon of macOS, but the dock asks for the outline, dark dots over the dark dock.
+  patch_extension dash2dock-lite@icedman.github.com animator.js "s/let icon_name = icon._icon.icon_name;/let icon_name = icon._icon.icon_name?.replace(\/^view-app-grid.*\/, 'view-app-grid');/"
   add_extension compiz-alike-magic-lamp-effect@hermes83.github.com
   # On GNOME 42 it hides its object, and Dash2Dock cannot tell it where the icon is.
   patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js 's/^function init() {}/function init() { return new CompizMagicLampEffectExtension(); }/; s/\(dashIcon = .*y: \)\(monitor.*\), width: 0, height: 0}/\1transformed_position[1], width: 0, height: \2 - transformed_position[1]}/'
@@ -76,6 +77,7 @@ main() {
   # Its own background is a black layer over the glass; the pill of an open menu covers the whole title.
   # shellcheck disable=SC2016
   patch_extension global-menu@unmade.space appearance.js '/style += ` background-color:/d; s/let style = `-natural-hpadding/let style = `border-left-width: 0; border-right-width: 0; -natural-hpadding/'
+  add_own_extension
 
   say "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
@@ -87,6 +89,10 @@ main() {
 #panel, #panel:overview { background-color: transparent !important; }
 /* Blur my Shell darkens the menus, but not this text of the theme, which was dark on dark. */
 .bms-popup-background-dark .message-list-placeholder, .bms-popup-background-transparent .message-list-placeholder { color: rgba(255, 255, 255, 0.55); }
+/* The same in the application switcher. As in macOS, only the chosen application shows its name. */
+.bms-popup-background-dark .switcher-list .item-box { color: rgba(255, 255, 255, 0.9); }
+.bms-popup-background-dark .switcher-list .item-box .alt-tab-app { color: transparent; }
+.bms-popup-background-dark .switcher-list .item-box:selected .alt-tab-app { color: rgba(255, 255, 255, 0.9); }
 /* macOS: a title of the bar only lights up while its menu is open. */
 #panel .panel-button:hover, #panel .panel-button:hover.clock-display .clock { box-shadow: none; }
 #panel .panel-button:active, #panel .panel-button:checked, #panel .panel-button:active.clock-display .clock, #panel .panel-button:checked.clock-display .clock { box-shadow: inset 0 0 0 1000px rgba(255, 255, 255, 0.28); }
@@ -111,8 +117,12 @@ CSS
   mkdir -p "$data/icons" "$data/fonts" "$data/gnome-background-properties"
   quiet "$work/icons/install.sh"
   quiet "$work/theme/wallpaper/install-gnome-backgrounds.sh"
-  curl -fsSL --retry 5 -o "$data/fonts/SF-Pro-Display-Regular.otf" \
-    https://raw.githubusercontent.com/sahibjotsaggu/San-Francisco-Pro-Fonts/master/SF-Pro-Display-Regular.otf
+  for name in Regular Medium Semibold Bold; do # without them, bold text is the regular one made thicker
+    curl -fsSL --retry 5 -o "$data/fonts/SF-Pro-Display-$name.otf" "https://raw.githubusercontent.com/sahibjotsaggu/San-Francisco-Pro-Fonts/master/SF-Pro-Display-$name.otf"
+  done
+  for name in Regular Bold; do
+    curl -fsSL --retry 5 -o "$data/fonts/SFMono-$name.otf" "https://raw.githubusercontent.com/supercomputra/SF-Mono-Font/master/SFMono-$name.otf"
+  done
   fc-cache -f "$data/fonts"
 
   say "Applying the settings"
@@ -174,6 +184,65 @@ add_extension() { # UUID [GITHUB_REPO used when extensions.gnome.org has no buil
   rm -rf "$data/gnome-shell/extensions/$1"
   mv "$dir" "$data/gnome-shell/extensions/$1"
   extensions+=("$1")
+}
+
+add_own_extension() { # What no other extension does. GNOME 42 loads extensions in another way, and keeps its own look here.
+  (( shell >= 45 )) || return 0
+  local dir=$data/gnome-shell/extensions/bonpland@eyverop
+  mkdir -p "$dir"
+  echo '{"uuid": "bonpland@eyverop", "name": "bonpland", "description": "Mission Control over the whole wallpaper, volume in the corner.", "url": "https://github.com/eyverop/bonpland", "shell-version": ["'"$shell"'"]}' > "$dir/metadata.json"
+  echo '.osd-window { margin: 40px 12px; }' > "$dir/stylesheet.css"
+  cat > "$dir/extension.js" <<'JS'
+import Clutter from 'gi://Clutter';
+import Meta from 'gi://Meta';
+import * as Background from 'resource:///org/gnome/shell/ui/background.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {WorkspaceBackground} from 'resource:///org/gnome/shell/ui/workspace.js';
+import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+export default class Bonpland extends Extension {
+  enable() {
+    // Mission Control: the windows spread over the wallpaper, instead of over a smaller copy of it.
+    this._injections = new InjectionManager();
+    this._injections.overrideMethod(WorkspaceBackground.prototype, '_updateBorderRadius', original => function () {
+      original.call(this);
+      this._bin.opacity = 0;
+      this.style = 'box-shadow: none; background-color: transparent;';
+    });
+    this._build();
+    this._changed = Main.layoutManager.connect('monitors-changed', () => { this._clear(); this._build(); });
+  }
+
+  disable() {
+    Main.layoutManager.disconnect(this._changed);
+    this._injections.clear();
+    this._injections = null;
+    this._clear();
+    this._placeOsd(Clutter.ActorAlign.CENTER, Clutter.ActorAlign.END);
+  }
+
+  _build() {
+    this._wallpaper = new Meta.BackgroundGroup();
+    Main.layoutManager.overviewGroup.insert_child_at_index(this._wallpaper, 0);
+    this._managers = Main.layoutManager.monitors.map((_, monitorIndex) => new Background.BackgroundManager({container: this._wallpaper, monitorIndex}));
+    this._placeOsd(Clutter.ActorAlign.END, Clutter.ActorAlign.START);
+  }
+
+  _clear() {
+    this._managers.forEach(manager => manager.destroy());
+    this._wallpaper.destroy();
+    this._managers = this._wallpaper = null;
+  }
+
+  _placeOsd(x, y) { // volume and brightness
+    for (const osd of Main.osdWindowManager._osdWindows) {
+      osd.x_align = x;
+      osd.y_align = y;
+    }
+  }
+}
+JS
+  extensions+=(bonpland@eyverop)
 }
 
 patch_extension() { # UUID FILE SED_SCRIPT: where that extension is not installed, nothing
@@ -290,6 +359,12 @@ color-scheme='prefer-dark'
 icon-theme='MacTahoe-dark'
 cursor-theme='MacTahoe'
 font-name='SF Pro Display 11'
+# macOS
+monospace-font-name='SF Mono 11'
+font-antialiasing='grayscale'
+font-hinting='none'
+clock-show-weekday=true
+enable-hot-corners=false
 # macOS: blue, where the video has pink and green. GNOME 47 and later take it from here, the rest from the theme.
 gtk-theme='MacTahoe-Dark-solid'
 accent-color='blue'
@@ -297,10 +372,19 @@ accent-color='blue'
 # macOS
 [org/gnome/desktop/wm/preferences]
 button-layout='close,minimize,maximize:'
+titlebar-font='SF Pro Display Bold 11'
 
-# macOS: no Home folder on the desktop
+# macOS: a row of applications, where the video has a 3D carousel of windows
+[org/gnome/desktop/wm/keybindings]
+switch-applications=['<Super>Tab', '<Alt>Tab']
+switch-applications-backward=['<Shift><Super>Tab', '<Shift><Alt>Tab']
+switch-windows=@as []
+switch-windows-backward=@as []
+
+# macOS: no Home folder on the desktop, and icons from the right
 [org/gnome/shell/extensions/ding]
 show-home=false
+start-corner='top-right'
 
 # macOS
 [org/gnome/shell/extensions/kiwimenu]
@@ -340,8 +424,9 @@ brightness=1.0
 override-background=false
 unblur-in-overview=false
 
+# With the own extension, the wallpaper is behind the overview as it is.
 [org/gnome/shell/extensions/blur-my-shell/overview]
-blur=true
+blur=$( (( shell >= 45 )) && echo false || echo true)
 style-components=0
 
 [org/gnome/shell/extensions/blur-my-shell/appfolder]
@@ -373,13 +458,15 @@ border-color=(1.0, 1.0, 1.0, 0.25)
 customize-label=true
 label-border-radius=6.0
 label-border-thickness=1
-apps-icon=false
 trash-icon=true
 downloads-icon=true
 animation-magnify=0.2
 animation-spread=0.23
-# macOS: windows shrink into their icon, a dot under open applications and today's date in Calendar.
+# macOS: windows shrink into their icon, icons bounce when they open, a dot under open applications, Apps, and today's date in Calendar.
 lamp-app-animation=true
+open-app-animation=true
+apps-icon=true
+apps-icon-front=true
 running-indicator-style=2
 calendar-icon=true
 
@@ -399,7 +486,8 @@ from gi.repository import Gio
 ours = sys.argv[1:]
 other_docks = ['ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com']
 shell = Gio.Settings.new('org.gnome.shell')
-enabled = [e for e in shell.get_strv('enabled-extensions') if e not in ours]
+# Coverflow Alt-Tab is from older versions of this script.
+enabled = [e for e in shell.get_strv('enabled-extensions') if e not in ours + ['CoverflowAltTab@palatis.blogspot.com']]
 disabled = [e for e in shell.get_strv('disabled-extensions') if e not in ours]
 if 'dash2dock-lite@icedman.github.com' in ours:
     enabled = [e for e in enabled if e not in other_docks]
@@ -415,7 +503,7 @@ dock = [  # left to right; the first one installed of each row
     ['org.gnome.eog', 'org.gnome.Loupe'],
     ['org.gnome.Totem', 'org.gnome.Showtime'],
     ['org.gnome.Calendar'],
-    ['firefox_firefox', 'firefox', 'org.mozilla.firefox'],
+    ['firefox_firefox', 'firefox', 'firefox-esr', 'org.mozilla.firefox'],
     ['org.gnome.Shotwell', 'shotwell'],
     ['org.gnome.Ptyxis', 'org.gnome.Terminal'],
     ['org.gnome.SystemMonitor', 'gnome-system-monitor', 'net.nokyan.Resources'],
@@ -425,13 +513,16 @@ pinned = [next(filter(exists, row), None) for row in dock]
 shell.set_strv('favorite-apps', [f'{app}.desktop' for app in pinned if app])
 
 if 'kiwi@kemma' in ours:
-    # Only its clock and its notifications in the corner: other parts of it rewrite the GTK and Firefox themes.
+    # Its clock and notifications in the corner, windows that open with a quick fade, the bar at the top edge in full screen
+    # and the desktop after the login. Other parts of it rewrite the GTK and Firefox themes.
     schemas = os.path.expanduser('~/.local/share/gnome-shell/extensions/kiwi@kemma/schemas')
     schema = Gio.SettingsSchemaSource.new_from_directory(schemas, None, False).lookup('org.gnome.shell.extensions.kiwi', False)
     kiwi = Gio.Settings.new_full(schema, None, None)
     for key in schema.list_keys():
         if schema.get_key(key).get_value_type().dup_string() == 'b':
-            kiwi.set_boolean(key, key in ('move-calendar-right', 'keep-notification-panel'))
+            kiwi.set_boolean(key, key in ('move-calendar-right', 'keep-notification-panel', 'reduce-window-animations', 'panel-hover-fullscreen', 'skip-overview-on-login'))
+    if schema.has_key('notification-indicator-style'):
+        kiwi.set_string('notification-indicator-style', 'symbolic') # not a red dot
 
 # Terminal: the colours of the theme and a slightly clear background, instead of Ubuntu's purple.
 installed = lambda name: Gio.SettingsSchemaSource.get_default().lookup(name, True)
