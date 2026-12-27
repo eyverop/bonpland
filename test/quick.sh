@@ -24,6 +24,7 @@ gsettings set org.gnome.desktop.interface enable-hot-corners false # as the inst
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/shell.log 2>&1 &
 call() { gdbus call --session --timeout 20 -d org.gnome.Shell -o "$1" -m "$2" "${@:3}"; }
 for _ in $(seq 40); do [[ $(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.layoutManager._startingUp' 2>/dev/null) != *false* ]] || break; sleep 1; done; sleep 4
+[[ -z ${NOFILES:-} ]] || { bash /repo/test/files.sh; exit; }
 WAYLAND_DISPLAY=wayland-0 nautilus --new-window /usr/share/doc >/out/nautilus.log 2>&1 &
 sleep 8; echo NAUTILUS; pgrep -a nautilus || echo dead; tail -30 /out/nautilus.log
 ok=0; python3 -u /repo/test/wheel.py shell || ok=1

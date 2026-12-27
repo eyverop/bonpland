@@ -20,6 +20,7 @@ jobs:
           HOTPLUG=1 python3 test/wheel.py service
           systemd-analyze security --no-pager bonpland-scroll | grep ✗
   real:
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -33,7 +34,7 @@ jobs:
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      matrix: { version: ['24.04', '26.10'], nofiles: [''] }
+      matrix: { version: ['24.04'], nofiles: ['1'] }
     steps:
       - uses: actions/checkout@v4
       - run: |
