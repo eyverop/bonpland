@@ -60,7 +60,7 @@ main() {
 
   step "Installing packages (GNOME $shell)"
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl unzip sassc procps psmisc dconf-cli \
-    libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi imagemagick file \
+    libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi imagemagick file librsvg2-common \
     gnome-tweaks gnome-shell-extension-manager gnome-sushi gnome-characters </dev/null >/dev/null
 
   source=${BONPLAND_SOURCE:-$work/bonpland} # the tests use their own copy
@@ -240,6 +240,7 @@ CSS
     enable_extensions "${extensions[@]}"
   fi
   follow_style
+  add_window_style
   mkdir -p "$last"
   cp "$work/settings.ini" "$last/"
   { [[ -z $update ]] || cat "$last/extensions"; printf '%s\n' "${extensions[@]}"; } | sort -u > "$work/extensions"
@@ -381,6 +382,8 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   rm -rf "$style_service" "$data/bonpland/style.sh" "$last"
   remove_notes
   remove_templates
+  [[ ! -f $data/bonpland/icons.py ]] || python3 "$data/bonpland/icons.py" --remove || warn "The icons of Settings could not be taken out."
+  rm -f "$data/bonpland/icons.py"
   rm -rf "$data/backgrounds/bonpland" "$data/gnome-background-properties/bonpland.xml"
   [[ ! -f $data/bonpland/chrome/restore.sh ]] || bash "$data/bonpland/chrome/restore.sh"
   remove_scroll
@@ -644,6 +647,12 @@ install_firefox_theme() {
   fi
   quiet "$work/theme/tweaks.sh" -f || warn "$skipped: its installer failed (see above)."
   [[ ! -e $work/firefox.tar ]] || tar -xPf "$work/firefox.tar"
+}
+
+add_window_style() { # Settings, Files and the rest of the GTK 4 windows, as in macOS 27, and the coloured icons of Settings.
+  bash "$source/gtk/install.sh" || failure "The Golden Gate style of the windows could not be added."
+  cp "$source/gtk/icons.py" "$data/bonpland/" # --restore has no copy of the sources
+  python3 "$data/bonpland/icons.py" || failure "The icons of Settings could not be drawn."
 }
 
 follow_style() { # The theme is installed as light or dark; this makes it follow the switch of the desktop.
