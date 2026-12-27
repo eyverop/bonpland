@@ -30,5 +30,6 @@ settings | dconf load /
 enable_extensions "${extensions[@]}"
 gsettings set org.gnome.shell favorite-apps "['org.gnome.Nautilus.desktop']"
 bash /repo/test/templates.sh
+add_templates
 [[ ! -e /usr/share/gnome-shell/modes/ubuntu.json || $shell -lt 51 ]] || export GNOME_SHELL_SESSION_MODE=ubuntu
 bash /repo/test/keys.sh

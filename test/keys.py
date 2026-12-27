@@ -34,7 +34,7 @@ def until(what, test, seconds=8):  # test: JavaScript, or a function
     return check(what, False)
 
 
-SUPER, SHIFT, CONTROL, ALT, ESCAPE, TAB, SPACE, PRINT, F4, LEFT, RIGHT = 0xffeb, 0xffe1, 0xffe3, 0xffe9, 0xff1b, 0xff09, 0x20, 0xff61, 0xffc1, 0xff51, 0xff53
+SUPER, SHIFT, CONTROL, ALT, ESCAPE, TAB, SPACE, PRINT, F4, LEFT, RIGHT, DOWN, RETURN = 0xffeb, 0xffe1, 0xffe3, 0xffe9, 0xff1b, 0xff09, 0x20, 0xff61, 0xffc1, 0xff51, 0xff53, 0xff54, 0xff0d
 def send(values, down):
     for value in values: ev(f'global.KB.notify_keyval(imports.gi.GLib.get_monotonic_time(), {ord(value) if isinstance(value, str) else value}, {down})')
 def key(*values): send(values, 1); send(values[::-1], 0); time.sleep(0.3)
@@ -140,7 +140,10 @@ x, y, w, h = ev(f'(r => [r.x, r.y, r.width, r.height])({files}[0].get_frame_rect
 now = 'imports.gi.GLib.get_monotonic_time()'
 ev(f'global.P.notify_absolute_motion({now}, {x + w - 60}, {y + h - 40})'); time.sleep(0.2)
 for down in 1, 0: ev(f'global.P.notify_button({now}, imports.gi.Clutter.BUTTON_SECONDARY, {down})'); time.sleep(0.1)
-time.sleep(1); shot('menu'); key('d'); time.sleep(1); shot('new-document'); key(ESCAPE); key(ESCAPE); time.sleep(0.5)
+time.sleep(1); shot('menu'); key('d'); time.sleep(1); shot('new-document')
+ours, before = os.listdir(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_TEMPLATES)), set(os.listdir(home))
+key(DOWN); key(RETURN); until('New Document: a file from our templates', lambda: any(name in ours for name in set(os.listdir(home)) - before))
+time.sleep(1); shot('created'); key(ESCAPE); key(ESCAPE); time.sleep(0.5)
 
 key(SUPER, '1'); time.sleep(1)
 if version >= 45: key(SUPER, SHIFT, '1'); until('Super+Shift+1: another window', f'{files}.length === 2', 15); time.sleep(1)
