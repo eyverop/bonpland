@@ -109,6 +109,7 @@ ev("""const C = imports.gi.Clutter; const seat = (C.get_default_backend ? C.get_
   global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE)""")
 if case == 'native':
     key(SUPER, SHIFT, ord('s')); until('the snipping bar of GNOME opens', 'Main.screenshotUI.visible'); time.sleep(0.5); shot('bar'); sys.exit(bool(failed))
+until('the extension starts', "!!Main.extensionManager.lookup('bonpland@eyverop')?.stateObj?._parts", 20)
 ev("""global.SNIP = Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts[0]""")
 W, H = ev('[global.stage.width, global.stage.height]')
 two = case == 'two'
