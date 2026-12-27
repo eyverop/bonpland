@@ -214,7 +214,7 @@ CSS
 restart_computer() { # Only when everything worked and someone is looking. It is a normal restart: an application with unsaved work can stop it.
   local left
   [[ -z $failed ]] || { warn "Something above failed, so the computer does not restart on its own. Restart it to see the rest."; return 0; }
-  [[ -t 1 ]] || { echo "    Restart the computer to see it."; return 0; }
+  [[ -t 1 && -z ${BONPLAND_NO_RESTART:-} ]] || { echo "    Restart the computer to see it."; return 0; } # debian-gnome.py still has work to do
   trap 'printf "\n    Not restarting. Restart when you want to see it.\n"; exit 0' INT
   for (( left = 20; left > 0; left-- )); do
     printf '\r    Restarting in %2d seconds. Save your work, or press Ctrl+C to do it later. ' "$left"

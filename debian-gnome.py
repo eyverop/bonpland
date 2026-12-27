@@ -311,7 +311,7 @@ def main(argv):
         run("sudo", "apt-get", "remove", *REMOVE)
     if not args.solo_paquetes:
         # La copia de dconf de Bonpland debe preceder a los ajustes del tutorial.
-        run("bash", INSTALLER)
+        run("env", "BONPLAND_NO_RESTART=1", "bash", INSTALLER)
         desktop(args.sin_bloqueo, extensions() if args.extras else None)
     print("Listo. Reinicia cuando quieras para cargar todos los cambios.")
 

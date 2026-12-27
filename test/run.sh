@@ -71,6 +71,7 @@ SH
 }
 [[ $(restarts '' '') == *"RESTARTED reboot"* ]] || fail "it does not restart: $(restarts '' '')"
 [[ $(restarts 1 '') != *RESTARTED* ]] || fail "it restarts after a failure"
+[[ $(BONPLAND_NO_RESTART=1 restarts '' '') != *RESTARTED* ]] || fail "it restarts in the middle of debian-gnome.py"
 [[ $(restarts '' 1) == *"Not restarting"* && $(restarts '' 1) != *RESTARTED* ]] || fail "Ctrl+C does not stop the restart"
 
 SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"

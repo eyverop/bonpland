@@ -56,7 +56,7 @@ class ProfileTest(unittest.TestCase):
               patch.object(profile, "extensions", side_effect=AssertionError),
               patch("builtins.print")):
             profile.main([])
-            self.assertEqual(events, [("sudo", "-v"), "packages", ("bash", script.with_name("install.sh")),
+            self.assertEqual(events, [("sudo", "-v"), "packages", ("env", "BONPLAND_NO_RESTART=1", "bash", script.with_name("install.sh")),
                                       (False, None)])
             events.clear()
             profile.main(["--solo-paquetes"])
