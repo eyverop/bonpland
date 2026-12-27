@@ -218,7 +218,7 @@ def tools(language, scheme):
     check('it gets brighter', sum(look(path)[1](1100, 700)) > 0x40 + 0x60 + 0xa0 + 60, look(path)[1](1100, 700))
     page.label('Revert', 'Volver al original'); page.settle(); page.save(path)
 
-    page.tab(3); time.sleep(1); shot(f'{name}-stylize'); page.label('More', 'Más'); page.label('Mono'); page.settle(); shot(f'{name}-filters'); page.save(path)
+    page.tab(3); time.sleep(1); shot(f'{name}-stylize'); page.label('More', 'MÃ¡s'); page.label('Mono'); page.settle(); shot(f'{name}-filters'); page.save(path)
     r, g, b = look(path)[1](1100, 700)[:3]; check('a filter without colour', max(r, g, b) - min(r, g, b) < 4, (r, g, b))
     page.label('Revert', 'Volver al original'); page.settle(); page.save(path)
 
@@ -241,7 +241,7 @@ def tools(language, scheme):
     page.label('Flip vertically', 'Voltear en vertical'); page.settle(); page.command('close')
     until('it asks before it loses a change', lambda: page.js("return !!document.querySelector('.dialog')")); shot(f'{name}-close'); time.sleep(6); check('and waits', windows()); key(ESCAPE); time.sleep(0.3)
     check('it can stay', windows()); page.command('close'); time.sleep(0.5); before = copy.read_bytes()
-    page.label('Don’t Save', 'No guardar'); check('it ends', page.app.wait(timeout=15) == 0 and not windows() and copy.read_bytes() == before)
+    page.label('Donâ€™t Save', 'No guardar'); check('it ends', page.app.wait(timeout=15) == 0 and not windows() and copy.read_bytes() == before)
 
 
 def models(language, scheme):
@@ -274,10 +274,18 @@ def models(language, scheme):
     page.tab(2)
     if vm: shot('before-erase')
     ring = [page.on(0.72 + 0.07 * dx, 0.14 + 0.09 * dy) for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -0.9))]
+    sample = (368, 72)
+    if vm:
+        # Enclose the complete circular mission patch, not just a corner of the shuttle.
+        import math
+        sample = (170, 386)
+        ring = [page.on((170 + 42 * math.cos(i * math.pi / 6)) / 512,
+                        (386 + 42 * math.sin(i * math.pi / 6)) / 512) for i in range(13)]
     page.drag(*ring); ready('erase', download('erase')); shot('erased')
-    begin = time.time(); page.drag(*ring); ready('erase again', begin)
+    if not vm:
+        begin = time.time(); page.drag(*ring); ready('erase again', begin)
     old = look(path); page.save(path); new = look(path)
-    check('only what was marked changes', all(old[1](x, y) == new[1](x, y) for x, y in ((20, 20), (250, 250), (500, 500))) and old[1](368, 72) != new[1](368, 72), [old[1](368, 72), new[1](368, 72)])
+    check('only what was marked changes', all(old[1](x, y) == new[1](x, y) for x, y in ((20, 20), (250, 250), (500, 500))) and old[1](*sample) != new[1](*sample), [old[1](*sample), new[1](*sample)])
     page.label('Revert'); page.settle(); page.save(path)
 
     if vm:

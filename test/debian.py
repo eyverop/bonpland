@@ -94,12 +94,20 @@ class ProfileTest(unittest.TestCase):
             interface.set_string("font-name", "SF Pro Display 11")
             lock = Gio.Settings.new("org.gnome.desktop.screensaver")
             lock.set_boolean("lock-enabled", True)
+            lock.set_uint("lock-delay", 47)
+            session = Gio.Settings.new("org.gnome.desktop.session")
+            session.set_uint("idle-delay", 713)
+            notifications = Gio.Settings.new("org.gnome.desktop.notifications")
+            notifications.set_boolean("show-in-lock-screen", True)
             key = "org.gnome.settings-daemon.plugins.media-keys"
             media = Gio.Settings.new(key)
             media.set_strv("custom-keybindings", ["/example/"])
             Gio.Settings.sync()
             profile.desktop(False)
             self.assertTrue(lock.get_boolean("lock-enabled"))
+            self.assertEqual(lock.get_uint("lock-delay"), 47)
+            self.assertEqual(session.get_uint("idle-delay"), 713)
+            self.assertFalse(notifications.get_boolean("show-in-lock-screen"))
             self.assertEqual(shell.get_strv("enabled-extensions"), ["dash2dock-lite@icedman.github.com"])
             profile.desktop(True, dirs)
             profile.desktop(True, dirs)
@@ -109,7 +117,9 @@ class ProfileTest(unittest.TestCase):
             self.assertEqual(interface.get_string("gtk-theme"), "MacTahoe-Dark-solid")
             self.assertEqual(interface.get_string("font-name"), "SF Pro Display 11")
             self.assertEqual(len(media.get_strv("custom-keybindings")), 2)
-            self.assertFalse(Gio.Settings.new("org.gnome.desktop.screensaver").get_boolean("lock-enabled"))
+            self.assertFalse(lock.get_boolean("lock-enabled"))
+            self.assertEqual(session.get_uint("idle-delay"), 0)
+            self.assertFalse(notifications.get_boolean("show-in-lock-screen"))
 
 
 if __name__ == "__main__":

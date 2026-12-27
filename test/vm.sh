@@ -44,15 +44,20 @@ lock() {
   echo "PASS $1 rejects a wrong password and unlocks"
 }
 reboot() {
-  gui 'sudo systemctl reboot' || true
-  sleep 12
+  if [[ ${UBUNTU:-} == 24.04 ]]; then
+    # On the Noble cloud image the second boot can stop before sshd starts.
+    guest 'set -e; sudo systemctl restart gdm3; ls -l /dev/dri'
+  else
+    gui 'sudo systemctl reboot' || true
+    sleep 12
+  fi
   for _ in {1..60}; do
     if guest 'pgrep -u Debian-gdm -x gnome-shell || pgrep -u gdm -x gnome-shell' 2>/dev/null; then break; fi
     sleep 3
   done
   sleep 10
-  guest 'loginctl list-sessions; cat /etc/os-release'
   shot "$1-gdm"
+  guest 'loginctl list-sessions; cat /etc/os-release; pgrep -u Debian-gdm -x gnome-shell || pgrep -u gdm -x gnome-shell'
   key ret 3
   shot "$1-gdm-password"
   password
@@ -99,9 +104,13 @@ EOF
   done
   guest 'set -e; cloud-init status --wait; sudo apt-get update -qq
     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends gdm3 ubuntu-session gnome-shell gnome-settings-daemon ubuntu-settings yaru-theme-gnome-shell gnome-shell-extension-ubuntu-dock gnome-control-center nautilus gnome-terminal xwayland dbus-user-session libgl1-mesa-dri curl git xdg-user-dirs >/dev/null
+    if ! test -c /dev/dri/card0 && ! test -c /dev/dri/card1; then
+      sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "linux-modules-extra-$(uname -r)"
+      sudo modprobe virtio_gpu
+    fi
     sudo systemctl set-default graphical.target; sudo loginctl enable-linger tester; xdg-user-dirs-update'
-  tar --exclude=.git --exclude=out -cf - . | guest 'mkdir repo && tar -C repo -xf -'
-  gui 'cd repo && BONPLAND_SKIP_CHROME=1 BONPLAND_SOURCE=$PWD bash install.sh' 2>&1 | tee out/setup.log
+  tar --exclude=.git --exclude=out -cf - . | guest 'mkdir .repo && tar -C .repo -xf -'
+  gui 'cd .repo && BONPLAND_SKIP_CHROME=1 BONPLAND_SOURCE=$PWD bash install.sh' 2>&1 | tee out/setup.log
   reboot installed
   shot desktop-dark
   lock dark
@@ -149,11 +158,11 @@ boot)
     test -f "$f" || continue; path=$(readlink -f "$f"); echo "$f -> $path"; dpkg -S "$path" || true
     gresource list "$path" | grep -E "css$|[lL]ock|[lL]ogin" || true; sha256sum "$path"
   done; update-alternatives --get-selections | grep -E "gdm|gnome-shell" || true; cat /usr/share/gnome-shell/modes/*.json || true' | tee out/resources.log
-  gui 'for mime in image/png image/jpeg image/webp; do LC_ALL=C.UTF-8 gio mime "$mime" | head -1; done > viewers; cat viewers'
+  gui 'for mime in image/png image/jpeg image/webp image/bmp image/tiff image/gif; do LC_ALL=C.UTF-8 gio mime "$mime" | head -1; done > .viewers; cat .viewers'
   gui 'sudo sed -i "/^AutomaticLogin/d" /etc/gdm3/daemon.conf'
   # Only this disposable VM, only while photos.py drives the pointer. Off at login and during lock checks.
   gui 'd=~/.local/share/gnome-shell/extensions/photos-test@localhost; mkdir -p "$d"; cd "$d"; tar xf -' < <(tar -C test/vm-input -cf - .)
-  tar --exclude=.git --exclude=out -cf - . | guest 'mkdir repo && tar -C repo -xf -'
+  tar --exclude=.git --exclude=out -cf - . | guest 'mkdir .repo && tar -C .repo -xf -'
   ;;
 setup)
   if [[ $INSTALL == public ]]; then
@@ -161,7 +170,7 @@ setup)
       curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash
       git ls-remote https://github.com/eyverop/bonpland.git refs/heads/main' 2>&1 | tee out/setup.log
   else
-    gui 'cd repo && sha256sum install.sh && BONPLAND_SOURCE=$PWD bash install.sh' 2>&1 | tee out/setup.log
+    gui 'cd .repo && sha256sum install.sh && BONPLAND_SOURCE=$PWD bash install.sh' 2>&1 | tee out/setup.log
   fi
   ;;
 verify)
@@ -170,7 +179,7 @@ verify)
   second=$(grep -E '^[0-9a-f-]{36}$' out/installed-boot.log)
   [[ "$first" != "$second" ]]
   rc=0
-  gui 'bash repo/test/vm-check.sh' 2>&1 | tee out/check.log || rc=1
+  gui 'bash .repo/test/vm-check.sh' 2>&1 | tee out/check.log || rc=1
   shot desktop-dark
   lock dark
   gui 'gsettings set org.gnome.desktop.interface color-scheme default'
@@ -184,8 +193,10 @@ verify)
   key meta_l-i 6; shot settings
   gui 'systemd-run --user --collect gnome-terminal'
   sleep 5; shot terminal
-  gui 'systemd-run --user --collect gtk-launch top.eyver.bonpland.Notes'
-  sleep 8; shot notes
+  gui 'systemd-run --user --unit=vm-notes /usr/local/share/bonpland-notes/bonpland-notes'
+  sleep 12
+  gui 'systemctl --user is-active vm-notes || { journalctl --user -u vm-notes -n 30; exit 1; }' || rc=1
+  shot notes
   gui 'systemd-run --user --collect google-chrome-stable --no-first-run --no-default-browser-check'
   sleep 12; shot chrome
   key meta_l-tab 4; shot mission; key esc
@@ -193,7 +204,7 @@ verify)
   exit "$rc"
   ;;
 photos)
-  gui 'cd repo && bash test/photos.sh vm' 2>&1 | tee out/photos.log | while IFS= read -r line; do
+  gui 'cd .repo && bash test/photos.sh vm' 2>&1 | tee out/photos.log | while IFS= read -r line; do
     echo "$line"
     if [[ $line =~ ^SCREEN:([[:alnum:]_.-]+)$ ]]; then
       shot "photos-${BASH_REMATCH[1]}"

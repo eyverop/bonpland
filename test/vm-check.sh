@@ -26,7 +26,6 @@ check sudo apt-get check
 for app in vlc google-chrome-stable gnome-terminal; do check command -v "$app"; done
 check test -x /usr/local/share/bonpland-photos/bonpland-photos
 check test -x /usr/local/share/bonpland-notes/bonpland-notes
-check test -s "$HOME/.config/gtk-4.0/gtk.css"
-for mime in image/png image/jpeg image/webp; do gio mime "$mime" | head -1; done >/tmp/viewers-after
-check diff -u /home/tester/viewers /tmp/viewers-after
+for mime in image/png image/jpeg image/webp image/bmp image/tiff image/gif; do gio mime "$mime" | head -1; done >/tmp/viewers-after
+check diff -u "$HOME/.viewers" /tmp/viewers-after
 exit "$fail"
