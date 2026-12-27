@@ -238,7 +238,9 @@ def shell(mouse):
     js(f"""(() => {{ const seat = (imports.gi.Clutter.get_default_backend?.() ?? global.stage.get_context().get_backend()).get_default_seat(); // the second one, since GNOME 51
       global.testPointer = seat.create_virtual_device(imports.gi.Clutter.InputDeviceType.POINTER_DEVICE);
       global.testKeys = seat.create_virtual_device(imports.gi.Clutter.InputDeviceType.KEYBOARD_DEVICE);
-      Main.overview.hide(); {window}.activate(global.get_current_time()); return 1; }})()""")
+      Main.overview.hide(); {window}.activate(global.get_current_time());
+      const r = {window}.get_frame_rect(); // in the middle, where the overview shows it too: GNOME 46 opens it on the left
+      {window}.move_frame(true, (global.stage.width - r.width) >> 1, (global.stage.height - r.height) >> 1); return 1; }})()""")
     time.sleep(1)
 
     def screenshot(name):
@@ -358,8 +360,6 @@ def shell(mouse):
     js('[Main.overview.show()]')
     time.sleep(1)
     assert js('Main.overview.visible'), 'the overview does not open'
-    point(middle[0] + 1, middle[1]) # until it moves, GNOME 46 does not see the window under it
-    time.sleep(0.2)
     js("['PRESSED', 'RELEASED'].map(state => global.testPointer.notify_button(global.get_current_time() * 1000, 2, imports.gi.Clutter.ButtonState[state]))")
     mouse.click(held=0.02)
     time.sleep(0.4)
