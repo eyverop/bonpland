@@ -63,13 +63,16 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 每次更改都会在以下版本的干净容器中安装，启动真实的 GNOME Shell 并检查扩展。点击链接即可直接下载官方镜像（64 位 PC）：
 
-| Ubuntu | GNOME | 结果 | 下载 |
+| 系统 | GNOME | 结果 | 下载 |
 |---|---|---|---|
 | 22.04 LTS | 42 | 没有右侧时钟、系统菜单、应用菜单、调度中心效果和右上角音量 | [ISO，4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
 | 24.04 LTS | 46 | 除应用菜单外的全部功能 | [ISO，6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | 全部功能。Canonical 已停止更新此版本 | [ISO，5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | 全部功能 | [ISO，6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
 | 26.10 | 51 | 没有 Dash2Dock 和 Search Light（尚不支持 GNOME 51），保留 Ubuntu Dock，位于底部 | [ISO，6.6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
+| Debian 13 | 48 | 除登录界面外的全部功能。手动检查，并非每次更改都测试 | [ISO，0.8 GB](https://www.debian.org/download) |
+
+Debian 最轻巧：镜像在安装过程中下载其余部分。安装时请将 root 密码留空，这样你的用户才能使用 `sudo`，选择 GNOME，并在运行上面的命令之前执行 `sudo apt install curl`。
 
 需要 GNOME 桌面，即 Ubuntu 的标准桌面。在 Kubuntu、Xubuntu 或 Ubuntu Server 上，脚本会直接停止，不做任何更改。
 

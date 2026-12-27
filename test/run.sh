@@ -154,6 +154,10 @@ if (( want > 5 )); then # the volume in the top right corner, the overview witho
   echo "overview over the whole wallpaper: $frames"; [[ $frames == *'"true '* ]] || fail "the overview shrinks the wallpaper"
   call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.hide()' >/dev/null; sleep 2
 fi
+if [[ -d ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com ]]; then
+  apps=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => { const all = [], walk = a => { if (a.mapped && /^view-app-grid/.test(a.icon_name ?? '') && a.get_paint_opacity() > 0) all.push(a.icon_name); a.get_children().forEach(walk); }; walk(Main.uiGroup); return [all.includes('view-app-grid'), ...all].join(' '); })()")
+  echo "Apps in the dock, in colour: $apps"; [[ $apps == *'"true '* ]] || fail "the dock has no Apps icon in colour"
+fi
 # Minimizing Files must end in the icon of Files, and the menu of the application must look like one of macOS.
 WAYLAND_DISPLAY=wayland-0 nautilus --new-window "$HOME" >/dev/null 2>&1 &
 win="global.get_window_actors().find(a => /nautilus/i.test(a.meta_window.get_wm_class() ?? ''))"

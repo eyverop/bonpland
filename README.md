@@ -63,13 +63,16 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 Every change is installed on these versions in a clean container, where a real GNOME Shell starts and the extensions are checked. The links download the official image (64-bit PC) directly:
 
-| Ubuntu | GNOME | Result | Download |
+| System | GNOME | Result | Download |
 |---|---|---|---|
 | 22.04 LTS | 42 | No clock on the right, system menu, application menus, Mission Control or volume in the corner | [ISO, 4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
 | 24.04 LTS | 46 | Everything but the application menus | [ISO, 6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | Everything. Canonical no longer updates this version | [ISO, 5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | Everything | [ISO, 6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
 | 26.10 | 51 | No Dash2Dock or Search Light, which do not support GNOME 51 yet: Ubuntu Dock stays, at the bottom | [ISO, 6.6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
+| Debian 13 | 48 | Everything but the login screen. Checked by hand, not on every change | [ISO, 0.8 GB](https://www.debian.org/download) |
+
+Debian is the lightest one: its image downloads the rest while it installs. Leave the root password empty in the installer, so that your user can use `sudo`, choose GNOME, and before the line above run `sudo apt install curl`.
 
 It needs the GNOME desktop, the standard one in Ubuntu. On Kubuntu, Xubuntu or Ubuntu Server it stops without changing anything.
 

@@ -10,7 +10,7 @@ main() {
   die()  { printf '\033[1;31m  x %s\033[0m\n' "$*" >&2; exit 1; }
 
   (( EUID != 0 )) || die "Run it as your normal user, without sudo. It asks for the password itself."
-  command -v apt-get >/dev/null || die "This script is for Ubuntu."
+  command -v apt-get >/dev/null || die "This script is for Ubuntu and Debian."
   command -v gnome-shell >/dev/null || die "GNOME Shell is not installed. Kubuntu, Xubuntu and Ubuntu Server need: sudo apt install ubuntu-desktop"
   [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]] || die "Open a terminal inside the desktop session and run it there."
 
@@ -61,6 +61,8 @@ main() {
   patch_extension dash2dock-lite@icedman.github.com integrations.js "/case 'bottom':/,/break;/{s/y = \(dock.*\);/y += ofs; h = Math.max(0, \1 - y);/;s/x += ofs;/w = 2 * ofs;/}"
   patch_extension dash2dock-lite@icedman.github.com extension.js 's/x += (sz \/ 2) \*/w = sz */; s/\/\/ y += sz\/2;/y += w \/ 2; h = Math.max(0, h - w \/ 2);/' # the same on GNOME 42
   patch_extension dash2dock-lite@icedman.github.com apps/calendar.js "s/day_color = '#000000'/day_color = '#ff0000'/; s/date_color = '#ff0000'/date_color = '#000000'/; s/^\( *\)16\(,\?\)$/\124\2/; s/DejaVuSans/SF Pro Display/"
+  # The theme has the Apps icon of macOS, but the dock asks for the outline, dark dots over the dark dock.
+  patch_extension dash2dock-lite@icedman.github.com animator.js "s/let icon_name = icon._icon.icon_name;/let icon_name = icon._icon.icon_name?.replace(\/^view-app-grid.*\/, 'view-app-grid');/"
   add_extension compiz-alike-magic-lamp-effect@hermes83.github.com
   # On GNOME 42 it hides its object, and Dash2Dock cannot tell it where the icon is.
   patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js 's/^function init() {}/function init() { return new CompizMagicLampEffectExtension(); }/; s/\(dashIcon = .*y: \)\(monitor.*\), width: 0, height: 0}/\1transformed_position[1], width: 0, height: \2 - transformed_position[1]}/'
@@ -87,6 +89,10 @@ main() {
 #panel, #panel:overview { background-color: transparent !important; }
 /* Blur my Shell darkens the menus, but not this text of the theme, which was dark on dark. */
 .bms-popup-background-dark .message-list-placeholder, .bms-popup-background-transparent .message-list-placeholder { color: rgba(255, 255, 255, 0.55); }
+/* The same in the application switcher. As in macOS, only the chosen application shows its name. */
+.bms-popup-background-dark .switcher-list .item-box { color: rgba(255, 255, 255, 0.9); }
+.bms-popup-background-dark .switcher-list .item-box .alt-tab-app { color: transparent; }
+.bms-popup-background-dark .switcher-list .item-box:selected .alt-tab-app { color: rgba(255, 255, 255, 0.9); }
 /* macOS: a title of the bar only lights up while its menu is open. */
 #panel .panel-button:hover, #panel .panel-button:hover.clock-display .clock { box-shadow: none; }
 #panel .panel-button:active, #panel .panel-button:checked, #panel .panel-button:active.clock-display .clock, #panel .panel-button:checked.clock-display .clock { box-shadow: inset 0 0 0 1000px rgba(255, 255, 255, 0.28); }
@@ -460,6 +466,7 @@ animation-spread=0.23
 lamp-app-animation=true
 open-app-animation=true
 apps-icon=true
+apps-icon-front=true
 running-indicator-style=2
 calendar-icon=true
 
@@ -496,7 +503,7 @@ dock = [  # left to right; the first one installed of each row
     ['org.gnome.eog', 'org.gnome.Loupe'],
     ['org.gnome.Totem', 'org.gnome.Showtime'],
     ['org.gnome.Calendar'],
-    ['firefox_firefox', 'firefox', 'org.mozilla.firefox'],
+    ['firefox_firefox', 'firefox', 'firefox-esr', 'org.mozilla.firefox'],
     ['org.gnome.Shotwell', 'shotwell'],
     ['org.gnome.Ptyxis', 'org.gnome.Terminal'],
     ['org.gnome.SystemMonitor', 'gnome-system-monitor', 'net.nokyan.Resources'],
