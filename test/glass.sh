@@ -8,6 +8,7 @@ systemctl --user mask --runtime --now xdg-desktop-portal xdg-desktop-portal-gnom
 export XDG_CURRENT_DESKTOP=ubuntu:GNOME WAYLAND_DISPLAY=wayland-0 GDK_BACKEND=wayland ADW_DISABLE_PORTAL=1 GDK_DEBUG=no-portals
 if command -v dbus-update-activation-environment >/dev/null; then dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP WAYLAND_DISPLAY GDK_BACKEND ADW_DISABLE_PORTAL GDK_DEBUG
 else systemctl --user import-environment XDG_CURRENT_DESKTOP WAYLAND_DISPLAY GDK_BACKEND ADW_DISABLE_PORTAL GDK_DEBUG; fi # 26.10
+[[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu # its dock, in 26.10
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/glass.log 2>&1 & pid=$!
 bad=0
 timeout "${GLASS_TIME:-400}" python3 "$here/glass.py" "$@" || bad=1

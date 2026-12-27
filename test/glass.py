@@ -1,6 +1,7 @@
 """glass.py: Liquid Glass and the look of the icons on a running GNOME Shell: each switch applies at once, the glass bends what is behind it,
 and off it leaves nothing. Then the switches in Settings. With "shots", only pictures to look at."""
 import json, os, statistics, subprocess, sys, time
+from pathlib import Path
 import gi
 from gi.repository import Gio, GLib
 
