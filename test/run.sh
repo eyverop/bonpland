@@ -54,7 +54,6 @@ mkdir -p "$dock"; echo mine > "$dock/stylesheet.css"
 login=/usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource
 cp "$login" /tmp/login.gresource
 flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user -y --noninteractive flathub org.gtk.Gtk3theme.Adwaita-dark >/dev/null # any runtime tells the architecture
 flatpak override --user --env=MINE=1
 
 # It restarts at the end only on a terminal, when nothing failed and nobody presses Ctrl+C.
