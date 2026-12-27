@@ -6,9 +6,11 @@ if [[ $version != inside ]]; then
   docker run --name copy "ubuntu:$version" bash -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends sudo cron timeshift udev >/dev/null'
   truncate -s 9G /mnt/copy.img
   echo 'type=83' | sfdisk -q /mnt/copy.img
-  disk=$(losetup -fP --show /mnt/copy.img); mkfs.ext4 -q "${disk}p1"; udevadm settle
-  mkdir -p "$root"; mount "${disk}p1" "$root"
-  docker export copy | tar -x -C "$root"
+  # In a volume, as when Ubuntu encrypts the disk. Timeshift ignores what is right on a loop device.
+  command -v pvcreate >/dev/null || apt-get install -y -qq lvm2 >/dev/null
+  disk=$(losetup -fP --show /mnt/copy.img); vgcreate -q copy "${disk}p1"; lvcreate -q -l 100%FREE -n root copy; mkfs.ext4 -q /dev/copy/root; udevadm settle
+  mkdir -p "$root"; mount /dev/copy/root "$root"
+  docker export copy | tar -x -C "$root"; ln -sf ../proc/self/mounts "$root/etc/mtab"
   sed '$d' "$here/../install.sh" > "$root/parts.sh"; cp "$0" "$root/copy.sh"
   for dir in dev sys run/udev; do mkdir -p "$root/$dir"; mount --bind "/$dir" "$root/$dir"; done
   # Going back ends in a restart, and here it would be the one of the whole machine.

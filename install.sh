@@ -512,7 +512,8 @@ INI
 
 remember_last() { # An install older than --update did not write it down: its settings are in the version of that time.
   mkdir -p "$last"
-  [[ -e $last/extensions ]] || ls "$data/gnome-shell/extensions" > "$last/extensions"
+  # One that the user removed is still in the list of the desktop.
+  [[ -e $last/extensions ]] || { ls "$data/gnome-shell/extensions"; gsettings get org.gnome.shell enabled-extensions | grep -oE "[^' ]+@[^' ]+"; } | sort -u > "$last/extensions"
   [[ ! -e $last/settings.ini ]] || return 0
   curl -fsSL --retry 5 https://raw.githubusercontent.com/eyverop/bonpland/25690e0/install.sh | sed -n '/^settings() {/,/^}/p' > "$work/before.sh"
   # shellcheck source=/dev/null
