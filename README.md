@@ -16,6 +16,8 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 It asks for your password once. When everything is installed, the computer restarts after 20 seconds: save your work first, or press <kbd>Ctrl</kbd>+<kbd>C</kbd> to restart later. If something fails, it tells you and does not restart.
 
+The first time, it starts by copying the whole system with Timeshift, which can take several minutes. If the disk has no room for the copy, it says so and goes on without it.
+
 ## What it does
 
 It starts from the setup in [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg) by Datastream, with the values read from the screen, and then goes closer to macOS than the video does:
@@ -30,6 +32,8 @@ It starts from the setup in [I Turned my Linux into MacOS](https://www.youtube.c
 | Volume and brightness | In the top right corner, not over the dock |
 | Theme | Shell `MacTahoe-Light`, applications `MacTahoe-Dark-solid`, and the GTK 4 and Firefox versions, with a blue accent |
 | Light and dark | Theme and icons follow the Dark Style switch of the desktop |
+| Snipping bar | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> opens a glass bar: snip a rectangle, a freeform, a window or the screen, draw on it, record, pick a colour, or copy the text of an image. Snips are copied and saved at once |
+| Notes | Opens where you left it: same tabs, same text, even after a crash, and it never asks to save. It has folders, tags, checklists, tables, pictures and search, and edits `.txt` files. Everything stays on your computer |
 | Terminal | The colours of the theme and a slightly clear background, instead of Ubuntu's purple |
 | Desktop | Without the Home folder, new icons from the right. The space bar previews a file in Files |
 | Rest of the theme | All its variants, to choose in Tweaks: light and dark, solid, 9 accents, 2 styles of window buttons and the Nord scheme. The login screen, LibreWolf, Floorp, Flatpak applications and Dash to Dock are themed too, if you have them |
@@ -59,6 +63,16 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 | `-f` | Fixed accent colour |
 | `-HD` | Sizes for high definition screens |
 
+## Update
+
+This line brings the latest theme, icons and extensions, and what is new in bonpland:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --update
+```
+
+It keeps what you changed: settings, colours, the dock, the extensions you turned off or removed, and your Firefox preferences. The options of the theme that you chose are used again. The install line does the opposite: it sets everything as on the first day.
+
 ## Compatibility
 
 Every change is installed on these versions in a clean container, where a real GNOME Shell starts and the extensions are checked. The links download the official image (64-bit PC) directly:
@@ -86,13 +100,23 @@ Before it changes a setting, it saves all of them in `~/.local/share/bonpland/ba
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
-It also puts back Ubuntu's login screen. Then log out and back in. The extensions, themes, icons and packages stay on the disk, unused.
+It also puts back Ubuntu's login screen and removes Notes, but not what you wrote in it. Then log out and back in. The extensions, themes, icons and packages stay on the disk, unused.
 
-The login screen is one for the whole computer, so the other users see it too. On Ubuntu 22.04 and 24.04 it shares its style with the desktop, so their top bar and menus change as well. When Ubuntu updates its own theme, that screen goes back to normal: run the install line again to theme it.
+The login screen is one for the whole computer, so the other users see it too. On Ubuntu 22.04 and 24.04 it shares its style with the desktop, so their top bar and menus change as well. When Ubuntu updates its own theme, that screen goes back to normal: run the update line to theme it.
+
+### The whole system
+
+If the desktop does not start, or you want the packages back as they were too, go back to the copy made before the first install. Your files in `/home` stay as they are now. In a terminal, or in the text console that <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F3</kbd> opens, run:
+
+```sh
+sudo timeshift --restore
+```
+
+Choose the copy called "Before bonpland" and accept the options it proposes. To delete the copies and free their space: `sudo timeshift --delete-all`.
 
 ## Credits
 
-The look is the work of others, downloaded from their own pages when you run the script: [MacTahoe theme](https://github.com/vinceliuice/MacTahoe-gtk-theme) and [icons](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) and [Search Light](https://github.com/icedman/search-light) by icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) and [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) by Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) by Unmade, and the authors of each extension. San Francisco is Apple's font and has its own licence; this repository does not include it. Not affiliated with Apple or Canonical.
+The look is the work of others, downloaded from their own pages when you run the script: [MacTahoe theme](https://github.com/vinceliuice/MacTahoe-gtk-theme) and [icons](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) and [Search Light](https://github.com/icedman/search-light) by icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) and [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) by Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) by Unmade, the interface of Notes, from [NotesCTL](https://github.com/viticci/notesctl), and the authors of each extension. San Francisco is Apple's font and has its own licence; this repository does not include it. Not affiliated with Apple or Canonical.
 
 The name: Lake Tahoe first appeared on a map as Lake Bonpland, after the botanist Aimé Bonpland.
 

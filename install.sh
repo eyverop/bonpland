@@ -22,16 +22,31 @@ main() {
   dash_to_dock=dash-to-dock@micxgx.gmail.com
   flatpak_theme=org.gtk.Gtk3theme.MacTahoe
   style_service=$HOME/.config/systemd/user/bonpland-style.service
+  notes_app=top.eyver.bonpland.Notes
+  notes_program=/usr/local/share/bonpland-notes
+  notes_profile=/etc/apparmor.d/bonpland-notes
+  notes_menu=$HOME/.config/global-menu/shortcuts/apps/bonpland-notes.json
+  # What the last install left, to tell it from what the user changed: its settings, its extensions and the options of the theme.
+  last=$data/bonpland/last
   [[ ${1:-} != --restore ]] || { restore; exit; }
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
+  update=
+  if [[ ${1:-} == --update ]]; then
+    [[ -n $(first_backup) ]] || die "There is nothing to update: run the install line first."
+    update=1; shift
+    if (( $# == 0 )) && [[ -s $last/options ]]; then mapfile -t options < "$last/options"; set -- "${options[@]}"; fi
+    remember_last
+  fi
 
   # Runs a noisy upstream script quietly. stdin is closed because it may be this very script;
   # The theme installer aborts on a terminal it cannot animate, and on Ubuntu 25.10 "logname" can give it no user.
   quiet() { ${as_root:-} env TERM=xterm SUDO_USER="$(id -un)" bash "$@" </dev/null >"$work/log" 2>&1 || { failure "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
 
-  say "Installing packages (GNOME $shell)"
   sudo apt-get update -qq </dev/null
+  [[ -n $(first_backup) ]] || copy_system
+
+  say "Installing packages (GNOME $shell)"
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl unzip sassc procps psmisc dconf-cli \
     libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi imagemagick \
     gnome-tweaks gnome-shell-extension-manager gnome-sushi </dev/null >/dev/null
@@ -152,12 +167,28 @@ CSS
   done
   fc-cache -f "$data/fonts"
 
+  say "Installing Notes"
+  add_notes
+
   say "Applying the settings"
-  # What the video leaves untouched must be at its default too.
-  for name in blur-my-shell dash2dock-lite search-light; do dconf reset -f "/org/gnome/shell/extensions/$name/"; done
-  settings | dconf load /
-  enable_extensions "${extensions[@]}"
+  settings > "$work/settings.ini"
+  if [[ -n $update ]]; then
+    changed_settings > "$work/changed.ini"
+    dconf load / < "$work/changed.ini"
+    mapfile -t new < <(printf '%s\n' "${extensions[@]}" | grep -vxFf "$last/extensions")
+    enable_extensions "${new[@]}"
+  else
+    # What the video leaves untouched must be at its default too.
+    for name in blur-my-shell dash2dock-lite search-light; do dconf reset -f "/org/gnome/shell/extensions/$name/"; done
+    dconf load / < "$work/settings.ini"
+    enable_extensions "${extensions[@]}"
+  fi
   follow_style
+  mkdir -p "$last"
+  cp "$work/settings.ini" "$last/"
+  { [[ -z $update ]] || cat "$last/extensions"; printf '%s\n' "${extensions[@]}"; } | sort -u > "$work/extensions"
+  mv "$work/extensions" "$last/"
+  { (( $# == 0 )) || printf '%s\n' "$@"; } > "$last/options"
 
   say "Done. Your old settings: $backup"
   echo "    Search: Ctrl+Super+Space. Snip, record, read text or pick a colour: Super+Shift+S."
@@ -178,16 +209,36 @@ restart_computer() { # Only when everything worked and someone is looking. It is
   systemctl reboot || warn "The computer did not restart. Do it yourself to see the changes."
 }
 
+first_backup() { find "$data/bonpland" -maxdepth 1 -name 'backup-*' 2>/dev/null | sort | head -1 || true; }
+
+copy_system() { # A restore point of the whole system, before the first change. The files of the users, in /home, are not in it.
+  local root type used free home=0 need options=(--create --scripted --comments "Before bonpland")
+  read -r root type < <(findmnt -no SOURCE,FSTYPE /)
+  [[ $root == /dev/* ]] || { warn "No copy of the system: Timeshift does not work with this kind of disk ($type)."; return 0; }
+  # Someone who already uses Timeshift keeps their own disk, and Btrfs with the names of Ubuntu needs no room.
+  if [[ ! -e /etc/timeshift/timeshift.json && ! -e /etc/timeshift.json && $root != *'[/@]' ]]; then
+    read -r used free < <(df -B1 --output=used,avail / | tail -1)
+    [[ $(df --output=source /home | tail -1) != "$(df --output=source / | tail -1)" ]] || home=$(sudo du -sxB1 /home 2>/dev/null | cut -f1)
+    need=$(( used - home + 5 * 1024 ** 3 )) # and what this script installs
+    (( free > need )) || { warn "No copy of the system: it needs $(numfmt --to=iec "$need") free and there are $(numfmt --to=iec "$free")."; return 0; }
+    options+=(--rsync --snapshot-device "${root%%[*}") # on its own it takes the first partition, which can be /boot
+  fi
+  say "Copying the whole system with Timeshift, to be able to go back (several minutes)"
+  { sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq timeshift && sudo timeshift "${options[@]}"; } </dev/null >"$work/log" 2>&1 || true
+  [[ $(sudo timeshift --list --scripted 2>/dev/null </dev/null) == *"Before bonpland"* ]] || { failure "The copy of the system failed:"; tail -15 "$work/log" >&2; }
+}
+
 restore() { # Leaves everything as the oldest backup, the one from before the first install.
   local profile
-  backup=$(find "$data/bonpland" -maxdepth 1 -name 'backup-*' 2>/dev/null | sort | head -1)
+  backup=$(first_backup)
   [[ -n $backup && -f $backup/dconf.ini ]] || die "There is no backup in $data/bonpland."
   [[ ! -d $backup/firefox ]] || ! pidof firefox firefox-bin >/dev/null || die "Close Firefox and run this again."
   say "Restoring $backup"
   # Only if it is not Ubuntu's own file. It comes from the package because Ubuntu may have been updated since.
   [[ $(dpkg --verify yaru-theme-gnome-shell 2>/dev/null) != *"$login_theme"* ]] || restore_login_theme
   systemctl --user disable --now "${style_service##*/}" 2>/dev/null || true
-  rm -f "$style_service" "$data/bonpland/style.sh"
+  rm -rf "$style_service" "$data/bonpland/style.sh" "$last"
+  remove_notes
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
   rm -rf "$HOME/.config/gtk-4.0"
@@ -214,6 +265,7 @@ supports() { # DIR: does the extension declare the running GNOME version?
 
 add_extension() { # UUID [GITHUB_REPO used when extensions.gnome.org has no build for this GNOME]
   local dir=$work/$1
+  [[ -z $update || -d $data/gnome-shell/extensions/$1 ]] || ! grep -qxF "$1" "$last/extensions" || return 0 # the user removed it
   mkdir -p "$dir" "$data/gnome-shell/extensions"
   curl -fsSL --retry 5 -o "$dir.zip" "https://extensions.gnome.org/download-extension/$1.shell-extension.zip?shell_version=$shell"
   unzip -q "$dir.zip" -d "$dir"
@@ -250,6 +302,31 @@ patch_extension() { # UUID FILE SED_SCRIPT: where that extension is not installe
   [[ ! -e $file ]] || sed -i "$3" "$file"
 }
 
+add_notes() { # The program is for every user of the computer; what each one writes stays in ~/.local/share/bonpland-notes.
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-gi gir1.2-webkit-6.0 desktop-file-utils </dev/null >/dev/null || { failure "Notes was not installed."; return 0; }
+  sudo rm -rf "$notes_program"
+  sudo install -D -m 644 -t "$notes_program" "$source"/notes/{store.py,search.py,index.html,LICENSE,THIRD_PARTY_LICENSES.txt}
+  sudo install -m 755 "$source/notes/app.py" "$notes_program/"
+  sudo /usr/bin/python3 -m compileall -q "$notes_program" # nobody else can write there, and it opens sooner
+  sudo install -D -m 644 -t /usr/local/share/applications "$source/notes/$notes_app.desktop"
+  sudo install -D -m 644 -t /usr/local/share/icons/hicolor/scalable/apps "$source/notes/$notes_app.svg"
+  sudo update-desktop-database -q /usr/local/share/applications
+  if [[ -e /etc/apparmor.d/abi/4.0 ]]; then # since 24.04
+    sudo install -m 644 "$source/notes/apparmor" "$notes_profile"
+    sudo apparmor_parser -r "$notes_profile" 2>/dev/null || echo "    Notes will open after a restart."
+  fi
+  install -D -m 644 "$source/notes/global-menu.json" "$notes_menu" # its menus in the top bar
+}
+
+remove_notes() {
+  rm -f "$notes_menu"
+  [[ -e $notes_program ]] || return 0
+  [[ ! -e $notes_profile ]] || sudo apparmor_parser -R "$notes_profile" 2>/dev/null || true
+  sudo rm -rf "$notes_program" "$notes_profile" /usr/local/share/{"applications/$notes_app.desktop","icons/hicolor/scalable/apps/$notes_app.svg"}
+  sudo update-desktop-database -q /usr/local/share/applications || true
+  [[ ! -e $data/bonpland-notes ]] || echo "    Your notes stay in $data/bonpland-notes."
+}
+
 connect_flatpak() {
   command -v flatpak >/dev/null || return 0
   flatpak override --user --filesystem=xdg-config/gtk-3.0 --filesystem=xdg-config/gtk-4.0
@@ -281,7 +358,7 @@ firefox_profiles() { # every place where the theme script looks for them
 }
 
 install_firefox_theme() {
-  local profile item saved skipped="Firefox theme skipped"
+  local profile item saved mine=() skipped="Firefox theme skipped"
   command -v firefox >/dev/null || flatpak info org.mozilla.firefox >/dev/null 2>&1 || { warn "$skipped: Firefox is not installed."; return 0; }
   if pidof firefox firefox-bin >/dev/null; then
     printf '  Close Firefox and press Enter to theme it too... '
@@ -301,7 +378,15 @@ install_firefox_theme() {
       }
     done
   done < <(firefox_profiles)
+  if [[ -n $update ]]; then # what the user may have changed since: the preferences and the file for their own style
+    while read -r profile; do
+      grep -qs legacyUserProfileCustomizations "$profile/user.js" || continue
+      for item in user.js chrome/customChrome.css; do [[ ! -f $profile/$item ]] || mine+=("$profile/$item"); done
+    done < <(firefox_profiles)
+    (( ${#mine[@]} == 0 )) || tar -cPf "$work/firefox.tar" "${mine[@]}"
+  fi
   quiet "$work/theme/tweaks.sh" -f || warn "$skipped: its installer failed (see above)."
+  [[ ! -e $work/firefox.tar ]] || tar -xPf "$work/firefox.tar"
 }
 
 follow_style() { # The theme is installed as light or dark; this makes it follow the switch of the desktop.
@@ -520,8 +605,40 @@ print(json.dumps([{'id': name, 'tiles': [dict(zip(('x', 'y', 'width', 'height', 
 PY
 }
 
+remember_last() { # An install older than --update did not write it down: its settings are in the version of that time.
+  mkdir -p "$last"
+  # One that the user removed is still in the list of the desktop.
+  [[ -e $last/extensions ]] || { ls "$data/gnome-shell/extensions"; gsettings get org.gnome.shell enabled-extensions | grep -oE "[^' ]+@[^' ]+"; } | sort -u > "$last/extensions"
+  [[ ! -e $last/settings.ini ]] || return 0
+  curl -fsSL --retry 5 https://raw.githubusercontent.com/eyverop/bonpland/25690e0/install.sh | sed -n '/^settings() {/,/^}/p' > "$work/before.sh"
+  # shellcheck source=/dev/null
+  (source "$work/before.sh"; settings) > "$work/before.ini"
+  mv "$work/before.ini" "$last/settings.ini"
+}
+
+changed_settings() { # What this version sets in another way than the last one, only where the user still has the value of the last one.
+  /usr/bin/python3 - "$last/settings.ini" "$work/settings.ini" <<'PY'
+import subprocess, sys
+from gi.repository import GLib
+
+def read(text):
+    ini, values = GLib.KeyFile(), {}
+    ini.load_from_data(text, len(text.encode()), GLib.KeyFileFlags.NONE)
+    for section in ini.get_groups()[0]:
+        for key in ini.get_keys(section)[0]:
+            values[section, key] = GLib.Variant.parse(None, ini.get_value(section, key), None, None).print_(True)
+    return values
+
+last, new = (read(open(name, encoding='utf-8').read()) for name in sys.argv[1:])
+now = read(subprocess.run(['dconf', 'dump', '/'], check=True, capture_output=True, text=True).stdout)
+for (section, key), value in new.items():
+    if now.get((section, key)) == last.get((section, key)) != value:
+        print(f'[{section}]\n{key}={value}')
+PY
+}
+
 enable_extensions() { # Adds to the user's own extensions, pins the dock apps that exist here and sets what depends on what is installed.
-  /usr/bin/python3 - "$@" <<'PY' # not the one of a virtualenv or conda, which has no gi
+  UPDATE=$update /usr/bin/python3 - "$@" <<'PY' # not the one of a virtualenv or conda, which has no gi
 import os, sys, uuid
 from gi.repository import Gio
 
@@ -536,23 +653,6 @@ enabled = [e for e in enabled if e not in others]
 disabled = [e for e in shell.get_strv('disabled-extensions') if e not in ours + others] + others
 shell.set_strv('enabled-extensions', enabled + ours)
 shell.set_strv('disabled-extensions', disabled)
-shell.set_boolean('disable-user-extensions', False)
-
-dirs = [os.path.expanduser('~/.local/share')]
-dirs += os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':') + ['/var/lib/snapd/desktop']
-dock = [  # left to right; the first one installed of each row
-    ['org.gnome.Nautilus'],
-    ['org.gnome.eog', 'org.gnome.Loupe'],
-    ['org.gnome.Totem', 'org.gnome.Showtime'],
-    ['org.gnome.Calendar'],
-    ['firefox_firefox', 'firefox', 'firefox-esr', 'org.mozilla.firefox'],
-    ['org.gnome.Shotwell', 'shotwell'],
-    ['org.gnome.Ptyxis', 'org.gnome.Terminal'],
-    ['org.gnome.SystemMonitor', 'gnome-system-monitor', 'net.nokyan.Resources'],
-]
-exists = lambda app: any(os.path.exists(f'{d}/applications/{app}.desktop') for d in dirs)
-pinned = [next(filter(exists, row), None) for row in dock]
-shell.set_strv('favorite-apps', [f'{app}.desktop' for app in pinned if app])
 
 if 'kiwi@kemma' in ours:
     # Its clock and notifications in the corner, windows that open with a quick fade, the bar at the top edge in full screen
@@ -565,6 +665,28 @@ if 'kiwi@kemma' in ours:
             kiwi.set_boolean(key, key in ('move-calendar-right', 'keep-notification-panel', 'reduce-window-animations', 'panel-hover-fullscreen', 'skip-overview-on-login'))
     if schema.has_key('notification-indicator-style'):
         kiwi.set_string('notification-indicator-style', 'symbolic') # not a red dot
+
+if os.environ['UPDATE']: # the rest belongs to the user since the first install
+    Gio.Settings.sync()
+    sys.exit()
+shell.set_boolean('disable-user-extensions', False)
+
+dirs = [os.path.expanduser('~/.local/share')]
+dirs += os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':') + ['/var/lib/snapd/desktop']
+dock = [  # left to right; the first one installed of each row
+    ['org.gnome.Nautilus'],
+    ['org.gnome.eog', 'org.gnome.Loupe'],
+    ['org.gnome.Totem', 'org.gnome.Showtime'],
+    ['org.gnome.Calendar'],
+    ['top.eyver.bonpland.Notes'],
+    ['firefox_firefox', 'firefox', 'firefox-esr', 'org.mozilla.firefox'],
+    ['org.gnome.Shotwell', 'shotwell'],
+    ['org.gnome.Ptyxis', 'org.gnome.Terminal'],
+    ['org.gnome.SystemMonitor', 'gnome-system-monitor', 'net.nokyan.Resources'],
+]
+exists = lambda app: any(os.path.exists(f'{d}/applications/{app}.desktop') for d in dirs)
+pinned = [next(filter(exists, row), None) for row in dock]
+shell.set_strv('favorite-apps', [f'{app}.desktop' for app in pinned if app])
 
 # Terminal: the colours of the theme and a slightly clear background, instead of Ubuntu's purple.
 installed = lambda name: Gio.SettingsSchemaSource.get_default().lookup(name, True)
