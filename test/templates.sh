@@ -6,7 +6,7 @@ fail() { echo "FAIL: templates: $*" >&2; exit 1; }
 # shellcheck disable=SC1090
 source <(sed '$d' "$here/../install.sh")
 HOME=$(mktemp -d); export HOME; unset XDG_CONFIG_HOME
-source=$here/.. data=$HOME/.local/share
+export source=$here/.. data=$HOME/.local/share update= # for the functions of install.sh
 mkdir -p "$HOME/.config"
 for case in "en_US.UTF-8:Text Document.txt:Word Document.docx:Excel Spreadsheet.xlsx" "es_CO.UTF-8:Documento de texto.txt:Documento de Word.docx:Hoja de cálculo de Excel.xlsx" "zh_CN.UTF-8:文本文档.txt:Word 文档.docx:Excel 工作表.xlsx"; do
   IFS=: read -r language text word excel <<<"$case"

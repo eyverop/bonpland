@@ -8,7 +8,7 @@ if [[ $version != inside ]]; then
   echo 'type=83' | sfdisk -q /mnt/copy.img
   # In a volume, as when Ubuntu encrypts the disk. Timeshift ignores what is right on a loop device.
   command -v pvcreate >/dev/null || apt-get install -y -qq lvm2 >/dev/null
-  disk=$(losetup -fP --show /mnt/copy.img); vgcreate -q copy "${disk}p1"; lvcreate -q -l 100%FREE -n root copy; mkfs.ext4 -q /dev/copy/root; udevadm settle
+  disk=$(losetup -fP --show /mnt/copy.img); udevadm settle; vgcreate -q copy "${disk}p1"; lvcreate -q -l 100%FREE -n root copy; mkfs.ext4 -q /dev/copy/root; udevadm settle
   mkdir -p "$root"; mount /dev/copy/root "$root"
   docker export copy | tar -x -C "$root"; ln -sf ../proc/self/mounts "$root/etc/mtab"
   echo "UUID=$(blkid -s UUID -o value /dev/copy/root) / ext4 defaults 0 1" > "$root/etc/fstab" # Timeshift reads there where to restore

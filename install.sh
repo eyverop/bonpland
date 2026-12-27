@@ -705,8 +705,6 @@ PY
 
 enable_extensions() { # Adds to the user's own extensions, pins the dock apps that exist here and sets what depends on what is installed.
   UPDATE=$update LAST=$last/settings.ini /usr/bin/python3 - "$@" <<'PY' # not the one of a virtualenv or conda, which has no gi
-import os, sys, uuid
-  /usr/bin/python3 - "$@" <<'PY' # not the one of a virtualenv or conda, which has no gi
 import os, re, sys, uuid
 from gi.repository import Gio
 
