@@ -11,6 +11,8 @@ if [[ $version != inside ]]; then
   disk=$(losetup -fP --show /mnt/copy.img); vgcreate -q copy "${disk}p1"; lvcreate -q -l 100%FREE -n root copy; mkfs.ext4 -q /dev/copy/root; udevadm settle
   mkdir -p "$root"; mount /dev/copy/root "$root"
   docker export copy | tar -x -C "$root"; ln -sf ../proc/self/mounts "$root/etc/mtab"
+  echo "UUID=$(blkid -s UUID -o value /dev/copy/root) / ext4 defaults 0 1" > "$root/etc/fstab" # Timeshift reads there where to restore
+  echo "127.0.0.1 localhost $(hostname)" > "$root/etc/hosts"
   sed '$d' "$here/../install.sh" > "$root/parts.sh"; cp "$0" "$root/copy.sh"
   for dir in dev sys run/udev; do mkdir -p "$root/$dir"; mount --bind "/$dir" "$root/$dir"; done
   # Going back ends in a restart, and here it would be the one of the whole machine.
@@ -33,7 +35,7 @@ name=$(ls /timeshift/snapshots)
 [[ ! -e /timeshift/snapshots/$name/localhost/home/tester/file ]] || fail "the files of the user are in the copy"
 [[ ! -e /etc/cron.d/timeshift-hourly ]] || fail "Timeshift makes copies on its own from now on"
 rm /usr/bin/sudo; echo new > /usr/share/new; echo changed > "$HOME/file"
-timeshift --restore --scripted --yes --verbose --skip-grub --snapshot "$name" --target "$(findmnt -no SOURCE /)" </dev/null > /tmp/restore.log 2>&1 || echo "restore: code $?"
+timeshift --restore --scripted --yes --verbose --skip-grub --snapshot "$name" </dev/null > /tmp/restore.log 2>&1 || echo "restore: code $?"
 [[ -x /usr/bin/sudo && ! -e /usr/share/new ]] || { tail -40 /tmp/restore.log; tail -20 /var/log/timeshift/*restore*; fail "the system did not go back"; }
 [[ $(<"$HOME/file") == changed ]] || fail "going back touched the files of the user"
 echo "OK the system goes back"
