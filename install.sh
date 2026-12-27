@@ -217,7 +217,8 @@ follow() {
   # Only the light or dark part of the name changes, so a colour chosen in Tweaks stays.
   [[ $theme != MacTahoe-* ]] || key set gtk-theme "$(sed -E "s/-(Light|Dark)/-$style/" <<<"$theme")"
   [[ $icons != MacTahoe* ]] || key set icon-theme "$(sed -E "s/-(light|dark)$/-${style,,}/" <<<"$icons")"
-  [[ ! -L $css/gtk.css ]] || ln -sf "$css/gtk-$style.css" "$css/gtk.css" # before GTK 4.20: windows opened from now on
+  # Before GTK 4.20: windows opened from now on. Not only when it is a link, because Kiwi turns it into a file at every login.
+  grep -qs prefers-color-scheme "$css/gtk.css" || ln -sf "$css/gtk-$style.css" "$css/gtk.css"
 }
 follow
 key monitor color-scheme | while read -r _; do follow; done
