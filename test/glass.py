@@ -253,19 +253,25 @@ if os.path.exists('/usr/local/bin/gnome-control-center'):
         subprocess.run(['pkill', '-x', 'gnome-control-c']); time.sleep(2)
     ways = {
         'from a terminal': lambda: subprocess.Popen(['gnome-control-center', 'background']),
-        'from the desktop': lambda: ev("imports.gi.Shell.AppSystem.get_default().lookup_app('gnome-background-panel.desktop').activate(); 1"),
         'by D-Bus': lambda: bus.call_sync('org.gnome.Settings', '/org/gnome/Settings', 'org.gtk.Actions', 'Activate',
             GLib.Variant('(sava{sv})', ('launch-panel', [GLib.Variant('(sav)', ('background', []))], {})), None, Gio.DBusCallFlags.NONE, 20000, None),
+        'from the desktop': lambda: ev("imports.gi.Shell.AppSystem.get_default().lookup_app('gnome-background-panel.desktop').activate(); 1"),
     }
+    def page(name): # the window, without the clock
+        return Picture(f'settings-{name}').box(480, 150, 960, 620, 4)
+    def differ(a, b): return sum(max(abs(i - j) for i, j in zip(p, q)) > 24 for p, q in zip(a, b)) / len(a)
     for name, way in ways.items():
         close(); way(); time.sleep(5)
+        if name == 'by D-Bus': # accessibility does not see this one: it has to look like the one that has the switch
+            until(f'Settings, {name}, has the switch', lambda: differ(page('D-Bus'), first) < 0.02, 15); continue
         found = until(f'Settings, {name}, has the switch', switch, 15)
-        Picture(f'settings-{name.split()[-1]}')
+        shown = page(name.split()[-1])
+        if name == 'from a terminal': first = shown
     if found:
         found.do_action(0); time.sleep(1.5)
         check('it turns the glass off', not ours['liquid-glass'] and not surfaces())
         found.do_action(0); time.sleep(1.5); check('and on', ours['liquid-glass'])
     close(); subprocess.Popen(['/usr/bin/gnome-control-center', 'background']); time.sleep(6)
-    check('without our module Settings opens too', any(True for _ in seen()) and not switch()); Picture('settings-plain'); close()
+    check('without our module Settings opens too', any(True for _ in seen()) and not switch()); plain = differ(page('plain'), first); check('and it looks different', plain > 0.03, round(plain, 3)); close()
 
 sys.exit(bool(failed))

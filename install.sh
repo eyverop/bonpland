@@ -575,9 +575,14 @@ add_photos() {
   sudo install -D -m 644 -t "$photos_program" "$source/photos/index.html" "$source"/{LICENSE,THIRD_PARTY_LICENSES.txt}
   sudo install -m 755 "$work/bonpland-photos" "$photos_program/bonpland-photos.new"
   sudo mv -f "$photos_program/bonpland-photos.new" "$photos_program/bonpland-photos"
+  local type before=()
+  for type in image/{jpeg,png,webp,bmp,tiff,gif}; do before+=("$type $(opens "$type")"); done
   sudo install -D -m 644 -t /usr/local/share/applications "$source/photos/$photos_app.desktop"
   sudo install -D -m 644 -t /usr/local/share/icons/hicolor/scalable/apps "$source/photos/$photos_app.svg"
   sudo update-desktop-database -q /usr/local/share/applications
+  for type in "${before[@]}"; do # Photos edits, and pictures still open in the viewer that they had.
+    [[ -z ${type#* } || $(opens "${type% *}") != "$photos_app.desktop" || ${type#* } == "$photos_app.desktop" ]] || gio mime "${type% *}" "${type#* }" >/dev/null || true
+  done
   if [[ -e /etc/apparmor.d/abi/4.0 ]]; then
     sudo install -m 644 "$source/photos/apparmor" "$photos_profile"
     sudo apparmor_parser -r "$photos_profile" 2>/dev/null || echo "    Photos will open after a restart."

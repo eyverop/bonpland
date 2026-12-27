@@ -96,15 +96,14 @@ def files():
     def menu(name):
         subprocess.Popen(['nautilus', '--select', str(folder / name)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         until(f'Files shows {name}', lambda: ev("!!global.display.focus_window && /nautilus/i.test(global.display.focus_window.get_wm_class() ?? '')")); time.sleep(3)
-        if not old:
-            ev('global.display.focus_window.activate(global.get_current_time())'); key(SHIFT, F10); time.sleep(1.5); shot('files-' + name.replace(' ', '-'))
-            key(UP); key(UP); time.sleep(0.3); shot('files-chosen-' + name.replace(' ', '-')); return key(ENTER)
         boxes = [node.get_extents(Atspi.CoordType.WINDOW) for node in seen() if node.get_name() == name]
         box = next((b for b in boxes if b.width > 0 and b.height > 0), None); print('    ', name, 'is at', [(b.x, b.y, b.width, b.height) for b in boxes])
         if box:
             left, top = ev('(() => { const r = global.display.focus_window.get_frame_rect(); return [r.x, r.y]; })()')
             move(left + box.x + box.width / 2, top + box.y + box.height / 2); button(True, 3); button(False, 3)
-        time.sleep(1); shot('files-' + name.replace(' ', '-'))
+        elif not old: key(SHIFT, F10) # 26.10 does not tell where the icons are
+        time.sleep(1.5); shot('files-' + name.replace(' ', '-'))
+        if not old: key(UP); key(UP); time.sleep(0.3); shot('files-chosen-' + name.replace(' ', '-')); return key(ENTER)
         return {node.get_name(): node for node in seen() if node.get_role() in (Atspi.Role.MENU_ITEM, Atspi.Role.PUSH_BUTTON)}
     text = menu('text.txt')
     if old: check('nothing to edit in a text', 'Edit' not in text and 'Properties' in ' '.join(filter(None, text)), sorted(filter(None, text)))
