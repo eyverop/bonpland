@@ -39,7 +39,7 @@
 .bonpland-widget-solid.bonpland-widget-weather { color: #ffffff; background-gradient-direction: vertical; background-gradient-start: #292b40; background-gradient-end: #40465f; }
 .bonpland-widget-glass { color: rgba(255, 255, 255, 0.82); }
 
-.bonpland-widget-month { padding: 9px 12px 0 12px; }
+.bonpland-widget-month { padding: 16px 12px 0 12px; }
 .bonpland-widget-title { height: 15px; margin-left: 6px; font-size: 11px; font-weight: bold; }
 .bonpland-widget-solid .bonpland-widget-title { color: #fc3c44; }
 .bonpland-widget-header { height: 22px; }

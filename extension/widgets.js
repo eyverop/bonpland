@@ -227,6 +227,7 @@ export class Widgets {
       const x = (index % 2) * (SIZE + GAP) * scale, y = Math.floor(index / 2) * (SIZE + GAP) * scale;
       const card = {name};
       const {content, drawn, open} = build();
+      content.x_expand = content.y_expand = true; // the whole square, from its top
       card.drawing = drawn;
       card.actor = new St.Widget({name: `bonpland-widget-${name}`, layout_manager: new Clutter.BinLayout(), reactive: true, track_hover: false});
       card.actor.set_position(x, y);
@@ -411,11 +412,6 @@ export class Widgets {
         cr.closePath();
         cr.fill();
       }
-      cr.selectFontFace('SF Pro Display', Cairo.FontSlant.NORMAL, Cairo.FontWeight.BOLD);
-      cr.setFontSize(17);
-      const text = `${Math.round(level * 100)}%`, size = cr.textExtents(text);
-      cr.moveTo(46 - size.width / 2 - size.xBearing, 101);
-      cr.showText(text);
     });
     const open = () => this._app('gnome-power-panel.desktop')?.activate();
     return {content: drawn, drawn, open};
