@@ -24,7 +24,8 @@ Parte de la configuración de [I Turned my Linux into MacOS](https://www.youtube
 |---|---|
 | Extensiones | User Themes, Blur my Shell, Search Light, Dash2Dock Animated, Coverflow Alt-Tab, Compiz alike magic lamp effect. Ubuntu Dock queda apagado |
 | Barra superior | Menú del sistema y menús de la aplicación a la izquierda, reloj a la derecha y avisos en la esquina superior derecha. Lo hacen Kiwi, Kiwi Menu y Global Menu |
-| Ventanas | Cerrar, minimizar y maximizar a la izquierda |
+| Menús | De vidrio, justo debajo de su título, con el acento bajo el cursor y los atajos en símbolos: <kbd>⌃</kbd> Ctrl, <kbd>⌥</kbd> Alt, <kbd>⇧</kbd> Mayús, <kbd>⌘</kbd> Super |
+| Ventanas | Cerrar, minimizar y maximizar a la izquierda. Se minimizan hacia su icono del dock |
 | Tema | Shell `MacTahoe-Light`, aplicaciones `MacTahoe-Dark-solid`, y las versiones de GTK 4 y Firefox, con acento azul |
 | Claro y oscuro | El tema y los iconos siguen el interruptor Estilo oscuro del escritorio |
 | Terminal | Los colores del tema y un fondo algo transparente, en vez del morado de Ubuntu |
@@ -33,7 +34,7 @@ Parte de la configuración de [I Turned my Linux into MacOS](https://www.youtube
 | Iconos y cursor | `MacTahoe-dark` y `MacTahoe` |
 | Fondo | MacTahoe, que cambia entre día y noche con los estilos claro y oscuro |
 | Fuente | SF Pro Display 11 |
-| Dock | Archivos, Visor de imágenes, Videos, Calendario, Firefox, Shotwell, Terminal y Monitor del sistema, si los tienes, más Descargas y Papelera |
+| Dock | Archivos, Visor de imágenes, Videos, Calendario, Firefox, Shotwell, Terminal y Monitor del sistema, si los tienes, más Descargas y Papelera. Un punto marca las abiertas y Calendario muestra la fecha de hoy |
 
 El buscador, equivalente a Spotlight, se abre con <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Espacio</kbd>.
 

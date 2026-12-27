@@ -24,7 +24,8 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 |---|---|
 | 扩展 | User Themes、Blur my Shell、Search Light、Dash2Dock Animated、Coverflow Alt-Tab、Compiz alike magic lamp effect，并关闭 Ubuntu Dock |
 | 顶栏 | 左侧是系统菜单和应用菜单，右侧是时钟，通知显示在右上角。由 Kiwi、Kiwi Menu 和 Global Menu 实现 |
-| 窗口 | 关闭、最小化和最大化按钮位于左侧 |
+| 菜单 | 玻璃质感，紧贴标题下方，指针所在项使用强调色，快捷键以符号显示：<kbd>⌃</kbd> Ctrl、<kbd>⌥</kbd> Alt、<kbd>⇧</kbd> Shift、<kbd>⌘</kbd> Super |
+| 窗口 | 关闭、最小化和最大化按钮位于左侧，窗口会最小化到程序坞中的对应图标 |
 | 主题 | Shell 使用 `MacTahoe-Light`，应用使用 `MacTahoe-Dark-solid`，并包含 GTK 4 和 Firefox 版本，强调色为蓝色 |
 | 浅色与深色 | 主题和图标随桌面的“深色样式”开关切换 |
 | 终端 | 使用主题颜色和略微透明的背景，取代 Ubuntu 的紫色 |
@@ -33,7 +34,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 | 图标与光标 | `MacTahoe-dark` 和 `MacTahoe` |
 | 壁纸 | MacTahoe，随浅色与深色样式在白天和夜晚之间切换 |
 | 字体 | SF Pro Display 11 |
-| 程序坞 | 文件、图像查看器、视频、日历、Firefox、Shotwell、终端和系统监视器（仅限已安装的应用），以及下载和回收站 |
+| 程序坞 | 文件、图像查看器、视频、日历、Firefox、Shotwell、终端和系统监视器（仅限已安装的应用），以及下载和回收站。已打开的应用下方有圆点，日历图标显示当天日期 |
 
 按 <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>空格</kbd> 打开类似 Spotlight 的搜索。
 

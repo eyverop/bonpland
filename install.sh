@@ -53,9 +53,12 @@ main() {
   add_extension dash2dock-lite@icedman.github.com icedman/dash2dock-lite
   # macOS: the lamp ends as wide as the icon, not in a point. Calendar: red day over a black date.
   patch_extension dash2dock-lite@icedman.github.com integrations.js "/case 'bottom':/,/break;/s/x += ofs;/w = 2 * ofs;/"
+  patch_extension dash2dock-lite@icedman.github.com extension.js 's/x += (sz \/ 2) \*/w = sz */' # the same on GNOME 42
   patch_extension dash2dock-lite@icedman.github.com apps/calendar.js "s/day_color = '#000000'/day_color = '#ff0000'/; s/date_color = '#ff0000'/date_color = '#000000'/; s/^\( *\)16\(,\?\)$/\124\2/; s/DejaVuSans/SF Pro Display/"
   add_extension CoverflowAltTab@palatis.blogspot.com
   add_extension compiz-alike-magic-lamp-effect@hermes83.github.com
+  # On GNOME 42 it hides its object, and Dash2Dock cannot tell it where the icon is.
+  patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js 's/^function init() {}/function init() { return new CompizMagicLampEffectExtension(); }/'
   add_extension kiwi@kemma            # clock on the right
   add_extension kiwimenu@kemma        # system menu on the left
   add_extension global-menu@unmade.space # menus of the application next to it
