@@ -318,7 +318,7 @@ timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
 timeout 300 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
 interface set color-scheme default
 stop
-[[ -n ${PART:-} ]] || part snip templates keys windows widgets glass
+[[ -n ${PART:-} ]] || part snip templates keys windows widgets glass photos
 part phone # here, because --restore must leave nothing of it
 [[ -e "$(xdg-user-dir TEMPLATES)/Word Document.docx" ]] || fail "no templates"
 
@@ -366,7 +366,7 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings) == "['$mine']" && -z $(ls "$(xdg-user-dir TEMPLATES)") ]] || fail "shortcuts or templates not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 own='user_pref("general.autoScroll", false);'
-[[ $(<~/.mozilla/firefox/abc.default/prefs.js) == "$own" && $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);'$'\n'"$own" && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
+[[ $(<~/.mozilla/firefox/abc.default/prefs.js) == "$own" && $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
 [[ ! -e ~/.local/share/applications/gnome-sound-panel.desktop && -z $(ls ~/.local/share/icons/hicolor/128x128/apps/bonpland-settings-* 2>/dev/null) ]] || fail "the icons of Settings are still there"
 [[ ! -e ~/.local/share/backgrounds/bonpland && ! -e ~/.local/share/gnome-background-properties/bonpland.xml ]] || fail "our wallpaper is still there"
