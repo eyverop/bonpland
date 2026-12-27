@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # TEMPORARY: a whole GNOME session on a virtual card, with the real libinput: mouse, service, extension, wheel and Files.
-set -Eeuxo pipefail
+set -Eeuo pipefail
+sed -i '/^XDG_/d' /etc/environment # the ones of the runner
 export DEBIAN_FRONTEND=noninteractive
 out=$PWD/out; mkdir -m 777 -p "$out"
 apt-get update -qq
 modprobe vkms || { apt-get install -y -qq "linux-modules-extra-$(uname -r)" >/dev/null; modprobe vkms; }
-apt-get install -y -qq --no-install-recommends gdm3 gnome-shell gnome-session gnome-session-bin nautilus dconf-cli xwayland libgl1-mesa-dri libegl1 libinput-tools yaru-theme-icon adwaita-icon-theme >/dev/null
+apt-get install -y -qq --no-install-recommends gdm3 gnome-shell gnome-session gnome-session-bin nautilus dconf-cli xwayland libgl1-mesa-dri libegl1 libinput-tools yaru-theme-icon librsvg2-common adwaita-icon-theme >/dev/null
 ls -l /dev/dri; cat /usr/lib/udev/rules.d/61-mutter.rules || true
 sed -i '/vkms/d' /usr/lib/udev/rules.d/61-mutter.rules || true
 udevadm control --reload; udevadm trigger -s drm; udevadm settle
@@ -51,7 +52,7 @@ mouse = Mouse('real mouse'); time.sleep(1)
 js('[Main.overview.hide()]')
 as_user('systemd-run', '--user', '--setenv=WAYLAND_DISPLAY=wayland-0', 'nautilus', '--new-window', '/home/tester/many')
 window = "global.get_window_actors().find(a => /nautilus/i.test(a.meta_window.get_wm_class() ?? '')).meta_window"
-until(lambda: js(f'!!{window}'), 'no Files', 40); time.sleep(4)
+until(lambda: js(f'!!{window.replace(").meta_window", ")?.meta_window")}'), 'no Files', 40); time.sleep(4)
 js(f'[{window}.activate(global.get_current_time())]'); time.sleep(1)
 x, y, w, h = js(f'(r => [r.x, r.y, r.width, r.height])({window}.get_frame_rect())'); print('window', x, y, w, h)
 goal = x + w * 2 // 3, y + h // 2
@@ -72,6 +73,6 @@ mouse.click(LEFT); time.sleep(.5); print('indicator after a click', js(f'!!{scro
 p = js('global.get_pointer()'); mouse.move(30, 30); time.sleep(.3); print('pointer', p, js('global.get_pointer()'))
 print('events the shell saw', js('global.seen'))
 P
-python3 /tmp/real.py || { journalctl -b --no-pager | grep -iE 'gdm|gnome-shell|bonpland|mutter' | tail -80; exit 1; }
+python3 /tmp/real.py || { journalctl -b --no-pager | grep -E 'gnome-shell|bonpland|mutter' | grep -v 'sudo\[' | tail -40; exit 1; }
 journalctl -u bonpland-scroll --no-pager | tail
 journalctl -b --no-pager | grep -E 'gnome-shell.*(JS ERROR|bonpland)' | head -20 || true

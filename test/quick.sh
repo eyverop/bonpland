@@ -4,7 +4,7 @@ set -Eeuo pipefail
 export DEBIAN_FRONTEND=noninteractive
 if [[ ${1:-} == setup ]]; then
   apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
-  apt-get install -y -qq --no-install-recommends sudo systemd-sysv libpam-systemd dbus-user-session gnome-shell libgl1-mesa-dri libegl1 xwayland nautilus dconf-cli python3-gi libglib2.0-bin >/dev/null
+  apt-get install -y -qq --no-install-recommends sudo systemd-sysv libpam-systemd dbus-user-session gnome-shell libgl1-mesa-dri libegl1 xwayland nautilus dconf-cli python3-gi libglib2.0-bin librsvg2-common adwaita-icon-theme >/dev/null
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester; exit
 fi
 if [[ $EUID == 0 ]]; then
@@ -25,5 +25,5 @@ for _ in $(seq 40); do [[ $(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.lay
 WAYLAND_DISPLAY=wayland-0 nautilus --new-window /usr/share/doc >/dev/null 2>&1 &
 sleep 8
 ok=0; python3 -u /repo/test/wheel.py shell || ok=1
-grep -iE 'JS ERROR|error in extension|bonpland|CRITICAL' -A4 /out/shell.log | head -40
+grep -iE 'JS ERROR|error in extension|bonpland|CRITICAL' -A4 /out/shell.log | head -40 || true
 exit $ok

@@ -235,7 +235,7 @@ def shell(mouse):
     scroll = "Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts.find(p => p.constructor.name === 'Scroll')"
     window = "global.get_window_actors().find(a => /nautilus/i.test(a.meta_window.get_wm_class() ?? '')).meta_window"
     shown = lambda: js(f'!!{scroll}._indicator')
-    js(f"""(() => {{ const seat = imports.gi.Clutter.get_default_backend().get_default_seat();
+    js(f"""(() => {{ const seat = (imports.gi.Clutter.get_default_backend?.() ?? global.stage.get_context().get_backend()).get_default_seat(); // the second one, since GNOME 51
       global.testPointer = seat.create_virtual_device(imports.gi.Clutter.InputDeviceType.POINTER_DEVICE);
       global.testKeys = seat.create_virtual_device(imports.gi.Clutter.InputDeviceType.KEYBOARD_DEVICE);
       Main.overview.hide(); {window}.activate(global.get_current_time()); return 1; }})()""")
@@ -244,7 +244,8 @@ def shell(mouse):
     def point(x, y):
         js(f'[global.testPointer.notify_absolute_motion(global.get_current_time() * 1000, {x}, {y})]')
         time.sleep(0.3)
-        assert max(abs(a - b) for a, b in zip(js('global.get_pointer()'), (x, y))) < 2
+        there = js('global.get_pointer()')
+        assert max(abs(a - b) for a, b in zip(there, (x, y))) < 2, (there, x, y)
 
     until(lambda: js(f'!!{scroll}._connection'), 'the extension does not connect', 12)
     x, y, width, height = js(f'(r => [r.x, r.y, r.width, r.height])({window}.get_frame_rect())')
