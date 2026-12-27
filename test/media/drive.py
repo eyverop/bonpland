@@ -385,6 +385,9 @@ def traffic_light(picture, x, y):
                for i in (b * row + a * step,)) > 60
 
 
+LAUNCH = "import sys; from gi.repository import GioUnix; GioUnix.DesktopAppInfo.new_from_filename(sys.argv[1]).launch([], None)"  # there is no gtk-launch here
+
+
 def chrome():
     # The first run, which reads what bonpland sets for new profiles, also opens a dialog: skipped, so the profile gets it here.
     (HOME / '.config/google-chrome/Default').mkdir(parents=True, exist_ok=True)
@@ -397,7 +400,8 @@ def chrome():
     # Off camera, and as the dock starts it: the film needs the buttons on the left, which Chrome only gets from GTK.
     for flags in ('', ' --ozone-platform=wayland', ' --ozone-platform=wayland --gtk-version=3'):
         launcher.write_text(plain.replace('google-chrome-stable', 'google-chrome-stable' + flags))
-        run('gtk-launch', 'google-chrome')
+        time.sleep(3)  # the shell reads the launcher again
+        run('python3', '-c', LAUNCH, str(launcher))
         place('chrome', 260, 100, 1400, 840, 120)
         time.sleep(20)
         shot('chrome-check')
@@ -415,7 +419,8 @@ def chrome():
         if icon:
             click(*icon, dur=0.7)
         else:
-            run('gtk-launch', 'google-chrome')
+            time.sleep(3)  # the shell reads the launcher again
+        run('python3', '-c', LAUNCH, str(launcher))
         place('chrome', 260, 100, 1400, 840, 120)
         w(1.5)
         r.mark('tab')
