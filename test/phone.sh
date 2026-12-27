@@ -78,9 +78,13 @@ until_true 30 refresh || problem "the phone is not found: $(desk_gs --list-all) 
 desk=$(pocket_gs --list-all | cut -f1 | head -1) mobile=$(desk_gs --list-all | cut -f1 | head -1)
 echo "computer $desk, phone $mobile"
 
-pocket_gs -d "$desk" --pair
 asked() { [[ $(ask "Main.messageTray.getSources().flatMap(s => s.notifications).map(n => n.title).join('|')") == *Pocket* ]]; }
-until_true 10 asked || problem "nobody asks whether to pair"
+for try in 1 2 3; do # GSConnect loses the request if both are still connecting again after the refresh: a person asks again
+  pocket_gs -d "$desk" --pair
+  ! until_true 10 asked || break
+  echo "the request to pair was lost, attempt $try"
+done
+asked || problem "nobody asks whether to pair"
 sleep 1; shot pair
 desk_gs -d "$mobile" --pair
 paired() { [[ $(desk_gs --list-devices) == *"$mobile"* && $(pocket_gs --list-devices) == *"$desk"* ]]; }
