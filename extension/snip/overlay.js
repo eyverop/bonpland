@@ -341,12 +341,17 @@ export class Overlay {
 
   _paintCut(area) {
     const cr = area.get_context(), [width, height] = area.get_surface_size();
-    cr.setSourceRGBA(0, 0, 0, 0.6);
+    cr.setSourceRGBA(0, 0, 0, 0.42); // as the shade around it
     cr.setFillRule(Cairo.FillRule.EVEN_ODD);
     cr.rectangle(0, 0, width, height);
     trace(cr, this._path);
     cr.closePath();
     cr.fill();
+    trace(cr, this._path);
+    cr.closePath();
+    cr.setSourceRGBA(1, 1, 1, 0.95);
+    cr.setLineWidth(2 * this._unit);
+    cr.stroke();
     cr.$dispose();
   }
 
@@ -516,7 +521,10 @@ export class Overlay {
     this._lens.actor.set_position(ring, ring);
     this._loupe.add_child(this._lens.actor);
     this._value = new St.Label({style_class: 'bonpland-snip-value'});
-    this._loupe.add_child(new St.Widget({style_class: 'bonpland-snip-pixel', x: (size - zoom) / 2 - 1, y: (size - zoom) / 2 - 1, width: zoom + 2, height: zoom + 2}));
+    for (const [colour, line] of [['rgba(0, 0, 0, 0.7)', 2], ['white', 1]]) { // around the pixel, so that it is seen over any colour
+      const at = (size - zoom) / 2 - line * this._unit, side = zoom + 2 * line * this._unit;
+      this._loupe.add_child(new St.Widget({style: `border: 1px solid ${colour};`, x: at, y: at, width: side, height: side}));
+    }
     this._loupe.add_child(this._value);
     this.actor.add_child(this._loupe);
     const [x, y] = global.get_pointer();

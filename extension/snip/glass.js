@@ -9,14 +9,17 @@ uniform vec2 size;
 uniform float radius;
 uniform float blur;
 uniform float tint;
+uniform float grain;
 float edge(vec2 p) {
   vec2 q = abs(p) - size * 0.5 + radius;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
 }`;
 
-// Distances are in pixels of the screen, with the origin in the middle of the glass.
+// Distances are in points of the screen, with the origin in the middle of the glass. Clutter paints an effect
+// into a texture with two more pixels at the top and left, and one at the bottom and right.
 const code = `
-vec2 p = (cogl_tex_coord_in[0].xy - 0.5) * size;
+vec2 whole = size + 3.0 / grain, start = size * 0.5 + 2.0 / grain;
+vec2 p = cogl_tex_coord_in[0].xy * whole - start;
 float d = edge(p);
 vec2 n = normalize(vec2(edge(p + vec2(1.0, 0.0)) - edge(p - vec2(1.0, 0.0)), edge(p + vec2(0.0, 1.0)) - edge(p - vec2(0.0, 1.0))) + 0.0001);
 float bend = smoothstep(-min(radius, 18.0), 0.0, d);
@@ -26,11 +29,11 @@ if (blur > 0.0) {
   for (int i = 0; i < 40; i++) {
     float r = sqrt((float(i) + 0.5) / 40.0) * blur, a = float(i) * 2.39996;
     vec2 at = clamp(q + r * vec2(cos(a), sin(a)), 1.0 - size * 0.5, size * 0.5 - 1.0);
-    c += texture2D(cogl_sampler0, at / size + 0.5).rgb / 40.0;
+    c += texture2D(cogl_sampler0, (at + start) / whole).rgb / 40.0;
   }
   c = clamp(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.5), 0.0, 1.0);
 } else
-  c = texture2D(cogl_sampler0, q / size + 0.5).rgb;
+  c = texture2D(cogl_sampler0, (q + start) / whole).rgb;
 c = mix(c, vec3(0.11, 0.11, 0.13), tint);
 float light = abs(dot(n, normalize(vec2(-0.45, -0.9))));
 c += smoothstep(-2.0, -0.5, d) * (0.10 + 0.42 * light * light) + bend * 0.05;
@@ -74,6 +77,9 @@ export class Glass {
     this._effect.put('blur', [blur]);
     this._effect.put('tint', [tint]);
     this.actor.add_effect(this._effect);
+    const grain = () => this._effect.put('grain', [Math.ceil(this.actor.get_resource_scale())]);
+    this.actor.connect('resource-scale-changed', grain);
+    grain();
   }
 
   shape(width, height, radius) {

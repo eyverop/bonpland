@@ -182,7 +182,7 @@ export class Snip {
     recording.frame = new St.Widget({style_class: 'bonpland-snip-frame', x: x - line, y: y - line, width: width + 2 * line, height: height + 2 * line, style: `border-width: ${line / St.ThemeContext.get_for_stage(global.stage).scale_factor}px;`});
     Main.uiGroup.add_child(recording.frame); // around what is recorded, so that it is not in the video
     const start = GLib.get_monotonic_time();
-    recording.timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
+    recording.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
       const seconds = Math.round((GLib.get_monotonic_time() - start) / 1e6);
       label.text = `${Math.floor(seconds / 60)}:${`${seconds % 60}`.padStart(2, '0')}`;
       return GLib.SOURCE_CONTINUE;

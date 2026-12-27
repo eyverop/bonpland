@@ -25,7 +25,6 @@
 .bonpland-snip-word { border-radius: 3px; background-color: rgba(10, 132, 255, 0.16); }
 .bonpland-snip-word:selected { background-color: rgba(10, 132, 255, 0.48); }
 .bonpland-snip-loupe { border-radius: 66px; background-color: rgba(255, 255, 255, 0.95); box-shadow: 0 8px 26px 0 rgba(0, 0, 0, 0.45); }
-.bonpland-snip-pixel { border: 1px solid white; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7); }
 .bonpland-snip-frame { border: 3px solid #ff453a; border-radius: 4px; }
 .bonpland-snip-stop { margin: 2px 4px; padding: 0 9px; border-radius: 12px; color: white; background-color: #ff453a; font-weight: 600; font-feature-settings: "tnum"; }
 .bonpland-snip-stop:hover, .bonpland-snip-stop:focus { background-color: #ff6961; }

@@ -37,7 +37,7 @@ def check(what, good, detail=''):
 
 
 def shot(name):
-    call('org.gnome.Shell', '/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot.Screenshot', GLib.Variant('(bbs)', (False, False, f'/out/{case}-{name}.png')))
+    call('org.gnome.Shell', '/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot.Screenshot', GLib.Variant('(bbs)', (False, False, f'/out/snip-{case}-{name}.png')))
 
 
 now = 'imports.gi.GLib.get_monotonic_time()'
@@ -106,8 +106,10 @@ if scale > 1:
     time.sleep(3)
 ev('Main.overview.hide()'); time.sleep(1)
 ev("""const C = imports.gi.Clutter; const seat = (C.get_default_backend ? C.get_default_backend() : global.stage.get_context().get_backend()).get_default_seat();
-  global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE);
-  global.SNIP = Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts[0]""")
+  global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE)""")
+if case == 'native':
+    key(SUPER, SHIFT, ord('s')); until('the snipping bar of GNOME opens', 'Main.screenshotUI.visible'); time.sleep(0.5); shot('bar'); sys.exit(bool(failed))
+ev("""global.SNIP = Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts[0]""")
 W, H = ev('[global.stage.width, global.stage.height]')
 two = case == 'two'
 K = 1
@@ -225,7 +227,7 @@ open_bar(); tool('Text extractor'); drag([(X + 120, 220), (X + 200, 300), (X + 2
 
 # Recording: an area, a window and the screen, with something that moves.
 ev(f"global.B = new imports.gi.St.Widget({{x: {X + 120}, y: 220, width: 40, height: 40, style: 'background-color: #ffffff;'}}); Main.uiGroup.add_child(global.B); global.R = imports.gi.GLib.timeout_add(0, 40, () => {{ global.B.x = {X + 120} + ({now} / 10000) % 200; return true; }})")
-def video(what, width, height, choose, stop):
+def video(what, width, height, choose, stop, frames=20):
     open_bar(); tool('Record'); choose(); closed(f'{what}: the bar leaves'); until(f'{what}: recording', f'!!{snip}.recording?.button', 25)
     file = ev(f'{snip}.recording?.file'); time.sleep(3.2); shot(what.replace(' ', '-')); timer = ev(f"(() => {{ let t; const walk = a => {{ if (/^\\d+:\\d\\d$/.test(a.text ?? '')) t = a.text; a.get_children().forEach(walk); }}; walk({snip}.recording.button); return t; }})()")
     stop(); until(f'{what}: stopped', f'!{snip}.recording'); time.sleep(2.5)
@@ -233,13 +235,13 @@ def video(what, width, height, choose, stop):
     path = file if os.path.isabs(file) else os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_VIDEOS) or os.path.expanduser('~'), file)
     probe = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-show_entries', 'stream=codec_name,width,height,nb_read_frames', '-of', 'json', path], capture_output=True, text=True).stdout or '{}')
     stream = (probe.get('streams') or [{}])[0]
-    check(what, timer in ('0:03', '0:04') and (stream.get('width'), stream.get('height')) == (width * S, height * S) and int(stream.get('nb_read_frames', 0)) > 20, f'timer {timer}, {stream} {os.path.basename(path)}')
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '1', '-i', path, '-frames:v', '1', f'/out/{case}-{what.replace(" ", "-")}-frame.png'])
+    check(what, timer in ('0:03', '0:04') and (stream.get('width'), stream.get('height')) == (width * S, height * S) and int(stream.get('nb_read_frames', 0)) > frames, f'timer {timer}, {stream} {os.path.basename(path)}')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', path, '-ss', '1', '-frames:v', '1', f'/out/snip-{case}-{what.replace(" ", "-")}-frame.png'])
 def stop_button(): click(*ev(f'(() => {{ const b = {snip}.recording.button, [x, y] = b.get_transformed_position(); return [x + b.width / 2, y + b.height / 2]; }})()'))
 video('record area', 600, 200, lambda: drag([(X + 100, 200), (X + 300, 300), (X + 701, 401)]), stop_button)
-time.sleep(1); video('record screen', MW, MH, lambda: tool('Full screen'), lambda: key(SUPER, SHIFT, ord('s')))
+time.sleep(1); point(X + 500, 600); video('record screen', MW, MH, lambda: tool('Full screen'), lambda: key(SUPER, SHIFT, ord('s')))
 if case == 'one':
-    time.sleep(1); point(X + 830, 330); video('record window', *frame, lambda: (tool('Window'), click(X + 830, 330)), stop_button)
+    time.sleep(1); point(X + 830, 330); video('record window', *frame, lambda: (tool('Window'), click(X + 830, 330)), stop_button, 2)  # nothing moves in it
     # What is missing is said, and nothing breaks.
     notice = "Main.messageTray.getSources().flatMap(s => s.notifications).map(n => n.title + ': ' + n.body).join(' | ')"
     service = '/usr/share/dbus-1/services/org.gnome.Shell.Screencast.service'
@@ -250,12 +252,19 @@ if case == 'one':
     subprocess.run('sudo mv /tmp/tesseract /usr/bin/', shell=True); key(ESCAPE); closed('Escape without tesseract')
 ev('imports.gi.GLib.source_remove(global.R); global.B.destroy()')
 
-# Turning the extension off while the bar is open leaves nothing.
-open_bar(); ev("Main.extensionManager.disableExtension('bonpland@eyverop')"); time.sleep(1)
+# Turning the extension off leaves nothing: neither a recording nor the bar.
+def again(on):
+    ev(f"Main.extensionManager.{'enable' if on else 'disable'}Extension('bonpland@eyverop')"); time.sleep(1)
+    if on: ev("global.SNIP = Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts[0]")
+point(X + 500, 600); open_bar(); tool('Record'); drag([(X + 100, 200), (X + 300, 300), (X + 700, 400)]); until('recording again', f'!!{snip}.recording?.button', 25); time.sleep(1)
+again(False)
+left = ev("(() => { const left = []; const walk = a => { if (/^bonpland-snip/.test(a.style_class ?? '')) left.push(a.style_class); a.get_children().forEach(walk); }; walk(global.stage); return left.join(' '); })()")
+check('turned off while it records, nothing stays', left == '', left); again(True)
+open_bar(); again(False)
 left = ev("Main.uiGroup.get_children().filter(a => a.name === 'bonpland-snip').length + ' ' + Main.modalCount + ' ' + global.stage.get_key_focus()")
 key(SUPER, SHIFT, ord('s')); time.sleep(0.5)
 check('turned off, nothing stays', left.startswith('0 0 ') and ev(f'!{snip}.overlay'), left)
-ev("Main.extensionManager.enableExtension('bonpland@eyverop')"); time.sleep(1); ev("global.SNIP = Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts[0]"); open_bar(); key(ESCAPE); closed('and on again')
+again(True); open_bar(); key(ESCAPE); closed('and on again')
 window.kill()
 print(f'{case}: {len(failed)} failed', failed)
 sys.exit(bool(failed))
