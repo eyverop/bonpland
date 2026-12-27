@@ -135,6 +135,9 @@ def benchmark():
 
 
 def outside():
+    cases = Path(__file__).resolve().parents[1] / 'notes/tests'
+    check('native recovery', subprocess.run([sys.executable, '-m', 'unittest', '-v', 'test_store.Recovery'],
+          cwd=cases, env={**os.environ, 'BONPLAND_TEST_NOTES': APP + '-test'}).returncode == 0)
     shutil.rmtree(DATA, ignore_errors=True)
     subprocess.run(['sudo', 'sh', '-c', 'sync; echo 3 > /proc/sys/vm/drop_caches'])
     print('     nothing in memory:'); start()
@@ -182,6 +185,18 @@ def outside():
     start('--new'); until('a new note from the dock', lambda: len(session()[0]) >= 4 and session()[0][-1][2] is None)
     for pid in running(): os.kill(int(pid), signal.SIGTERM)
     until('the end of the session closes it well', lambda: not running())
+
+    start()
+    with sqlite3.connect(DATA / 'notes.db') as lock:
+        lock.execute('BEGIN IMMEDIATE')
+        write('lockededit')
+        key(ALT, 0xffc1)
+        time.sleep(6)
+        check('close waits for a blocked save', windows() and bool(running()))
+    if running():
+        until('the blocked edit is retried', lambda: read("SELECT 1 FROM notes WHERE blocks LIKE '%lockededit%'"))
+        key(ALT, 0xffc1)
+        until('it closes after retry', lambda: not running())
 
 
 def inside(language, scheme):
