@@ -47,25 +47,57 @@ main() {
   extensions=()
   add_extension user-theme@gnome-shell-extensions.gcampax.github.com
   add_extension blur-my-shell@aunetx
+  # macOS: the accent under the pointer. It goes here because the style of an extension always wins over the theme.
+  patch_extension blur-my-shell@aunetx stylesheet.css '$a\
+.bms-popup-background-dark .popup-menu-content .popup-menu-item:hover, .bms-popup-background-dark .popup-menu-content .popup-menu-item:focus,\
+.bms-popup-background-light .popup-menu-content .popup-menu-item:hover, .bms-popup-background-light .popup-menu-content .popup-menu-item:focus {\
+  color: white !important; background-color: #2e7cf7 !important; background-color: -st-accent-color !important; }'
   add_extension search-light@icedman.github.com icedman/search-light
   # Closing it moves the focus, which closes it again halfway and crashes GNOME Shell (icedman/search-light#166): stop listening first.
-  [[ ! -d $data/gnome-shell/extensions/search-light@icedman.github.com ]] || sed -i '/^    this\._release_ui();$/{N;s/^\(.*\)\n\(    this\._remove_events();\)$/\2\n\1/}' \
-    "$data/gnome-shell/extensions/search-light@icedman.github.com/extension.js"
+  patch_extension search-light@icedman.github.com extension.js '/^    this\._release_ui();$/{N;s/^\(.*\)\n\(    this\._remove_events();\)$/\2\n\1/}'
+  patch_extension search-light@icedman.github.com extension.js "s/icon.style = '/&icon-size: 15px; /" # as small as the other icons of the bar
   add_extension dash2dock-lite@icedman.github.com icedman/dash2dock-lite
+  # macOS: the lamp ends as wide as the icon, not in a point. Calendar: red day over a black date.
+  patch_extension dash2dock-lite@icedman.github.com integrations.js "/case 'bottom':/,/break;/s/x += ofs;/w = 2 * ofs;/"
+  patch_extension dash2dock-lite@icedman.github.com extension.js 's/x += (sz \/ 2) \*/w = sz */' # the same on GNOME 42
+  patch_extension dash2dock-lite@icedman.github.com apps/calendar.js "s/day_color = '#000000'/day_color = '#ff0000'/; s/date_color = '#ff0000'/date_color = '#000000'/; s/^\( *\)16\(,\?\)$/\124\2/; s/DejaVuSans/SF Pro Display/"
   add_extension CoverflowAltTab@palatis.blogspot.com
   add_extension compiz-alike-magic-lamp-effect@hermes83.github.com
+  # On GNOME 42 it hides its object, and Dash2Dock cannot tell it where the icon is.
+  patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js 's/^function init() {}/function init() { return new CompizMagicLampEffectExtension(); }/'
   add_extension kiwi@kemma            # clock on the right
   add_extension kiwimenu@kemma        # system menu on the left
   add_extension global-menu@unmade.space # menus of the application next to it
+  # macOS: shortcuts as symbols, in its order (control, option, shift, command). The keys are the same.
+  patch_extension kiwimenu@kemma src/kiwimenu.js "s/replace(\/\\\\+\/g, ' ')/replace(\/\\\\+\/g, '')/; s/setSourceAlignment(0.5)/setSourceAlignment(0)/"
+  patch_extension global-menu@unmade.space accelerator.js "/'Shift'\],\$/{h;d}; /'Alt'\],\$/G; s/'Ctrl'\]/'⌃']/; s/'Alt'\]/'⌥']/; s/'Shift'\]/'⇧']/; s/'Super'\]/'⌘']/; s/join('+')/join('')/
+    s/'Return'/'↩'/; s/'Escape'/'⎋'/; s/'Tab'/'⇥'/; s/'Backspace'/'⌫'/; s/'Delete'/'⌦'/; s/'Home'/'↖'/; s/'End'/'↘'/; s/'Page Up'/'⇞'/; s/'Page Down'/'⇟'/; s/'Left'/'←'/; s/'Up'/'↑'/; s/'Right'/'→'/; s/'Down'/'↓'/"
+  # Its own background is a black layer over the glass; the pill of an open menu covers the whole title.
+  # shellcheck disable=SC2016
+  patch_extension global-menu@unmade.space appearance.js '/style += ` background-color:/d; s/let style = `-natural-hpadding/let style = `border-left-width: 0; border-right-width: 0; -natural-hpadding/'
 
   say "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
-  quiet "$work/theme/install.sh" -t all -a normal -a alt -s standard -s nord -b -l "$@"
+  quiet "$work/theme/install.sh" -t all -a normal -a alt -s standard -s nord -b "$@"
+  # GTK 4 has only one place, and with every variant above it would get the first one by name: Nord, with dull window buttons.
+  quiet "$work/theme/install.sh" -t blue -b -l "$@"
   # Since 26.04 Ubuntu's own theme forces a black bar with !important, over any other theme.
   cat >> "$HOME/.themes/MacTahoe-Light/gnome-shell/gnome-shell.css" <<'CSS'
 #panel, #panel:overview { background-color: transparent !important; }
 /* Blur my Shell darkens the menus, but not this text of the theme, which was dark on dark. */
 .bms-popup-background-dark .message-list-placeholder, .bms-popup-background-transparent .message-list-placeholder { color: rgba(255, 255, 255, 0.55); }
+/* macOS: a title of the bar only lights up while its menu is open. */
+#panel .panel-button:hover, #panel .panel-button:hover.clock-display .clock { box-shadow: none; }
+#panel .panel-button:active, #panel .panel-button:checked, #panel .panel-button:active.clock-display .clock, #panel .panel-button:checked.clock-display .clock { box-shadow: inset 0 0 0 1000px rgba(255, 255, 255, 0.28); }
+/* macOS: menus start under their title, with a thin edge, and visible separators. */
+.global-menu-popup .popup-menu-content, .kiwi-main-menu .popup-menu-content { margin-left: 0; }
+.global-menu-popup .popup-menu-item, .kiwi-main-menu .popup-menu-item { padding: 4px 10px; }
+.kiwi-main-menu, .kiwi-recent-menu { font-size: 10pt; }
+.bms-popup-background-dark .popup-menu-content { border: 1px solid rgba(255, 255, 255, 0.14); }
+.bms-popup-background-light .popup-menu-content { border: 1px solid rgba(255, 255, 255, 0.4); }
+.bms-popup-background-dark .quick-settings, .bms-popup-background-light .quick-settings { border: none; }
+.bms-popup-background-dark .popup-separator-menu-item .popup-separator-menu-item-separator { background-color: rgba(255, 255, 255, 0.16); }
+.quick-settings { padding-top: 20px !important; }
 CSS
   install_firefox_theme
   connect_flatpak
@@ -141,6 +173,11 @@ add_extension() { # UUID [GITHUB_REPO used when extensions.gnome.org has no buil
   rm -rf "$data/gnome-shell/extensions/$1"
   mv "$dir" "$data/gnome-shell/extensions/$1"
   extensions+=("$1")
+}
+
+patch_extension() { # UUID FILE SED_SCRIPT: where that extension is not installed, nothing
+  local file=$data/gnome-shell/extensions/$1/$2
+  [[ ! -e $file ]] || sed -i "$3" "$file"
 }
 
 connect_flatpak() {
@@ -268,7 +305,13 @@ show-home=false
 [org/gnome/shell/extensions/kiwimenu]
 icon=10
 activity-menu-visibility=false
+macos-accelerators=true
 app-store-command='$(command -v snap-store >/dev/null && echo snap-store || echo gnome-software)'
+
+# macOS
+[org/gnome/shell/extensions/global-menu]
+button-spacing=10
+popup-corner-radius=14
 
 [org/gnome/shell/extensions/user-theme]
 name='MacTahoe-Light'
@@ -334,10 +377,16 @@ trash-icon=true
 downloads-icon=true
 animation-magnify=0.2
 animation-spread=0.23
+# macOS: windows shrink into their icon, a dot under open applications and today's date in Calendar.
+lamp-app-animation=true
+running-indicator-style=2
+calendar-icon=true
 
 [org/gnome/shell/extensions/search-light]
 border-radius=7.0
 border-color=(1.0, 1.0, 1.0, 0.45)
+# macOS
+show-panel-icon=true
 INI
 }
 
@@ -367,7 +416,7 @@ dock = [  # left to right; the first one installed of each row
     ['org.gnome.Calendar'],
     ['firefox_firefox', 'firefox', 'org.mozilla.firefox'],
     ['org.gnome.Shotwell', 'shotwell'],
-    ['org.gnome.Terminal', 'org.gnome.Ptyxis'],
+    ['org.gnome.Ptyxis', 'org.gnome.Terminal'],
     ['org.gnome.SystemMonitor', 'gnome-system-monitor', 'net.nokyan.Resources'],
 ]
 exists = lambda app: any(os.path.exists(f'{d}/applications/{app}.desktop') for d in dirs)
@@ -394,6 +443,8 @@ if installed('org.gnome.Terminal.ProfilesList'):
         profile.set_int('background-transparency-percent', 12)
 if installed('org.gnome.Ptyxis'):
     ptyxis = Gio.Settings.new('org.gnome.Ptyxis')
+    if 'interface-style' in ptyxis.props.settings_schema.list_keys():
+        ptyxis.set_string('interface-style', 'system') # light and dark with the desktop
     profile = ptyxis.get_string('default-profile-uuid')
     if not profile: # never opened
         profile = uuid.uuid4().hex

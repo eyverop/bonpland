@@ -68,10 +68,11 @@ for f in ~/.themes/MacTahoe-{Light/gnome-shell,Dark-solid/gtk-3.0,Light-solid/gt
   ~/.local/share/icons/MacTahoe{-dark/index.theme,-light/index.theme,/cursors} ~/.local/share/backgrounds/MacTahoe/MacTahoe-{day,night}.jpeg; do
   [[ -e $f ]] || fail "$f missing"
 done
+cmp ~/.config/gtk-4.0/windows-assets/titlebutton-close.png ~/.themes/MacTahoe-Dark/gtk-4.0/windows-assets/titlebutton-close.png || fail "GTK 4 has the window buttons of another variant"
 [[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 8 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
 [[ $(fc-list) == *'SF Pro Display'* ]] || fail "font missing"
 # Every key we write must exist in the installed extension with a value it accepts.
-for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu; do
+for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu global-menu@unmade.space:global-menu; do
   dir=~/.local/share/gnome-shell/extensions/${name%:*}/schemas id=org.gnome.shell.extensions.${name#*:}
   [[ -d $dir ]] || continue
   while IFS='=' read -r key value; do
@@ -143,6 +144,31 @@ where() { call /org/gnome/Shell org.gnome.Shell.Eval "['left','center','right'].
 if (( want > 6 )); then
   [[ $(where 'c === Main.panel.statusArea.dateMenu.container') == *right* ]] || fail "the clock is not on the right"
   [[ $(where 'c === Main.panel.statusArea.activities?.container') != *left* ]] || fail "Activities is still in the bar"
+fi
+# Minimizing Files must end in the icon of Files, and the menu of the application must look like one of macOS.
+WAYLAND_DISPLAY=wayland-0 nautilus --new-window "$HOME" >/dev/null 2>&1 &
+win="global.get_window_actors().find(a => /nautilus/i.test(a.meta_window.get_wm_class() ?? ''))"
+for _ in $(seq 30); do [[ $(call /org/gnome/Shell org.gnome.Shell.Eval "String(!!$win)") != *true* ]] || break; sleep 1; done; sleep 4
+lamp=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => {
+  const icons = [], walk = a => { if (a.mapped && /nautilus/i.test(a._delegate?.app?.get_id() ?? '') && a.get_transformed_size()[0] > 8) icons.push(a); a.get_children().forEach(walk); };
+  walk(Main.uiGroup);
+  const to = Main.extensionManager.lookup('compiz-alike-magic-lamp-effect@hermes83.github.com').stateObj.getIcon($win), x = to.x + to.width / 2;
+  return [icons.some(a => { const [left] = a.get_transformed_position(), [width] = a.get_transformed_size(); return Math.abs(left + width / 2 - x) < width / 3; }), x, ...icons.map(a => [a.get_transformed_position()[0], a.get_transformed_size()[0]].join('+'))].join(' ');
+})()")
+echo "lamp ends in the icon: $lamp"
+[[ $lamp == *'"true '* ]] || fail "windows do not minimize into their icon"
+if [[ -d ~/.local/share/gnome-shell/extensions/global-menu@unmade.space ]]; then
+  call /org/gnome/Shell org.gnome.Shell.Eval "$win.meta_window.activate(global.get_current_time())" >/dev/null; sleep 2
+  menu=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => {
+    global.B = Object.values(Main.panel.statusArea).find(b => b._globalMenuButton && !b._globalMenuAppName && b.mapped); global.B.menu.open(false); return global.B._titleLabel.text;
+  })()"); sleep 2
+  menu+=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => {
+    const keys = [], walk = a => { if (a.has_style_class_name?.('global-menu-accel')) keys.push(a.text); a.get_children().forEach(walk); }; walk(global.B.menu.box);
+    return [Math.abs(global.B.menu.box.get_transformed_position()[0] - global.B.get_transformed_position()[0]) < 2, keys.some(k => /[⌃⌥⇧⌘]/.test(k)), !keys.some(k => /Ctrl|Shift|Alt/.test(k)), global.B.menu.isOpen, global.B.get_transformed_position()[0], global.B.menu.box.get_transformed_position()[0], ...keys].join(' ');
+  })()")
+  echo "menu under its title, with symbols: $menu"
+  [[ $menu == *'"true true true true '* ]] || fail "the menu of the application does not look like macOS"
+  call /org/gnome/Shell org.gnome.Shell.Eval 'global.B.menu.close(false)' >/dev/null
 fi
 if (( want == 7 )); then # Ubuntu Dock stays: as wide as its icons, at the bottom
   dock_box=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => { const find = a => a.name === 'dashtodockContainer' ? a : a.get_children().map(find).find(Boolean); const d = find(Main.uiGroup), b = d.get_children()[0]; return [d._position ?? d.position, Math.round(b.width), Math.round(b.height)].join(' '); })()")
