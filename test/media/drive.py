@@ -299,7 +299,13 @@ def lamp_patch():
     }
 
 """ + mark)
+        # Its timeline ignores slow_down_factor: at full speed the whole effect fits between two frames.
+        length = 'this.DURATION = this.settingsData.DURATION.get();'
+        if s.count(length) != 1:
+            return print('lamp: the extension changed, not slowed down')
+        s = s.replace(length, length[:-1] + f' * {SLOW};')
         p.write_text(s.replace("import Clutter from 'gi://Clutter';", "import Clutter from 'gi://Clutter';\nimport Cogl from 'gi://Cogl';", 1))
+        print('lamp: patched')
 
 
 def desktop():

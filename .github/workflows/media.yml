@@ -8,6 +8,7 @@ jobs:
   record:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { scene: [chrome, windows] } }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -17,9 +18,9 @@ jobs:
       - run: |
           mkdir -m 777 out; git rev-parse HEAD > out/ref.txt
           docker run -d --name desktop --hostname ubuntu --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
-          docker exec -e SCALE=2 -e SLOW=8 -e ONLY="chrome" desktop bash /repo/test/media/run.sh
+          docker exec -e SCALE=2 -e SLOW=8 -e ONLY="${{ matrix.scene }}" desktop bash /repo/test/media/run.sh
       - if: always()
         run: tail -n 40 out/*.log || true
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: media, path: out, compression-level: 0 }
+        with: { name: "media-${{ matrix.scene }}", path: out, compression-level: 0 }
