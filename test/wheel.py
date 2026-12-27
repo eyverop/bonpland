@@ -289,7 +289,7 @@ def shell(mouse):
     for n in range(100, 400):
         open(f'{many}/file {n}.txt', 'w').write('text')
     open(f'{apps}/opened.desktop', 'w').write(f'[Desktop Entry]\nType=Application\nName=opened\nExec=touch {mark}\nMimeType=text/plain;\n')
-    subprocess.run(['xdg-mime', 'default', 'opened.desktop', 'text/plain'], check=True)
+    subprocess.run(['gio', 'mime', 'text/plain', 'opened.desktop'], check=True, stdout=subprocess.DEVNULL)
     subprocess.run(['gsettings', 'set', 'org.gnome.nautilus.preferences', 'default-folder-viewer', 'list-view'], check=True)
     subprocess.Popen(['nautilus', '--new-window', many], env={**os.environ, 'WAYLAND_DISPLAY': 'wayland-0'}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     files = "global.get_window_actors().map(a => a.meta_window).find(w => w.title === 'many')"
