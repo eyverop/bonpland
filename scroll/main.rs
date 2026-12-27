@@ -70,6 +70,22 @@ fn added(data: &[u8]) -> Option<&str> {
     std::str::from_utf8(field).ok()
 }
 
+fn listen(path: &Path) -> io::Result<UnixListener> {
+    // systemd's UMask is 0077. Publish only the fully configured socket,
+    // atomically replacing any stale listener in the root-owned runtime dir.
+    let next = path.with_extension("new");
+    if let Err(err) = fs::remove_file(&next) {
+        if err.kind() != io::ErrorKind::NotFound {
+            return Err(err);
+        }
+    }
+    let server = UnixListener::bind(&next)?;
+    server.set_nonblocking(true)?;
+    fs::set_permissions(&next, Permissions::from_mode(0o666))?;
+    fs::rename(&next, path)?;
+    Ok(server)
+}
+
 impl Service {
     fn add(&mut self, path: &Path) {
         if let Ok(file) = linux::open(path) {
@@ -264,12 +280,7 @@ impl Service {
     }
 
     fn run(mut self) -> io::Result<()> {
-        if Path::new(SOCKET).exists() {
-            fs::remove_file(SOCKET)?;
-        }
-        let server = UnixListener::bind(SOCKET)?;
-        fs::set_permissions(SOCKET, Permissions::from_mode(0o666))?;
-        server.set_nonblocking(true)?;
+        let server = listen(Path::new(SOCKET))?;
         let mut hotplug = linux::hotplug()?;
         if let Ok(dir) = fs::read_dir("/dev/input") {
             for entry in dir.flatten() {
@@ -338,6 +349,22 @@ fn main() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn socket_is_published_after_setup() -> io::Result<()> {
+        let dir = std::env::temp_dir().join(format!("wheel-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let path = dir.join("socket");
+        let stale = UnixListener::bind(&path)?;
+        let server = listen(&path)?;
+        assert_ne!(server.local_addr()?.as_pathname(), Some(path.as_path()));
+        assert_eq!(path.metadata()?.permissions().mode() & 0o777, 0o666);
+        let _client = UnixStream::connect(&path)?;
+        server.accept()?;
+        drop(stale);
+        fs::remove_file(path)?;
+        fs::remove_dir(dir)
+    }
+
     #[test]
     fn commands() {
         assert_eq!(factor(b"start -3"), Some(-2.));
