@@ -91,7 +91,7 @@ check('glass while a window has the keyboard', ev("card('calendar').has_style_cl
 ev(f'{win}.unmaximize(3)' if ev(f'!!{win}.get_maximize_flags === false') else f'{win}.unmaximize()'); time.sleep(1)
 ev(f"{win}.move_resize_frame(true, {right - 900}, {bottom - 600}, 800, 500)"); time.sleep(1)
 qx, qy = ev("centre(card('clock'))")
-click(qx, qy)
+click(qx, qy, 2)  # the button that does nothing: the other one opens the application of the widget
 check('a click on a widget leaves the focus alone', ev("global.display.focus_window?.title") == 'cover')
 
 click(qx, qy, 3)
@@ -116,4 +116,7 @@ ev(f'{extension}._parts.at(-1).enable()')
 until('enable() brings them back, without the removed one', "!!card('calendar') && !card('clock')")
 ev('W()._switch.toggle()'); until('the switch removes them all', "!card('calendar')")
 ev('W()._switch.toggle()'); until('and brings every one back', "!!card('calendar') && !!card('clock')")
+calendar = ev("centre(card('calendar'))")
+click(*calendar)
+until('a click on the calendar opens the calendar', "/calendar/i.test(global.display.focus_window?.get_wm_class() ?? '') || Main.panel.statusArea.dateMenu.menu.isOpen", 40)
 sys.exit(bool(failed))
