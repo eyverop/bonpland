@@ -348,6 +348,7 @@ class Stills:  # what is over in half a second: in 4K without a GPU one frame of
 
     def save(self):
         META[self.name] = {'times': self.times, 'length': round(self.t, 3)}
+        (OUT / 'meta.json').write_text(json.dumps(META, indent=1))
         print(self.name, len(self.times), 'pictures of', round(self.t, 2), 's')
         subprocess.run(['gst-launch-1.0', '-q', 'multifilesrc', f'location=/tmp/{self.name}-%04d.png', 'index=1', 'caps=image/png,framerate=30/1', '!',
                         'pngdec', '!', 'videoconvert', '!', 'video/x-raw,format=I420', '!', 'x264enc', 'speed-preset=veryfast', 'pass=quant', 'quantizer=8', '!',
