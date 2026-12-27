@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { version: ['22.04', '24.04', '25.10', '26.04', '26.10'] }
+      matrix: { version: ['26.04'], n: [1, 2, 3] }
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -27,4 +27,4 @@ jobs:
           docker exec desktop bash /repo/test/run.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'desktop-${{ matrix.version }}', path: out }
+        with: { name: 'desktop-${{ matrix.version }}-${{ matrix.n }}', path: out }

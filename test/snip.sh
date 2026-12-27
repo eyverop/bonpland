@@ -22,8 +22,10 @@ bad=0
 for case in "${cases[@]}"; do
   read -r name scale sizes <<<"$case"; monitors=(); for size in $sizes; do monitors+=(--virtual-monitor "$size"); done
   gnome-shell --headless --unsafe-mode "${monitors[@]}" >"/out/snip-$name.log" 2>&1 & pid=$!
+  dbus-monitor --session --profile >"/out/dbus-$name.log" 2>&1 & mon=$!
   timeout 300 python3 "$here/snip.py" "$name" "$scale" || bad=1
   grep -E 'JS ERROR|CRITICAL|bonpland' "/out/snip-$name.log" | sort | uniq -c | head -20 || true
+  kill "$mon"; journalctl --user -b -o short-precise >"/out/journal-$name.log" 2>&1 || true; journalctl --version | head -1; sudo journalctl -b -o short-precise >"/out/sysjournal.log" 2>&1 || true
   kill "$pid"; wait "$pid" || true
 done
 (( bad == 0 )) || failure "the snipping bar, see above"

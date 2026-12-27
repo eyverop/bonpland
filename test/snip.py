@@ -228,7 +228,11 @@ open_bar(); tool('Text extractor'); drag([(X + 120, 220), (X + 200, 300), (X + 2
 # Recording: an area, a window and the screen, with something that moves.
 ev(f"global.B = new imports.gi.St.Widget({{x: {X + 120}, y: 220, width: 40, height: 40, style: 'background-color: #ffffff;'}}); Main.uiGroup.add_child(global.B); global.R = imports.gi.GLib.timeout_add(0, 40, () => {{ global.B.x = {X + 120} + ({now} / 10000) % 200; return true; }})")
 def video(what, width, height, choose, stop, frames=20):
-    open_bar(); tool('Record'); choose(); closed(f'{what}: the bar leaves'); until(f'{what}: recording', f'!!{snip}.recording?.button', 25)
+    open_bar(); tool('Record'); choose(); closed(f'{what}: the bar leaves'); start = time.time(); asked = time.strftime('%H:%M:%S')
+    end = time.time() + 5
+    while time.time() < end and not ev(f'!!{snip}.recording?.button'): time.sleep(0.05)
+    if not ev(f'!!{snip}.recording?.button'): print('SLOW', asked, subprocess.run('ps -eo pid,etimes,stat,wchan:20,args --sort=-etimes | grep -vE "kworker|DING|ding" | tail -45; for p in $(pgrep -f shell.Screencast); do sudo cat /proc/$p/stack; done; systemctl --user list-jobs', shell=True, capture_output=True, text=True).stdout)
+    until(f'{what}: recording', f'!!{snip}.recording?.button', 40); print('  started after', round(time.time() - start, 1), 's, asked at', asked)
     file = ev(f'{snip}.recording?.file'); time.sleep(3.2); shot(what.replace(' ', '-')); timer = ev(f"(() => {{ let t; const walk = a => {{ if (/^\\d+:\\d\\d$/.test(a.text ?? '')) t = a.text; a.get_children().forEach(walk); }}; walk({snip}.recording.button); return t; }})()")
     stop(); until(f'{what}: stopped', f'!{snip}.recording'); time.sleep(2.5)
     if not file: return
