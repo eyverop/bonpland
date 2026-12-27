@@ -263,7 +263,8 @@ add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The bro
   sudo systemctl enable -q "${scroll_service##*/}"
   sudo systemctl restart "${scroll_service##*/}" || warn "Scrolling with the wheel button will only work in the browsers."
   # Files opens what is under a click of the wheel, and there is always something under it.
-  if sudo apt-get install -y -qq python3-nautilus </dev/null >/dev/null; then install -D -m 644 "$source/scroll/bonpland-files.py" "$scroll_files"
+  # shortcut: not on GNOME 46, where this ends Files as it opens; when the cause is known (#14).
+  if (( shell >= 49 )) && sudo apt-get install -y -qq python3-nautilus </dev/null >/dev/null; then install -D -m 644 "$source/scroll/bonpland-files.py" "$scroll_files"
   else warn "In Files, a click of the wheel will also open the file under it."; fi
 }
 
