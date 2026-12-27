@@ -84,9 +84,12 @@ check('solid while the desktop has the keyboard', ev("card('calendar').has_style
 window = subprocess.Popen([sys.executable, __file__, 'client'], env=dict(os.environ, WAYLAND_DISPLAY='wayland-0', GDK_DEBUG='no-portals', GTK_A11Y='none'))
 win = "global.get_window_actors().map(a => a.meta_window).find(w => w.title === 'cover')"
 until('a window opens', f"global.display.focus_window?.title === 'cover'", 40)
-ev(f'{win}.maximize(3)' if ev(f'!!{win}.get_maximize_flags === false') else f'{win}.maximize()'); time.sleep(2)
 cx, cy = ev("centre(card('calendar'))")
-check('windows cover the widgets', not ev(f'ours(at({cx}, {cy}))'))
+grow = f'{win}.maximize(3)' if ev(f'!!{win}.get_maximize_flags === false') else f'{win}.maximize()'
+# Asked again each time: a window that has just opened may lose the first request.
+until('the window reaches the widgets', f'(() => {{ const r = {win}.get_frame_rect(); if (r.x <= {cx} && {cx} < r.x + r.width && r.y <= {cy} && {cy} < r.y + r.height) return true; {grow}; return false; }})()', 20); time.sleep(1)
+order = "global.window_group.get_children().map(a => a.style_class ?? a.meta_window?.title ?? a.constructor.name)"
+check('windows cover the widgets', not ev(f'ours(at({cx}, {cy}))'), ev(order))
 check('glass while a window has the keyboard', ev("card('calendar').has_style_class_name('bonpland-widget-glass')"))
 ev(f'{win}.unmaximize(3)' if ev(f'!!{win}.get_maximize_flags === false') else f'{win}.unmaximize()'); time.sleep(1)
 ev(f"{win}.move_resize_frame(true, {right - 900}, {bottom - 600}, 800, 500)"); time.sleep(1)
