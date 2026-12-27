@@ -312,7 +312,7 @@ remove_phone() { # After the settings are back: someone who already had GSConnec
   fi
   [[ $(dconf read /org/gnome/shell/enabled-extensions) != *"$phone"* ]] || return 0
   # What GSConnect writes outside its folder. Without the first one nothing can start it again.
-  rm -f "$data"/{dbus-1/services/org.gnome.Shell.Extensions.GSConnect.service,applications/org.gnome.Shell.Extensions.GSConnect{,.Preferences}.desktop,nautilus-python/extensions/nautilus-gsconnect.py,nemo-python/extensions/nemo-gsconnect.py}
+  rm -f "$data"/{dbus-1/services/org.gnome.Shell.Extensions.GSConnect.service,applications/org.gnome.Shell.Extensions.GSConnect{,.Preferences}.desktop,nautilus-python/extensions/{,__pycache__/}nautilus-gsconnect*,nemo-python/extensions/nemo-gsconnect.py}
   for _ in 1 2 3 4 5 6; do pkill -u "$EUID" -f "$phone/service/daemon.js" || break; sleep 0.5; done
 }
 
