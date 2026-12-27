@@ -150,9 +150,14 @@ export class Scroll {
 
   _showPointer(visible) { // under the indicator, as in Windows
     const tracker = global.backend.get_cursor_tracker?.() ?? Meta.CursorTracker.get_for_display(global.display);
+    const seat = (Clutter.get_default_backend?.() ?? global.stage.get_context().get_backend()).get_default_seat(); // the second one, since GNOME 51
+    if (!visible)
+      seat.inhibit_unfocus(); // without a pointer, the window under it would not get the wheel
     if (tracker.inhibit_cursor_visibility) // GNOME 49
       visible ? tracker.uninhibit_cursor_visibility() : tracker.inhibit_cursor_visibility();
     else
       tracker.set_pointer_visible(visible);
+    if (visible)
+      seat.uninhibit_unfocus();
   }
 }

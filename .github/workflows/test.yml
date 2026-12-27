@@ -28,10 +28,11 @@ jobs:
     timeout-minutes: 8
     strategy:
       fail-fast: false
-      matrix: { image: ['ubuntu:24.04', 'ubuntu:25.10', 'ubuntu:26.04', 'ubuntu:26.10', 'debian:13'] }
+      matrix: { image: ['ubuntu:24.04', 'ubuntu:25.10', 'ubuntu:26.04', 'ubuntu:26.10', 'debian:13'], broken: [''], include: [{ image: 'ubuntu:24.04', broken: 'broken' }, { image: 'ubuntu:26.04', broken: 'broken' }] }
     steps:
       - uses: actions/checkout@v4
       - run: |
+          [ -z '${{ matrix.broken }}' ] || touch broken
           docker run --name setup -v "$PWD:/repo:ro" ${{ matrix.image }} bash /repo/test/quick.sh setup
           docker commit setup desktop
           mkdir -m 777 out
@@ -42,4 +43,4 @@ jobs:
           echo "NAME=$(tr ':' '-' <<<'${{ matrix.image }}')" >> "$GITHUB_ENV"
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'quick-${{ env.NAME }}', path: out }
+        with: { name: 'quick-${{ env.NAME }}${{ matrix.broken }}', path: out }

@@ -5,7 +5,7 @@ export DEBIAN_FRONTEND=noninteractive
 if [[ ${1:-} == setup ]]; then
   apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
   [[ $(. /etc/os-release; echo $ID) != debian ]] || apt-get install -y -qq adwaita-icon-theme >/dev/null
-  apt-get install -y -qq --no-install-recommends sudo systemd-sysv libpam-systemd dbus-user-session gnome-shell libgl1-mesa-dri libegl1 xwayland nautilus dconf-cli python3-gi libglib2.0-bin librsvg2-common python3-nautilus xdg-utils adwaita-icon-theme >/dev/null
+  apt-get install -y -qq --no-install-recommends sudo systemd-sysv libpam-systemd dbus-user-session gnome-shell libgl1-mesa-dri libegl1 xwayland nautilus dconf-cli python3-gi libglib2.0-bin librsvg2-common python3-nautilus xdg-utils imagemagick adwaita-icon-theme >/dev/null
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester; exit
 fi
 if [[ $EUID == 0 ]]; then
@@ -19,6 +19,7 @@ sudo install -D /repo/scroll/bonpland-scroll /usr/local/libexec/bonpland-scroll
 sudo install -m 644 /repo/scroll/bonpland-scroll.service /etc/systemd/system/
 sudo systemctl daemon-reload; sudo systemctl start bonpland-scroll
 mkdir -p ~/.local/share/gnome-shell/extensions; (( $(gnome-shell --version | grep -oE '[0-9]+' | head -1) < 49 )) || install -D /repo/scroll/bonpland-files.py ~/.local/share/nautilus-python/extensions/bonpland-files.py; mkdir -p ~/.local/share/applications; cp -r /repo/extension ~/.local/share/gnome-shell/extensions/bonpland@eyverop
+[[ ! -e /repo/broken ]] || sed -i '/inhibit_unfocus/d; /^    if (!\?visible)$/d' ~/.local/share/gnome-shell/extensions/bonpland@eyverop/scroll.js
 
 gsettings set org.gnome.shell enabled-extensions "['bonpland@eyverop']"
 gsettings set org.gnome.desktop.interface enable-hot-corners false # as the install does

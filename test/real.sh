@@ -74,6 +74,7 @@ scroll = "Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts.find(
 print('state', js("Main.extensionManager.lookup('bonpland@eyverop').state"), 'connected', js(f'!!{scroll}._connection'))
 js("[!!(global.seen = {scroll: 0, motion: 0, press: 0}), global.stage.connect('captured-event', (_, e) => { const t = e.type(); if (t === imports.gi.Clutter.EventType.SCROLL) global.seen.scroll++; if (t === imports.gi.Clutter.EventType.MOTION) global.seen.motion++; if (t === imports.gi.Clutter.EventType.BUTTON_PRESS) global.seen.press++; return false; })]")
 shot('1-before')
+mouse.send((REL, WHEEL, -3), (REL, WHEEL_HI, -360)); time.sleep(1); shot('1b-own-wheel')
 mouse.click(); time.sleep(.5); shot('2-indicator'); print('indicator', js(f'!!{scroll}._indicator'))
 mouse.move(y=120); time.sleep(1.5); print('pointer while scrolling', js('global.get_pointer()')); shot('3-down')
 mouse.move(y=-120); time.sleep(.3); a = 'still'; shot('4-still'); mouse.move(y=-150); time.sleep(.7); shot('5-up')

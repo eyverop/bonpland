@@ -260,7 +260,16 @@ def shell(mouse):
     time.sleep(0.3)
     place = js(f'(i => [...i.get_transformed_position(), ...i.get_transformed_size()])({scroll}._indicator)')
     assert abs(place[0] + place[2] / 2 - middle[0]) < 2 and abs(place[1] + place[3] / 2 - middle[1]) < 2, (place, middle)
-    subprocess.run(['gdbus', 'call', '--session', '-d', 'org.gnome.Shell', '-o', '/org/gnome/Shell/Screenshot', '-m', 'org.gnome.Shell.Screenshot.Screenshot', 'false', 'false', '/out/scroll.png'], capture_output=True)
+
+    def look(name): # the left of the window, away from the pointer
+        subprocess.run(['gdbus', 'call', '--session', '-d', 'org.gnome.Shell', '-o', '/org/gnome/Shell/Screenshot', '-m', 'org.gnome.Shell.Screenshot.Screenshot', 'false', 'false', f'/out/{name}.png'], check=True, capture_output=True)
+        return subprocess.run(['convert', f'/out/{name}.png', '-crop', f'{width // 8}x{height // 2}+{x + width // 4}+{y + height // 3}', 'rgb:-'], check=True, capture_output=True).stdout
+
+    before = look('scroll')
+    assert before and before == look('scroll'), 'Files does not stay still'
+    js('[1, 2, 3].map(() => global.testPointer.notify_discrete_scroll(global.get_current_time() * 1000, imports.gi.Clutter.ScrollDirection.DOWN, imports.gi.Clutter.ScrollSource.WHEEL))')
+    until(lambda: look('scrolled') != before, 'the window does not get the wheel while the pointer is hidden')
+    print('ok  the content of Files moves')
     seen.read(0.1)
     mouse.move(y=150)
     assert sum(value for _, code, value in wheel.read(0.5) if code == WHEEL_HI) < -64 and seen.read(0.1) == []
