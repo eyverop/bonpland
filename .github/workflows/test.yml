@@ -11,7 +11,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: shellcheck -S warning install.sh test/run.sh
   ubuntu:
-    if: false # temporary
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -29,21 +28,3 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'desktop-${{ matrix.version }}', path: out }
-  quick:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix: { version: ['22.04', '24.04', '26.10'] }
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          docker run --name setup -v "$PWD:/repo:ro" ubuntu:${{ matrix.version }} bash /repo/test/notes.sh setup
-          docker commit setup desktop
-      - run: |
-          mkdir -m 777 out
-          docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
-          docker exec desktop bash /repo/test/notes.sh
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: 'notes-${{ matrix.version }}', path: out }
