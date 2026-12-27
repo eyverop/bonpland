@@ -15,6 +15,7 @@ const ToolIcon = ({ tool }: { tool: Stroke["tool"] }) => (
 export function Drawing({ onClose, onInsert }: { onClose(): void; onInsert(image: Attachment): void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const picker = useRef<HTMLButtonElement>(null);
+  const frame = useRef(0);
   const paper = useRef<HTMLCanvasElement | null>(null);
   const active = useRef<Stroke | null>(null);
   const [ink, setInk] = useState(inks[0][1]);
@@ -48,11 +49,16 @@ export function Drawing({ onClose, onInsert }: { onClose(): void; onInsert(image
     const page = e.currentTarget, rect = page.getBoundingClientRect();
     return { x: (e.clientX - rect.left) * page.width / rect.width, y: (e.clientY - rect.top) * page.height / rect.height, pressure: e.pressure || 0.5 };
   };
-  const preview = () => {
+  const show = () => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    if (!active.current) return;
     const ctx = canvas.current!.getContext("2d")!;
     ctx.drawImage(paper.current!, 0, 0);
-    paint(ctx, active.current!);
+    paint(ctx, active.current);
   };
+  // The whole stroke is painted again, so once a frame and not once a move: a long wash takes 30 ms without a GPU.
+  const preview = () => (frame.current ||= requestAnimationFrame(show));
   const insert = async () => {
     setBusy(true);
     try {
@@ -103,6 +109,7 @@ export function Drawing({ onClose, onInsert }: { onClose(): void; onInsert(image
           }}
           onLostPointerCapture={() => {
             if (active.current) {
+              show();
               setStrokes([...strokes, active.current]);
               setUndone([]);
               active.current = null;

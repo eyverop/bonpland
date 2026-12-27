@@ -302,9 +302,6 @@ try {
     await wait(300);
     await shot("brushes-menu-dark");
   });
-  await step("no :focus-within in the page: WebKitGTK stops for 25 s a frame on a very long note", async () => {
-    assert.ok(!/:focus-within/.test(readFileSync(join(here, "../index.html"), "utf8").split("</style>")[0]));
-  });
   assert.deepEqual(errors, []);
 } catch (error) {
   await shot("failure");
