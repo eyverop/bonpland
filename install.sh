@@ -29,6 +29,7 @@ main() {
   notes_program=/usr/local/share/bonpland-notes
   notes_profile=/etc/apparmor.d/bonpland-notes
   notes_menu=$HOME/.config/global-menu/shortcuts/apps/bonpland-notes.json
+  notes_before=$data/bonpland/text-editor # the application that opened text before Notes
   # What the last install left, to tell it from what the user changed: its settings, its extensions and the options of the theme.
   last=$data/bonpland/last
   setup=$data/bonpland/bonpland-setup # stays there for --restore, which has no copy of the sources
@@ -238,8 +239,9 @@ CSS
   done
   fc-cache -f "$data/fonts"
 
-  step "Installing Notes"
+  step "Installing Notes and VLC"
   add_notes
+  add_player
 
   step "Applying the settings"
   settings > "$work/settings.ini"
@@ -333,6 +335,7 @@ step() { # A header with how far the installation is.
 
 finish() { # CHROME (1 when it was installed): what there is now.
   local item items=("Golden Gate theme and wallpaper, light and dark" "Menu bar, dock, Control Center and search" "Notes")
+  ! command -v vlc >/dev/null || items+=("VLC")
   [[ $1 != 1 ]] || items+=("Google Chrome")
   if [[ $ui == plain ]]; then
     printf '\n==> Installed\n'
@@ -527,10 +530,40 @@ add_notes() { # The program is for every user of the computer; what each one wri
     sudo apparmor_parser -r "$notes_profile" 2>/dev/null || echo "    Notes will open after a restart."
   fi
   install -D -m 644 "$source/notes/global-menu.json" "$notes_menu" # its menus in the top bar
+  default_notes
+}
+
+opens() { LC_ALL=C gio mime "$1" 2>/dev/null | sed -n '1s/.*: //p' || true; } # TYPE: the application that opens it
+
+default_notes() { # Text opens in Notes instead of the editor of the system. Once, and never instead of one that the user chose.
+  local type before
+  [[ ! -e $notes_before ]] || return 0
+  for type in text/plain text/markdown; do
+    before=$(opens "$type")
+    case $before in '' | org.gnome.TextEditor.desktop | org.gnome.gedit.desktop | gedit.desktop) ;; *) continue ;; esac
+    gio mime "$type" "$notes_app.desktop" >/dev/null || { warn "Text files keep their application."; continue; }
+    echo "$type $before" >> "$work/text-editor"
+  done
+  touch "$work/text-editor"
+  install -D -m 644 "$work/text-editor" "$notes_before"
+}
+
+add_player() { # VLC, once: an update does not bring back one that the user removed.
+  local mark=$data/bonpland/vlc
+  [[ -z $update || ! -e $mark ]] || return 0
+  command -v vlc >/dev/null || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq vlc </dev/null >/dev/null || { failure "VLC was not installed."; return 0; }
+  touch "$mark"
 }
 
 remove_notes() {
-  rm -f "$notes_menu"
+  local type before
+  if [[ -e $notes_before ]]; then
+    while read -r type before; do
+      [[ -z $before || $(opens "$type") != "$notes_app.desktop" ]] || gio mime "$type" "$before" >/dev/null || true
+    done < "$notes_before"
+    rm -f "$notes_before"
+  fi
+  rm -f "$notes_menu" "$data/bonpland/vlc"
   [[ -e $notes_program ]] || return 0
   [[ ! -e $notes_profile ]] || sudo apparmor_parser -R "$notes_profile" 2>/dev/null || true
   sudo rm -rf "$notes_program" "$notes_profile" /usr/local/share/{"applications/$notes_app.desktop","icons/hicolor/scalable/apps/$notes_app.svg"}
