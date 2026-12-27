@@ -15,11 +15,22 @@ window .nautilus-grid-view.nautilus-grid-view gridview > child.activatable:selec
 .nautilus-grid-view gridview > child:selected:backdrop .icon-ui-labels-box > label:first-child { background-color: @bp_select_gray; color: @bp_fg; }
 .nautilus-list-view columnview > listview { border-spacing: 0; }
 .nautilus-list-view columnview > listview > row { border-radius: 8px; }
-window .nautilus-list-view.nautilus-list-view columnview > listview > row.activatable:selected { background-color: @accent_bg_color; box-shadow: none; border-color: transparent; }
-window .nautilus-list-view.nautilus-list-view columnview > listview > row.activatable:selected label,
-window .nautilus-list-view.nautilus-list-view columnview > listview > row.activatable:selected button.star { color: @accent_fg_color; }
-window .nautilus-list-view.nautilus-list-view columnview > listview > row.activatable:selected:backdrop { background-color: @bp_select_gray; }
-window .nautilus-list-view.nautilus-list-view columnview > listview > row.activatable:selected:backdrop label { color: @bp_fg; }
+/* The theme paints the chosen row grey from four classes up; this has to weigh more. */
+window.nautilus-window .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected,
+window.nautilus-file-chooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected,
+window#NautilusFileChooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected { background-color: @accent_bg_color; box-shadow: none; border-color: transparent; }
+window.nautilus-window .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected label,
+window.nautilus-file-chooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected label,
+window#NautilusFileChooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected label,
+window.nautilus-window .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected button.star,
+window.nautilus-file-chooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected button.star,
+window#NautilusFileChooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected button.star { color: @accent_fg_color; }
+window.nautilus-window .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop,
+window.nautilus-file-chooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop,
+window#NautilusFileChooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop { background-color: @bp_select_gray; }
+window.nautilus-window .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop label,
+window.nautilus-file-chooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop label,
+window#NautilusFileChooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop label { color: @bp_fg; }
 #NautilusQueryEditor { border-radius: 999px; min-height: 34px; padding: 0 8px; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
 #NautilusQueryEditor:focus-within { outline: 3px solid alpha(@accent_bg_color, 0.55); outline-offset: 0; }
 #NautilusQueryEditor > text, #NautilusQueryEditor entry, #NautilusQueryEditor text { background: none; box-shadow: none; outline: none; }

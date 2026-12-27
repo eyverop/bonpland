@@ -38,8 +38,8 @@ headerbar button.suggested-action, headerbar button.destructive-action { margin-
 headerbar button:disabled { color: alpha(@bp_fg, 0.30); }
 headerbar button:not(.close):not(.minimize):not(.maximize):backdrop { box-shadow: inset 0 0 0 1px @bp_rim; color: @bp_dim; }
 /* A switcher is one track: its buttons are not glass circles of their own. */
-headerbar viewswitcher.viewswitcher > button.toggle.toggle:not(.close):not(.minimize):not(.maximize) { margin: 0; background-color: transparent; box-shadow: none; }
-headerbar viewswitcher.viewswitcher > button.toggle.toggle:checked:not(.close):not(.minimize) { background-color: @bp_glass; box-shadow: 0 1px 6px @bp_shadow, inset 0 0 0 1px @bp_rim; }
+headerbar viewswitcher > button.toggle.toggle.toggle:not(.close):not(.minimize):not(.maximize) { margin: 0; background-color: transparent; box-shadow: none; }
+headerbar viewswitcher > button.toggle.toggle.toggle:checked:not(.close):not(.minimize) { background-color: @bp_glass; box-shadow: 0 1px 6px @bp_shadow, inset 0 0 0 1px @bp_rim; }
 headerbar viewswitcher { margin-top: 8px; margin-bottom: 8px; }
 /* Buttons that belong together share one capsule. */
 headerbar .linked.linked.linked.linked > button:not(:first-child), headerbar .linked.linked.linked.linked > menubutton:not(:first-child) > button,
