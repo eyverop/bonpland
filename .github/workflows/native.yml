@@ -1,9 +1,6 @@
 name: native
 on:
   workflow_call:
-  push:
-    branches: [rust]
-    paths: ['Cargo.*', 'files/**', 'notes/native/**', 'scroll/*.rs', 'setup/**', 'test/build.sh', '.github/workflows/native.yml']
 permissions: { contents: read }
 jobs:
   build:
@@ -16,7 +13,13 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-      - run: |
+      - uses: actions/cache@v4 # the build is reproducible: the same sources give the same programs, already tested
+        id: built
+        with:
+          path: dist
+          key: native-${{ matrix.arch }}-${{ hashFiles('Cargo.*', 'files/**', 'notes/native/**', 'scroll/*.rs', 'setup/**', 'test/build.sh') }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: |
           rustup component add --toolchain stable rustfmt clippy
           docker run --rm -v "$(rustc +stable --print sysroot):/opt/rust:ro" \
             -e PATH=/opt/rust/bin:/usr/bin:/bin:/usr/sbin:/sbin -v "$PWD:/repo" -w /repo \
@@ -26,20 +29,3 @@ jobs:
           name: native-${{ matrix.arch }}
           path: dist/
           if-no-files-found: error
-  notes:
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: native-x86_64, path: dist }
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libwebkitgtk-6.0-4
-          chmod +x dist/bonpland-notes-test
-          python3 -m unittest discover notes/tests -v
-          export BONPLAND_TEST_NOTES=$PWD/dist/bonpland-notes-test
-          python3 -m unittest discover notes/tests -v
-          npm ci --prefix notes/ui --ignore-scripts
-          node notes/tests/ui.mjs

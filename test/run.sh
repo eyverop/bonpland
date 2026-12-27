@@ -27,7 +27,7 @@ if [[ $EUID == 0 ]]; then
   loginctl enable-linger tester
   bus=/run/user/$(id -u tester)
   for _ in $(seq 30); do [[ -S $bus/bus ]] && break; sleep 1; done
-  exec sudo -u tester -H env -u SUDO_USER XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/run.sh"
+  exec sudo -u tester -H env -u SUDO_USER PART="${PART:-}" XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/run.sh"
 fi
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -76,6 +76,13 @@ SH
 [[ $(restarts '' 1) == *"Not restarting"* && $(restarts '' 1) != *RESTARTED* ]] || fail "Ctrl+C does not stop the restart"
 
 SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"
+# The parts of the desktop, each on a desktop of its own at the same time. Without PART, all of them one after another.
+bad=0
+part() { local name; for name in "$@"; do SECONDS=0; bash "$here/$name.sh" || bad=1; echo "$name took ${SECONDS}s"; done; }
+case ${PART:-} in
+  snip) part snip; exit "$bad" ;;
+  tools) part templates keys windows widgets; exit "$bad" ;;
+esac
 
 for variant in Light Dark-solid Dark-solid-alt-pink Light-alt-green-nord Dark-solid-pink-nord; do
   [[ -e ~/.themes/MacTahoe-$variant/gtk-3.0/gtk.css ]] || fail "variant $variant missing: $(ls ~/.themes)"
@@ -299,13 +306,9 @@ timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
 timeout 300 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
 interface set color-scheme default
 stop
-bash "$here/snip.sh" || bad=1
-bash "$here/templates.sh" || bad=1
+[[ -n ${PART:-} ]] || part snip templates keys windows widgets
+part phone # here, because --restore must leave nothing of it
 [[ -e "$(xdg-user-dir TEMPLATES)/Word Document.docx" ]] || fail "no templates"
-bash "$here/keys.sh" || bad=1
-bash "$here/windows.sh" || bad=1
-bash "$here/phone.sh" || bad=1
-bash "$here/widgets.sh" || bad=1
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
 boot other GSETTINGS_BACKEND=memory
