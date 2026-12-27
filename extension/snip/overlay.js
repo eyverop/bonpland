@@ -557,7 +557,7 @@ export class Overlay {
   // Keys ------------------------------------------------------------------------------------------------------------
 
   _key(key, modifiers) {
-    const control = modifiers & Clutter.ModifierType.CONTROL_MASK, letter = String.fromCharCode(Clutter.keyval_to_unicode(key)).toLowerCase();
+    const control = modifiers & Clutter.ModifierType.CONTROL_MASK, letter = key < 0x80 ? String.fromCharCode(key).toLowerCase() : null;
     const enter = key === Clutter.KEY_Return || key === Clutter.KEY_KP_Enter;
     if (key === Clutter.KEY_Escape) {
       if (this._state === 'mark') this._finish();
