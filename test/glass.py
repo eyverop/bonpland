@@ -150,12 +150,17 @@ def difference(a, b, box):
     return statistics.mean(abs(i - j) for p, q in zip(a.box(*box), b.box(*box)) for i, j in zip(p, q))
 
 
-def cost(frames=80):  # what the processor takes to draw the whole screen, there is no graphics card here
-    ev("""globalThis.T = []; let from = 0; const s = global.stage; const a = s.connect('before-paint', () => { from = imports.gi.GLib.get_monotonic_time(); });
-      const b = s.connect('after-paint', () => { T.push(imports.gi.GLib.get_monotonic_time() - from);
-        if (T.length < %d) s.queue_redraw(); else { s.disconnect(a); s.disconnect(b); globalThis.done = true; } }); globalThis.done = false; s.queue_redraw(); 1""" % frames)
+def busy():  # the time of the processor that GNOME Shell and its drawing threads have used, in ms
+    pid = subprocess.run(['pgrep', '-xo', 'gnome-shell'], capture_output=True, text=True, check=True).stdout.strip()
+    return sum(map(int, Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[11:13])) * 1000 / os.sysconf('SC_CLK_TCK')
+
+
+def cost(frames=80):  # of drawing the whole screen once: there is no graphics card here
+    start = busy()
+    ev("""globalThis.done = false; let left = %d; const s = global.stage;
+      const id = s.connect('after-paint', () => { if (--left) s.queue_redraw(); else { s.disconnect(id); globalThis.done = true; } }); s.queue_redraw(); 1""" % frames)
     until(f'{frames} frames are drawn', 'done', 90)
-    return statistics.median(ev('T')) / 1000
+    return (busy() - start) / frames
 
 
 background = Gio.Settings.new('org.gnome.desktop.background')
@@ -190,7 +195,7 @@ put(glass_blur=30); glass = cost()
 put(liquid_glass=False); off = Picture('ramp-off'); plain = cost()
 check('off, there is no effect left', not surfaces(), surfaces())
 check('off, nothing is bent', bend(off) < 20, f'{bend(off):.0f} px')
-print(f'    a frame of the whole screen: {plain:.1f} ms without glass, {glass:.1f} ms with it')
+print(f'    a frame of the whole screen takes {plain:.0f} ms of processor without glass, {glass:.0f} ms with it')
 put(liquid_glass=True, glass_blur=0); check('on again, it is as before', difference(clear, Picture('ramp-back'), (x, y, w, h)) < 0.5)
 ev('O.forEach(a => a.set_opacity(255)); 1')
 
