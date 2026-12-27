@@ -379,6 +379,8 @@ def notes():
 def chrome():
     (HOME / '.config/google-chrome').mkdir(parents=True, exist_ok=True)
     (HOME / '.config/google-chrome/First Run').touch()
+    (HOME / '.config/google-chrome/Local State').write_text('{"browser": {"last_whats_new_version": 9999}}')  # no news tab on camera
+    sh('gsettings set org.gnome.desktop.interface color-scheme default')  # without portals Chrome is always light
     command = ['google-chrome-stable', '--no-first-run', '--no-default-browser-check', '--password-store=basic', '--hide-crash-restore-bubble', '--ozone-platform=wayland']
     run(*command, 'about:blank')  # first start of the profile off camera
     place('chrome', 260, 100, 1400, 840, 120)
@@ -525,9 +527,9 @@ def monitor():  # as the Activity Monitor picture: the window alone, large and c
         for y in (260, 330, 400):
             move(700, y, 0.45)
         w(1)
-        r.mark('resources')
-        chord('alt+1')
-        w(2.5)
+        for y in (470, 540, 610):  # not the graphs: without a GPU the recording itself fills the processor
+            move(700, y, 0.45)
+        w(1.6)
 
 
 try:
