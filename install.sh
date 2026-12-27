@@ -240,6 +240,7 @@ add_phone() { # GSConnect speaks with the KDE Connect application: files, notifi
   # Each phone has its own settings, made when it is paired, so sharing the clipboard has to be the default.
   patch_extension "$phone" schemas/org.gnome.Shell.Extensions.GSConnect.gschema.xml '/Plugin\.Clipboard"/,/<\/schema>/s/false/true/'
   glib-compile-schemas "$dir/schemas"
+  mkdir -p "$data/dbus-1/services" # GSConnect writes its service here at login, and the bus only watches folders that already exist
   open_phone_ports
 }
 

@@ -2,7 +2,7 @@
 # GSConnect on the desktop that run.sh has installed, which calls this. The phone is another user in another network inside
 # this same machine, with its own GSConnect and a screen of its own: they find each other, pair and share, through the firewall.
 set -Eeuo pipefail
-export LANG=C.UTF-8 XDG_CURRENT_DESKTOP=ubuntu:GNOME
+export LANG=C.UTF-8 XDG_CURRENT_DESKTOP=ubuntu:GNOME XDG_SESSION_TYPE=wayland # as in a real session
 here=$(cd "$(dirname "$0")" && pwd)
 bad=0
 warn() { echo "$*"; }
@@ -53,7 +53,8 @@ pocket python3 /tmp/notifications.py >/out/phone-told.log 2>&1 &
 # Someone with the firewall on, and a rule of their own.
 sudo ufw allow 22/tcp >/dev/null; sudo ufw --force enable >/dev/null
 rules=$(sudo ufw status)
-dbus-update-activation-environment --systemd WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP LANG
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP XDG_SESSION_TYPE LANG
+gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus -m org.freedesktop.DBus.ReloadConfig >/dev/null # the restart after the install
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/phone-shell.log 2>&1 & shell_pid=$!
 started() { [[ $(ask 'Main.layoutManager._startingUp') == *false* ]]; }
 until_true 40 started || problem "GNOME Shell did not start"
@@ -100,7 +101,7 @@ pocket_gs -d "$desk" --notification 'Mamá' --notification-appname Messages --no
 notified() { [[ $(ask "Main.messageTray.getSources().flatMap(s => s.notifications).map(n => n.title + ' ' + (n.body ?? n.bannerBodyText)).join('|')") == *'Lunch at one?'* ]]; }
 until_true 10 notified || problem "a notification of the phone does not arrive"
 sleep 1; shot notification
-call /org/freedesktop/Notifications org.freedesktop.Notifications.Notify Tester 0 '' 'Update ready' 'from the computer' '[]' '{}' 5000 >/dev/null
+gdbus call --session --timeout 20 -d org.freedesktop.Notifications -o /org/freedesktop/Notifications -m org.freedesktop.Notifications.Notify Tester 0 '' 'Update ready' 'from the computer' '[]' '{}' 5000 >/dev/null
 told() { grep -q 'Update ready' /out/phone-told.log; }
 until_true 10 told || problem "a notification of the computer does not arrive"
 
