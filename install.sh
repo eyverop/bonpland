@@ -398,7 +398,7 @@ switch-to-workspace-right=['<Super>Page_Down', '<Super>KP_Next', '<Super><Alt>Ri
 switch-to-workspace-last=['<Super>End', '<Super><Control>d']
 
 [org/gnome/shell/keybindings]
-toggle-overview=['<Super>Tab'$([[ " ${extensions[*]} " == *' search-light@'* ]] || echo ", '<Super>s'")]
+toggle-overview=['<Super>Tab'$( (( shell >= 45 )) && [[ " ${extensions[*]} " == *' search-light@'* ]] || echo ", '<Super>s'")]
 toggle-message-tray=['<Super>n']
 focus-active-notification=['<Super><Shift>v']
 screenshot=['<Shift>Print', '<Super>Print']
@@ -525,8 +525,8 @@ border-radius=7.0
 border-color=(1.0, 1.0, 1.0, 0.45)
 # macOS
 show-panel-icon=true
-# Windows. The other one stays at Ctrl+Super+Space.
-secondary-shortcut-search=['<Super>s']
+# Windows. The other one stays at Ctrl+Super+Space, and on GNOME 42 it is the only one.
+$( (( shell < 45 )) || echo "secondary-shortcut-search=['<Super>s']")
 INI
 }
 

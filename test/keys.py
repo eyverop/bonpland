@@ -75,7 +75,7 @@ check('no two actions share a shortcut', len(owners) > 60 and not shared, f'{len
 ev('Main.overview.hide()'); time.sleep(1)
 ev("""const C = imports.gi.Clutter; const seat = (C.get_default_backend ? C.get_default_backend() : global.stage.get_context().get_backend()).get_default_seat();
   global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE)""")
-daemon = subprocess.Popen(['/usr/libexec/gsd-media-keys'], env=dict(os.environ, PATH=f"{stubs}:{os.environ['PATH']}", WAYLAND_DISPLAY='wayland-0', XDG_CURRENT_DESKTOP='GNOME'),
+daemon = subprocess.Popen(['/usr/libexec/gsd-media-keys'], env=dict(os.environ, PATH=f"{stubs}:{os.environ['PATH']}", WAYLAND_DISPLAY='wayland-0'),
                           stdout=open('/out/keys-daemon.log', 'w'), stderr=subprocess.STDOUT)
 until('the settings daemon takes its shortcuts', 'Main.shellDBusService._grabbedAccelerators.size > 20', 20)
 time.sleep(1)
@@ -96,12 +96,11 @@ key(SUPER, 'n'); until('Super+N: notifications and calendar', 'Main.panel.status
 until('Super+N again: closed', '!Main.panel.statusArea.dateMenu.menu.isOpen')
 search = "Main.extensionManager.lookup('search-light@icedman.github.com')?.stateObj"
 has_search = 'search-light@icedman.github.com' in enabled
-key(SUPER, 's'); until('Super+S: search', f'{search}._visible' if has_search else 'Main.overview.visible'); time.sleep(0.7)
+key(SUPER, 's'); until('Super+S: search', f'{search}._visible' if has_search and version >= 45 else 'Main.overview.visible'); time.sleep(0.7)
+key(SUPER, 's'); until('Super+S again: closed', f'!Main.overview.visible && !{search}?._visible'); time.sleep(0.7)
 if has_search:
-    key(SUPER, 's'); until('Super+S again: closed', f'!{search}._visible'); time.sleep(0.7)
     key(CONTROL, SUPER, SPACE); until('Ctrl+Super+Space: search', f'{search}._visible'); time.sleep(0.7)
     key(CONTROL, SUPER, SPACE); until('Ctrl+Super+Space again: closed', f'!{search}._visible')
-else: ev('Main.overview.hide()')
 time.sleep(0.7)
 key(SUPER, 'r'); until('Super+R: run', "Main.uiGroup.get_children().concat(Main.layoutManager.modalDialogGroup.get_children()).some(a => a.mapped && /RunDialog/.test(a.constructor.name))"); shot('run')
 key(ESCAPE); time.sleep(0.7)

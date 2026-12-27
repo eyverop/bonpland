@@ -4,7 +4,7 @@ set -Eeuo pipefail
 export DEBIAN_FRONTEND=noninteractive
 if [[ ${1:-} == setup ]]; then
   apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
-  . /etc/os-release; [[ $ID == debian ]] && more=() || more=(ubuntu-settings gnome-shell-extension-ubuntu-dock)
+  . /etc/os-release; [[ $ID == debian ]] && more=() || more=(ubuntu-settings gnome-shell-extension-ubuntu-dock yaru-theme-gnome-shell)
   apt-get install -y -qq --no-install-recommends sudo systemd-sysv libpam-systemd dbus-user-session gnome-shell gnome-settings-daemon libgl1-mesa-dri libegl1 xwayland nautilus dconf-cli python3-gi gir1.2-gtk-4.0 libglib2.0-bin libglib2.0-dev-bin librsvg2-common xdg-user-dirs adwaita-icon-theme curl unzip ca-certificates procps "${more[@]}" >/dev/null
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester; exit
 fi
