@@ -22,19 +22,21 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 | 部分 | 结果 |
 |---|---|
-| 扩展 | User Themes、Blur my Shell、Search Light、Dash2Dock Animated、Coverflow Alt-Tab、Compiz alike magic lamp effect，并关闭 Ubuntu Dock |
+| 扩展 | User Themes、Blur my Shell、Search Light、Dash2Dock Animated、Compiz alike magic lamp effect，以及 GNOME 46 及更高版本上的一个自带小扩展，并关闭 Ubuntu Dock |
 | 顶栏 | 左侧是系统菜单和应用菜单，右侧是时钟，通知显示在右上角。由 Kiwi、Kiwi Menu 和 Global Menu 实现 |
 | 菜单 | 玻璃质感，紧贴标题下方，指针所在项使用强调色，快捷键以符号显示：<kbd>⌃</kbd> Ctrl、<kbd>⌥</kbd> Alt、<kbd>⇧</kbd> Shift、<kbd>⌘</kbd> Super |
-| 窗口 | 关闭、最小化和最大化按钮位于左侧，窗口会最小化到程序坞中的对应图标 |
+| 窗口 | 关闭、最小化和最大化按钮位于左侧，窗口以快速淡入方式打开，并最小化到程序坞中的对应图标。<kbd>Alt</kbd>+<kbd>Tab</kbd> 显示一排应用图标 |
+| 调度中心 | 窗口在整张壁纸上展开，而不是在缩小的壁纸上 |
+| 音量与亮度 | 显示在右上角，不遮挡程序坞 |
 | 主题 | Shell 使用 `MacTahoe-Light`，应用使用 `MacTahoe-Dark-solid`，并包含 GTK 4 和 Firefox 版本，强调色为蓝色 |
 | 浅色与深色 | 主题和图标随桌面的“深色样式”开关切换 |
 | 终端 | 使用主题颜色和略微透明的背景，取代 Ubuntu 的紫色 |
-| 桌面 | 不显示主文件夹 |
+| 桌面 | 不显示主文件夹，新图标从右侧排列。在“文件”中按空格键可预览文件 |
 | 主题的其余部分 | 全部变体，可在“优化”中选择：浅色与深色、不透明、9 种强调色、2 种窗口按钮样式以及 Nord 配色。如已安装，登录界面、LibreWolf、Floorp、Flatpak 应用和 Dash to Dock 也会应用主题 |
 | 图标与光标 | `MacTahoe-dark` 和 `MacTahoe` |
 | 壁纸 | MacTahoe，随浅色与深色样式在白天和夜晚之间切换 |
-| 字体 | SF Pro Display 11 |
-| 程序坞 | 文件、图像查看器、视频、日历、Firefox、Shotwell、终端和系统监视器（仅限已安装的应用），以及下载和回收站。已打开的应用下方有圆点，日历图标显示当天日期 |
+| 字体 | SF Pro Display 11（四种字重），终端使用 SF Mono |
+| 程序坞 | 文件、图像查看器、视频、日历、Firefox、Shotwell、终端和系统监视器（仅限已安装的应用），以及下载和回收站。“应用”图标打开应用网格，应用启动时图标会弹跳，已打开的应用下方有圆点，日历图标显示当天日期 |
 
 按 <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>空格</kbd> 打开类似 Spotlight 的搜索。
 
@@ -63,7 +65,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 | Ubuntu | GNOME | 结果 | 下载 |
 |---|---|---|---|
-| 22.04 LTS | 42 | 没有右侧时钟、系统菜单和应用菜单 | [ISO，4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 22.04 LTS | 42 | 没有右侧时钟、系统菜单、应用菜单、调度中心效果和右上角音量 | [ISO，4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
 | 24.04 LTS | 46 | 除应用菜单外的全部功能 | [ISO，6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | 全部功能。Canonical 已停止更新此版本 | [ISO，5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | 全部功能 | [ISO，6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |

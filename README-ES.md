@@ -22,19 +22,21 @@ Parte de la configuración de [I Turned my Linux into MacOS](https://www.youtube
 
 | Parte | Resultado |
 |---|---|
-| Extensiones | User Themes, Blur my Shell, Search Light, Dash2Dock Animated, Coverflow Alt-Tab, Compiz alike magic lamp effect. Ubuntu Dock queda apagado |
+| Extensiones | User Themes, Blur my Shell, Search Light, Dash2Dock Animated, Compiz alike magic lamp effect y una pequeña propia en GNOME 46 y posteriores. Ubuntu Dock queda apagado |
 | Barra superior | Menú del sistema y menús de la aplicación a la izquierda, reloj a la derecha y avisos en la esquina superior derecha. Lo hacen Kiwi, Kiwi Menu y Global Menu |
 | Menús | De vidrio, justo debajo de su título, con el acento bajo el cursor y los atajos en símbolos: <kbd>⌃</kbd> Ctrl, <kbd>⌥</kbd> Alt, <kbd>⇧</kbd> Mayús, <kbd>⌘</kbd> Super |
-| Ventanas | Cerrar, minimizar y maximizar a la izquierda. Se minimizan hacia su icono del dock |
+| Ventanas | Cerrar, minimizar y maximizar a la izquierda. Se abren con un fundido rápido y se minimizan hacia su icono del dock. <kbd>Alt</kbd>+<kbd>Tab</kbd> muestra una fila de aplicaciones |
+| Mission Control | Las ventanas se reparten sobre todo el fondo, no sobre una copia más pequeña |
+| Volumen y brillo | En la esquina superior derecha, no sobre el dock |
 | Tema | Shell `MacTahoe-Light`, aplicaciones `MacTahoe-Dark-solid`, y las versiones de GTK 4 y Firefox, con acento azul |
 | Claro y oscuro | El tema y los iconos siguen el interruptor Estilo oscuro del escritorio |
 | Terminal | Los colores del tema y un fondo algo transparente, en vez del morado de Ubuntu |
-| Escritorio | Sin la carpeta personal |
+| Escritorio | Sin la carpeta personal, con los iconos nuevos desde la derecha. La barra espaciadora previsualiza un archivo en Archivos |
 | Resto del tema | Todas sus variantes, para elegir en Retoques: clara y oscura, sólida, 9 acentos, 2 estilos de botones de ventana y el esquema Nord. También la pantalla de inicio de sesión, LibreWolf, Floorp, las aplicaciones Flatpak y Dash to Dock, si los tienes |
 | Iconos y cursor | `MacTahoe-dark` y `MacTahoe` |
 | Fondo | MacTahoe, que cambia entre día y noche con los estilos claro y oscuro |
-| Fuente | SF Pro Display 11 |
-| Dock | Archivos, Visor de imágenes, Videos, Calendario, Firefox, Shotwell, Terminal y Monitor del sistema, si los tienes, más Descargas y Papelera. Un punto marca las abiertas y Calendario muestra la fecha de hoy |
+| Fuente | SF Pro Display 11 en sus cuatro grosores, y SF Mono en la terminal |
+| Dock | Archivos, Visor de imágenes, Videos, Calendario, Firefox, Shotwell, Terminal y Monitor del sistema, si los tienes, más Descargas y Papelera. Apps abre la cuadrícula de aplicaciones, los iconos rebotan al abrirse, un punto marca las abiertas y Calendario muestra la fecha de hoy |
 
 El buscador, equivalente a Spotlight, se abre con <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Espacio</kbd>.
 
@@ -63,7 +65,7 @@ Cada cambio se instala en estas versiones en un contenedor limpio, donde arranca
 
 | Ubuntu | GNOME | Resultado | Descarga |
 |---|---|---|---|
-| 22.04 LTS | 42 | Sin reloj a la derecha, menú del sistema ni menús de la aplicación | [ISO, 4,8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 22.04 LTS | 42 | Sin reloj a la derecha, menú del sistema, menús de la aplicación, Mission Control ni volumen en la esquina | [ISO, 4,8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
 | 24.04 LTS | 46 | Todo menos los menús de la aplicación | [ISO, 6,3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | Todo. Canonical ya no actualiza esta versión | [ISO, 5,7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | Todo | [ISO, 6,5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |

@@ -22,19 +22,21 @@ It starts from the setup in [I Turned my Linux into MacOS](https://www.youtube.c
 
 | Part | Result |
 |---|---|
-| Extensions | User Themes, Blur my Shell, Search Light, Dash2Dock Animated, Coverflow Alt-Tab, Compiz alike magic lamp effect. Ubuntu Dock is turned off |
+| Extensions | User Themes, Blur my Shell, Search Light, Dash2Dock Animated, Compiz alike magic lamp effect, and a small one of its own on GNOME 46 and later. Ubuntu Dock is turned off |
 | Top bar | System menu and menus of the application on the left, clock on the right, notifications in the top right corner. Made by Kiwi, Kiwi Menu and Global Menu |
 | Menus | Glass, right under their title, with the accent under the pointer and shortcuts as symbols: <kbd>⌃</kbd> Ctrl, <kbd>⌥</kbd> Alt, <kbd>⇧</kbd> Shift, <kbd>⌘</kbd> Super |
-| Windows | Close, minimize and maximize on the left. They minimize into their icon in the dock |
+| Windows | Close, minimize and maximize on the left. They open with a quick fade and minimize into their icon in the dock. <kbd>Alt</kbd>+<kbd>Tab</kbd> shows a row of applications |
+| Mission Control | The windows spread over the whole wallpaper, not over a smaller copy of it |
+| Volume and brightness | In the top right corner, not over the dock |
 | Theme | Shell `MacTahoe-Light`, applications `MacTahoe-Dark-solid`, and the GTK 4 and Firefox versions, with a blue accent |
 | Light and dark | Theme and icons follow the Dark Style switch of the desktop |
 | Terminal | The colours of the theme and a slightly clear background, instead of Ubuntu's purple |
-| Desktop | Without the Home folder |
+| Desktop | Without the Home folder, new icons from the right. The space bar previews a file in Files |
 | Rest of the theme | All its variants, to choose in Tweaks: light and dark, solid, 9 accents, 2 styles of window buttons and the Nord scheme. The login screen, LibreWolf, Floorp, Flatpak applications and Dash to Dock are themed too, if you have them |
 | Icons and cursor | `MacTahoe-dark` and `MacTahoe` |
 | Wallpaper | MacTahoe, which changes between day and night with the light and dark styles |
-| Font | SF Pro Display 11 |
-| Dock | Files, Image Viewer, Videos, Calendar, Firefox, Shotwell, Terminal and System Monitor, if you have them, plus Downloads and Trash. A dot marks the open ones and Calendar shows today's date |
+| Font | SF Pro Display 11 in its four weights, SF Mono in the terminal |
+| Dock | Files, Image Viewer, Videos, Calendar, Firefox, Shotwell, Terminal and System Monitor, if you have them, plus Downloads and Trash. Apps opens the grid of applications, the icons bounce when they open, a dot marks the open ones and Calendar shows today's date |
 
 Open the search, the Spotlight equivalent, with <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Space</kbd>.
 
@@ -63,7 +65,7 @@ Every change is installed on these versions in a clean container, where a real G
 
 | Ubuntu | GNOME | Result | Download |
 |---|---|---|---|
-| 22.04 LTS | 42 | No clock on the right, system menu or application menus | [ISO, 4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 22.04 LTS | 42 | No clock on the right, system menu, application menus, Mission Control or volume in the corner | [ISO, 4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
 | 24.04 LTS | 46 | Everything but the application menus | [ISO, 6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | Everything. Canonical no longer updates this version | [ISO, 5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | Everything | [ISO, 6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
