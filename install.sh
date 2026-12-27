@@ -181,6 +181,9 @@ main() {
 .bms-popup-background-light .quick-toggle-menu .header { color: rgba(0, 0, 0, 0.85); }
 /* Golden Gate: round glass with a fine edge, selections inset from it. */
 #panel .panel-button { border-radius: 99px; }
+/* macOS: a soft shadow keeps the white bar readable over a light wallpaper. */
+#panel .panel-button { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+#panel .system-status-icon { icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
 .popup-menu-content { border-radius: 16px; padding: 6px; box-shadow: 0 10px 30px 0 rgba(0, 0, 0, 0.22); }
 .popup-menu-item { border-radius: 8px; margin: 0; }
 .global-menu-popup .popup-menu-item, .kiwi-main-menu .popup-menu-item { padding: 4px 10px; font-size: 10.5pt; }
