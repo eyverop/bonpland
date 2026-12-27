@@ -1,0 +1,19 @@
+/* Golden Gate, dark: measured on the screenshots of macOS 27. */
+@define-color bp_window #1e1e1e;
+@define-color bp_sidebar #2a2928;
+@define-color bp_select_gray #464544;
+@define-color bp_fg rgba(255, 255, 255, 0.87);
+@define-color bp_dim rgba(255, 255, 255, 0.55);
+@define-color bp_fill rgba(255, 255, 255, 0.09);
+@define-color bp_fill_hover rgba(255, 255, 255, 0.14);
+@define-color bp_fill_active rgba(255, 255, 255, 0.22);
+@define-color bp_stripe rgba(255, 255, 255, 0.04);
+@define-color bp_line rgba(255, 255, 255, 0.10);
+@define-color bp_rim rgba(255, 255, 255, 0.12);
+@define-color bp_glass #333231;
+@define-color bp_menu rgba(40, 39, 38, 0.97);
+@define-color bp_group #282828;
+@define-color bp_field #2c2c2c;
+@define-color bp_dialog #2b2a29;
+@define-color bp_knob #e6e6e6;
+@define-color bp_shadow rgba(0, 0, 0, 0.35);
