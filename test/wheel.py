@@ -269,6 +269,17 @@ def shell(mouse):
     assert seen.read(0.1) == []
     print('ok  over Files it scrolls, and a click ends it')
 
+    # A window without the keyboard gets it with the same click, sometimes after the scrolling began.
+    js('[global.stage.set_key_focus(null), global.display.unset_input_focus(global.get_current_time())]')
+    until(lambda: js('global.display.focus_window === null'), 'Files keeps the keyboard')
+    mouse.click()
+    until(shown, 'no indicator over a window without the keyboard')
+    js(f'[{window}.activate(global.get_current_time())]')
+    time.sleep(0.5)
+    assert shown(), 'giving the keyboard to the window ends the scrolling'
+    mouse.click()
+    print('ok  it goes on when the window under it gets the keyboard')
+
     def works(what):
         until(lambda: not shown(), f'{what} does not hide it')
         seen.read(0.1)

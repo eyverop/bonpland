@@ -125,7 +125,8 @@ export class Scroll {
       Main.wm.allowKeybinding(Meta.external_binding_name_for_action(this._escape), Shell.ActionMode.ALL);
     global.display.connectObject(
       'accelerator-activated', (_, action) => action === this._escape && this._stop(),
-      'notify::focus-window', () => this._stop(), this);
+      // The click itself can still be on its way to give the keyboard to this window.
+      'notify::focus-window', () => global.display.focus_window !== window && this._stop(), this);
     Main.overview.connectObject('showing', () => this._stop(), this);
   }
 
