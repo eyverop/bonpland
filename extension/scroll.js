@@ -11,6 +11,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const SOCKET = '/run/bonpland-scroll/socket';
 const SIZE = 40;
 const RETRY = 5; // seconds
+const LEAVING = 500000; // microseconds
 
 function scrollsByItself(window) { // the browsers: there, on a link, the click opens a tab
   if (/firefox|librewolf|floorp/i.test(window.get_wm_class() ?? ''))
@@ -38,11 +39,14 @@ export class Scroll {
   enable() {
     this._mouse = new Gio.Settings({schema_id: 'org.gnome.desktop.peripherals.mouse'});
     this._cancellable = new Gio.Cancellable();
+    this._left = -LEAVING;
+    this._overview = Main.overview.connect('hidden', () => (this._left = GLib.get_monotonic_time()));
     this._connect(this._cancellable);
   }
 
   disable() {
     this._stop();
+    Main.overview.disconnect(this._overview);
     this._cancellable.cancel();
     if (this._retry)
       GLib.source_remove(this._retry);
@@ -105,6 +109,9 @@ export class Scroll {
   }
 
   _start() {
+    // In the overview the wheel button opens a window. Without animations it has already closed when the click arrives here.
+    if (GLib.get_monotonic_time() - this._left < LEAVING)
+      return;
     const [x, y] = global.get_pointer();
     const window = Main.actionMode === Shell.ActionMode.NORMAL && !this._indicator ? windowAt(x, y) : null;
     // In full screen there are games, remote desktops and videos, which want the wheel button for themselves.

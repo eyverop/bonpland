@@ -353,6 +353,23 @@ def shell(mouse):
     time.sleep(1)
     print('ok  nothing in the overview')
 
+    # There the same button opens the window under it. Without animations the overview is gone before the service tells of the click.
+    subprocess.run(['gsettings', 'set', 'org.gnome.desktop.interface', 'enable-animations', 'false'], check=True)
+    js('[Main.overview.show()]')
+    time.sleep(1)
+    assert js('Main.overview.visible'), 'the overview does not open'
+    js("['PRESSED', 'RELEASED'].map(state => global.testPointer.notify_button(global.get_current_time() * 1000, 2, imports.gi.Clutter.ButtonState[state]))")
+    mouse.click(held=0.02)
+    time.sleep(0.4)
+    assert not js('Main.overview.visible'), 'the wheel button does not open the window'
+    assert not shown(), 'the click that leaves the overview also scrolls'
+    time.sleep(0.6)
+    again()
+    mouse.click()
+    until(lambda: not shown(), 'a click does not hide it')
+    subprocess.run(['gsettings', 'reset', 'org.gnome.desktop.interface', 'enable-animations'], check=True)
+    print('ok  leaving the overview with the wheel button only opens the window')
+
     again()
     js(f'[{window}.minimize()]')
     works('losing the window')
