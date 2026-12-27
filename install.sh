@@ -34,7 +34,7 @@ main() {
   sudo apt-get update -qq </dev/null
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl unzip sassc procps psmisc dconf-cli \
     libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi imagemagick \
-    gnome-tweaks gnome-shell-extension-manager gnome-sushi </dev/null >/dev/null
+    gnome-tweaks gnome-shell-extension-manager gnome-sushi gnome-characters </dev/null >/dev/null
 
   source=${BONPLAND_SOURCE:-$work/bonpland} # the tests use their own copy
   [[ -d $source ]] || git clone -q --depth 1 https://github.com/eyverop/bonpland.git "$source"
@@ -137,6 +137,7 @@ CSS
   settings | dconf load /
   enable_extensions "${extensions[@]}"
   follow_style
+  add_templates
 
   say "Done. Your old settings: $backup"
   echo "    Search: Ctrl+Super+Space. Snip, record, read text or pick a colour: Super+Shift+S."
@@ -167,6 +168,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   [[ $(dpkg --verify yaru-theme-gnome-shell 2>/dev/null) != *"$login_theme"* ]] || restore_login_theme
   systemctl --user disable --now "${style_service##*/}" 2>/dev/null || true
   rm -f "$style_service" "$data/bonpland/style.sh"
+  remove_templates
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
   rm -rf "$HOME/.config/gtk-4.0"
@@ -256,6 +258,34 @@ firefox_profiles() { # every place where the theme script looks for them
   local dir
   for dir in "$HOME"/{snap/firefox/common/.mozilla/firefox,.var/app/org.mozilla.firefox/{.,config/}mozilla/firefox,.mozilla/firefox,.config/mozilla/firefox,.librewolf,.var/app/io.gitlab.librewolf-community/.librewolf,.floorp,.var/app/one.ablaze.floorp/.floorp}/*default*; do
     [[ ! -d $dir ]] || printf '%s\n' "$dir"
+  done
+}
+
+templates_folder() { # nothing when there is none: a user who does not want it has it in the home folder
+  local dir
+  dir=$(xdg-user-dir TEMPLATES 2>/dev/null) && [[ $(realpath -m "$dir") != "$(realpath "$HOME")" ]] && printf '%s' "$dir"
+}
+
+add_templates() { # What Files offers in New Document.
+  local dir file names=("Text Document" "Word Document" "Excel Spreadsheet")
+  dir=$(templates_folder) || return 0
+  case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in
+    es*) names=("Documento de texto" "Documento de Word" "Hoja de cálculo de Excel") ;;
+    zh*) names=("文本文档" "Word 文档" "Excel 工作表") ;;
+  esac
+  mkdir -p "$dir" "$data/bonpland/templates"
+  for file in "${names[0]}.txt" "${names[1]}.docx" "${names[2]}.xlsx"; do
+    [[ ! -e $dir/$file ]] || continue
+    cp "$source/templates/empty.${file##*.}" "$dir/$file"
+    cp "$dir/$file" "$data/bonpland/templates/" # to know later which ones are ours and still empty
+  done
+}
+
+remove_templates() { # Only the ones that are still empty, and they are kept in our folder.
+  local dir file
+  dir=$(templates_folder) || return 0
+  for file in "$data/bonpland/templates/"*; do
+    ! cmp -s "$file" "$dir/${file##*/}" || mv "$dir/${file##*/}" "$file"
   done
 }
 
@@ -353,12 +383,51 @@ accent-color='blue'
 button-layout='close,minimize,maximize:'
 titlebar-font='SF Pro Display Bold 11'
 
-# macOS: a row of applications, where the video has a 3D carousel of windows
+# macOS: a row of applications, where the video has a 3D carousel of windows.
+# From here, the shortcuts of Windows 11. The ones that GNOME already has are not here.
 [org/gnome/desktop/wm/keybindings]
-switch-applications=['<Super>Tab', '<Alt>Tab']
-switch-applications-backward=['<Shift><Super>Tab', '<Shift><Alt>Tab']
+switch-applications=['<Alt>Tab']
+switch-applications-backward=['<Shift><Alt>Tab']
 switch-windows=@as []
 switch-windows-backward=@as []
+panel-run-dialog=['<Alt>F2', '<Super>r']
+show-desktop=['<Super>d', '<Super>m']
+switch-to-workspace-left=['<Super>Page_Up', '<Super>KP_Prior', '<Super><Alt>Left', '<Control><Alt>Left', '<Super><Control>Left']
+switch-to-workspace-right=['<Super>Page_Down', '<Super>KP_Next', '<Super><Alt>Right', '<Control><Alt>Right', '<Super><Control>Right']
+# A new desktop: GNOME always keeps an empty one at the end.
+switch-to-workspace-last=['<Super>End', '<Super><Control>d']
+
+[org/gnome/shell/keybindings]
+toggle-overview=['<Super>Tab'$([[ " ${extensions[*]} " == *' search-light@'* ]] || echo ", '<Super>s'")]
+toggle-message-tray=['<Super>n']
+focus-active-notification=['<Super><Shift>v']
+screenshot=['<Shift>Print', '<Super>Print']
+$(if (( shell >= 45 )); then
+  printf '%s\n' "toggle-quick-settings=['<Super>a']" 'toggle-application-view=@as []'
+  for n in {1..9}; do echo "open-new-window-application-$n=['<Super><Control>$n', '<Super><Shift>$n']"; done
+else echo "show-screenshot-ui=['Print', '<Super><Shift>s']" # the snipping bar, where the own extension is not available
+fi)
+
+[org/gnome/settings-daemon/plugins/media-keys]
+home=['<Super>e']
+control-center=['<Super>i']
+screenreader=['<Alt><Super>s', '<Super><Control>Return']
+
+# enable_extensions adds these to the list, next to the ones of the user.
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/bonpland-monitor]
+name='System Monitor'
+command='sh -c "gnome-system-monitor || resources"'
+binding='<Control><Shift>Escape'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/bonpland-emoji]
+name='Emoji'
+command='gnome-characters'
+binding='<Super>period'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/bonpland-accessibility]
+name='Accessibility'
+command='gnome-control-center universal-access'
+binding='<Super>u'
 
 # macOS: no Home folder on the desktop, and icons from the right
 [org/gnome/shell/extensions/ding]
@@ -372,7 +441,6 @@ activity-menu-visibility=false
 macos-accelerators=true
 app-store-command='$(command -v snap-store >/dev/null && echo snap-store || echo gnome-software)'
 
-$( (( shell >= 45 )) || printf '%s\n' '# The snipping bar, where the own extension is not available' '[org/gnome/shell/keybindings]' "show-screenshot-ui=['Print', '<Super><Shift>s']" '')
 # macOS
 [org/gnome/shell/extensions/global-menu]
 button-spacing=10
@@ -427,6 +495,8 @@ unblur-in-overview=true
 apply-custom-theme=true
 dock-position='BOTTOM'
 extend-height=false
+# Its own Super+1 to 9 do something else with Shift. Windows, and GNOME, open another window.
+hot-keys=false
 
 [org/gnome/shell/extensions/dash2dock-lite]
 separator-thickness=1
@@ -455,12 +525,14 @@ border-radius=7.0
 border-color=(1.0, 1.0, 1.0, 0.45)
 # macOS
 show-panel-icon=true
+# Windows. The other one stays at Ctrl+Super+Space.
+secondary-shortcut-search=['<Super>s']
 INI
 }
 
 enable_extensions() { # Adds to the user's own extensions, pins the dock apps that exist here and sets what depends on what is installed.
   /usr/bin/python3 - "$@" <<'PY' # not the one of a virtualenv or conda, which has no gi
-import os, sys, uuid
+import os, re, sys, uuid
 from gi.repository import Gio
 
 ours = sys.argv[1:]
@@ -525,6 +597,24 @@ if installed('org.gnome.Ptyxis'):
     profile = Gio.Settings.new_with_path('org.gnome.Ptyxis.Profile', f'/org/gnome/Ptyxis/Profiles/{profile}/')
     profile.set_string('palette', 'gnome')
     profile.set_double('opacity', 0.88)
+
+# Our shortcuts go next to the ones that the user made, and where both want the same keys, the user's stay.
+media = Gio.Settings.new('org.gnome.settings-daemon.plugins.media-keys')
+base = '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/'
+def keys(text):
+    *modifiers, key = re.findall('[^<>]+', re.sub('primary|ctrl', 'control', text.lower())) or ['']
+    return frozenset(modifiers), key
+binding = lambda path: keys(Gio.Settings.new_with_path('org.gnome.settings-daemon.plugins.media-keys.custom-keybinding', path).get_string('binding'))
+own = [f'{base}bonpland-{name}/' for name in ('monitor', 'emoji', 'accessibility')]
+theirs = [path for path in media.get_strv('custom-keybindings') if path not in own]
+taken = {binding(path) for path in theirs}
+media.set_strv('custom-keybindings', theirs + [path for path in own if binding(path) not in taken])
+for name in 'org.gnome.desktop.wm.keybindings', 'org.gnome.shell.keybindings', 'org.gnome.settings-daemon.plugins.media-keys':
+    settings = Gio.Settings.new(name)
+    for key in settings.props.settings_schema.list_keys():
+        value = settings.get_value(key)
+        if key != 'custom-keybindings' and value.get_type_string() == 'as' and any(keys(one) in taken for one in value.unpack()):
+            settings.set_strv(key, [one for one in value.unpack() if keys(one) not in taken])
 Gio.Settings.sync()
 PY
 }

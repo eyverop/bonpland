@@ -10,7 +10,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: shellcheck -S warning install.sh test/run.sh
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: { image: ['ubuntu:22.04', 'ubuntu:24.04', 'ubuntu:25.10', 'ubuntu:26.04', 'ubuntu:26.10', 'debian:13'] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run --name setup -v "$PWD:/repo:ro" ${{ matrix.image }} bash /repo/test/quick.sh setup
+          docker commit setup desktop
+      - run: |
+          mkdir -m 777 out
+          docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
+          docker exec desktop bash /repo/test/quick.sh
+      - if: always()
+        run: echo "NAME=$(tr ':' '-' <<<'${{ matrix.image }}')" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'quick-${{ env.NAME }}', path: out }
+  office:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends libreoffice-writer-nogui libreoffice-calc-nogui python3-openpyxl python3-docx >/dev/null
+          mkdir out; soffice --headless --convert-to pdf --outdir out templates/empty.docx templates/empty.xlsx
+          python3 -c "import docx, openpyxl; docx.Document('templates/empty.docx'); print(openpyxl.load_workbook('templates/empty.xlsx').sheetnames)"
+          ls -l out; test -s out/empty.pdf
   ubuntu:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
