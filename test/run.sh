@@ -44,6 +44,23 @@ flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrep
 flatpak install --user -y --noninteractive flathub org.gtk.Gtk3theme.Adwaita-dark >/dev/null # any runtime tells the architecture
 flatpak override --user --env=MINE=1
 
+# It restarts at the end only on a terminal, when nothing failed and nobody presses Ctrl+C.
+restarts() { # FAILED INTERRUPT: runs that part of the script on a terminal, with a computer that only says so
+  sed '$d' "$here/../install.sh" > /tmp/parts.sh
+  cat > /tmp/restarts.sh <<SH
+source /tmp/parts.sh
+warn() { echo "\$*"; }
+sleep() { [[ -z "$2" ]] || kill -INT \$\$; }
+systemctl() { echo "RESTARTED \$*"; }
+failed=$1
+restart_computer
+SH
+  script -qec 'bash /tmp/restarts.sh' /dev/null </dev/null
+}
+[[ $(restarts '' '') == *"RESTARTED reboot"* ]] || fail "it does not restart: $(restarts '' '')"
+[[ $(restarts 1 '') != *RESTARTED* ]] || fail "it restarts after a failure"
+[[ $(restarts '' 1) == *"Not restarting"* && $(restarts '' 1) != *RESTARTED* ]] || fail "Ctrl+C does not stop the restart"
+
 SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"
 
 for variant in Light Dark-solid Dark-solid-alt-pink Light-alt-green-nord Dark-solid-pink-nord; do
