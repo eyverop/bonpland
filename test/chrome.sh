@@ -28,7 +28,7 @@ google-chrome-stable --version
 [[ $(default) == google-chrome.desktop ]]; grep -q 'window.chromium' "$theme/gtk.css"
 [[ $(dpkg-query -W -f '${Status}' google-chrome-stable) == 'install ok installed' ]]
 run install # twice leaves one block
-[[ $(grep -c 'bonpland: Golden Gate' "$theme/gtk.css") == 1 ]]
+[[ $(grep -c 'Golden Gate for Chromium' "$theme/gtk.css") == 1 ]]
 choose other.desktop; run update; [[ $(default) == other.desktop ]] # an update respects the choice
 choose google-chrome.desktop
 bash ~/.local/share/bonpland/chrome/restore.sh

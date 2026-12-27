@@ -95,6 +95,11 @@ def defaults(mode, gio, state=STATE):
     if mode == 'update' or not state.exists():
         return
     previous = json.loads(state.read_text(encoding='utf-8'))
+    try:
+        from gi.repository import GioUnix  # where GLib 2.80 and later keep it
+        launcher = GioUnix.DesktopAppInfo
+    except (ImportError, AttributeError):
+        launcher = gio.DesktopAppInfo
     for mime in TYPES:
         target = CHROME
         if mode == 'restore':
@@ -106,7 +111,7 @@ def defaults(mode, gio, state=STATE):
                 continue
         if current(mime) == target:
             continue
-        app = gio.DesktopAppInfo.new(target)
+        app = launcher.new(target)
         if app:
             app.set_as_default_for_type(mime)
         elif mode == 'install':
