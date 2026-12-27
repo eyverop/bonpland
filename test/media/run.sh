@@ -21,7 +21,7 @@ if [[ $EUID == 0 ]]; then
   systemctl mask --now udisks2 || true
   chfn -f Alex tester || true
   usermod -s /bin/bash tester # without it the terminal runs sh, which never reads .bashrc
-  exec sudo -u tester -H env -u SUDO_USER SCALE="${SCALE:-2}" SLOW="${SLOW:-8}" XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/run.sh"
+  exec sudo -u tester -H env -u SUDO_USER SCALE="${SCALE:-2}" SLOW="${SLOW:-8}" ONLY="${ONLY:-}" XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/run.sh"
 fi
 cd ~ || exit
 xdg-user-dirs-update
@@ -37,8 +37,9 @@ export BONPLAND_SOURCE=$HOME/src BONPLAND_NO_RESTART=1
 curl() { if [[ $* == *eyverop/bonpland/main/install.sh ]]; then touch /tmp/served; sed 's|^main "$@"$|main "$@"; touch /tmp/installed|; s|^  failure() { |&echo "$*" >> /out/failures.log; |' "$HOME/src/install.sh"; else command curl "$@"; fi; }
 B
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
-export WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=ubuntu:GNOME ADW_DISABLE_PORTAL=1
-dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP WAYLAND_DISPLAY ADW_DISABLE_PORTAL
+# Without the type of session Chrome goes through Xwayland, where nobody gives it the settings of the desktop.
+export XDG_SESSION_TYPE=wayland WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=ubuntu:GNOME ADW_DISABLE_PORTAL=1
+dbus-update-activation-environment --systemd XDG_SESSION_TYPE XDG_CURRENT_DESKTOP WAYLAND_DISPLAY ADW_DISABLE_PORTAL
 # Portals only start inside a graphical session, which a real login has and this container does not.
 mkdir -p ~/.config/systemd/user
 printf '[Unit]\nBindsTo=graphical-session.target\nBefore=graphical-session.target\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/bin/true\n' > ~/.config/systemd/user/capture-session.service

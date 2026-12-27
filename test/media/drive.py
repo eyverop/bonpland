@@ -376,6 +376,15 @@ def notes():
         w(2.5)
 
 
+def traffic_light(picture, x, y):
+    from gi.repository import GdkPixbuf
+    p = GdkPixbuf.Pixbuf.new_from_file(picture)
+    data, step, row = p.get_pixels(), p.get_n_channels(), p.get_rowstride()
+    return sum(data[i] > 220 and data[i + 1] < 120 and data[i + 2] < 120
+               for b in range(y * SCALE, (y + 40) * SCALE) for a in range(x * SCALE, (x + 50) * SCALE)
+               for i in (b * row + a * step,)) > 60
+
+
 def chrome():
     # The first run, which reads what bonpland sets for new profiles, also opens a dialog: skipped, so the profile gets it here.
     (HOME / '.config/google-chrome/Default').mkdir(parents=True, exist_ok=True)
@@ -383,19 +392,30 @@ def chrome():
     (HOME / '.config/google-chrome/First Run').touch()
     (HOME / '.config/google-chrome/Local State').write_text('{"browser": {"last_whats_new_version": 9999}}')  # no news tab on camera
     sh('gsettings set org.gnome.desktop.interface color-scheme default')  # light, as before: the film and its page want it
-    command = ['google-chrome-stable', '--no-first-run', '--no-default-browser-check', '--password-store=basic', '--hide-crash-restore-bubble', '--ozone-platform=wayland']
-    run(*command, 'about:blank')  # first start of the profile off camera
-    place('chrome', 260, 100, 1400, 840, 120)
-    time.sleep(20)
-    closeall()
-    time.sleep(5)
+    launcher = HOME / '.local/share/applications/google-chrome.desktop'
+    plain = launcher.read_text()
+    # Off camera, and as the dock starts it: the film needs the buttons on the left, which Chrome only gets from GTK.
+    for flags in ('', ' --ozone-platform=wayland', ' --ozone-platform=wayland --gtk-version=3'):
+        launcher.write_text(plain.replace('google-chrome-stable', 'google-chrome-stable' + flags))
+        run('gtk-launch', 'google-chrome')
+        place('chrome', 260, 100, 1400, 840, 120)
+        time.sleep(20)
+        shot('chrome-check')
+        left = traffic_light('/out/chrome-check.png', 260, 100)
+        print('chrome with', repr(flags), 'has its buttons on the left:', left)
+        closeall()
+        time.sleep(5)
+        if left:
+            break
+    else:
+        raise RuntimeError('Chrome keeps its buttons on the right')
     with Record('chrome') as r:
         icon = dock_icon('chrome')
         r.mark('open')
         if icon:
             click(*icon, dur=0.7)
         else:
-            run(*command)
+            run('gtk-launch', 'google-chrome')
         place('chrome', 260, 100, 1400, 840, 120)
         w(1.5)
         r.mark('tab')
@@ -526,12 +546,8 @@ def monitor():  # as the Activity Monitor picture: the window alone, large and c
     with Record('monitor', apart=True) as r:
         w(0.8)
         r.mark('processes')
-        for y in (260, 330, 400):
-            move(700, y, 0.45)
-        w(1)
-        for y in (470, 540, 610):  # not the graphs: without a GPU the recording itself fills the processor
-            move(700, y, 0.45)
-        w(1.6)
+        move(1660, 620, 1.2)  # beside the window: over the list it opens tooltips; no graphs, the recording itself fills the processor
+        w(4.2)
 
 
 try:
