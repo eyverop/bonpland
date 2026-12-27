@@ -41,6 +41,8 @@ dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP WAYLAND_DISPLAY
 # Portals only start inside a graphical session, which a real login has and this container does not.
 mkdir -p ~/.config/systemd/user
 printf '[Unit]\nBindsTo=graphical-session.target\nBefore=graphical-session.target\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/bin/true\n' > ~/.config/systemd/user/capture-session.service
+# Without a real login the portals hang for 25 s and leave windows empty; applications read the settings themselves.
+systemctl --user mask xdg-desktop-portal.service xdg-desktop-portal-gnome.service xdg-desktop-portal-gtk.service
 systemctl --user daemon-reload
 systemctl --user start pipewire wireplumber
 gsettings set org.gnome.desktop.interface clock-show-weekday true

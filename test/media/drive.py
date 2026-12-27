@@ -126,7 +126,7 @@ def has(app):
     return ev(f'!!{WIN % app}')
 
 
-def place(app, x, y, width, height, timeout=60):
+def place(app, x, y, width, height, timeout=120):
     end = time.monotonic() + timeout
     while not has(app):
         if time.monotonic() > end:
@@ -146,6 +146,7 @@ def closeall():
 
 
 # --- the camera
+HIDE = "for (const n of ['screenSharing', 'screenRecording']) { const i = Main.panel.statusArea[n]; if (i) { i.container.opacity = 0; i.container.width = 0; i.opacity = 0; } }"
 class Record:
     def __init__(self, name, slow=SLOW):
         self.name, self.slow = name, slow
@@ -174,6 +175,8 @@ class Record:
              'videoconvert', '!', 'videorate', '!', 'video/x-raw,format=I420,framerate=30/1', '!', 'queue', 'max-size-buffers=60', '!',
              'x264enc', 'speed-preset=ultrafast', 'pass=quant', 'quantizer=15', '!', 'matroskamux', '!', 'filesink',
              f'location=/out/{self.name}.mkv'], stderr=open(OUT / 'gst.log', 'a'))
+        time.sleep(0.5)
+        ev(HIDE)  # the sharing indicator is the camera's, not the product's
         w(0.4)
         self.start = time.monotonic()
         META[self.name] = {'slow': self.slow, 'marks': {}}
@@ -216,7 +219,7 @@ def boot(log):
             pass
     print(sh(f'gdctl set --layout-mode logical --logical-monitor --primary --scale {SCALE} --monitor Meta-0 2>&1'))
     time.sleep(3)
-    ev("global.C = imports.gi.Clutter; const s = (C.get_default_backend ? C.get_default_backend() : global.stage.get_context().get_backend()).get_default_seat();"
+    ev("globalThis.St = imports.gi.St; globalThis.GLib = imports.gi.GLib; globalThis.C = imports.gi.Clutter; const s = (C.get_default_backend ? C.get_default_backend() : global.stage.get_context().get_backend()).get_default_seat();"
        "global.P = s.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global.KB = s.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); St.Settings.get().uninhibit_animations()")
     ev('Main.overview.hide()')
     sh('systemctl --user daemon-reload; systemctl --user reset-failed; systemctl --user stop "xdg-desktop-portal*"; systemctl --user start capture-session')
@@ -470,7 +473,10 @@ def snip():
         w(0.6)
 
 
-install()  # it boots the shell itself
+try:
+    install()  # it boots the shell itself
+except Exception:
+    traceback.print_exc()
 lamp_patch()
 boot('shell.log')
 for app in (['nautilus', '--new-window', str(HOME)], ['ptyxis', '--new-window']):  # the first start of anything is slow
