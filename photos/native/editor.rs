@@ -339,18 +339,14 @@ impl Editor {
             Some(original) if state.original => original,
             _ => &open.file,
         };
-        // The original itself comes back byte by byte, and not packed again.
-        let kept = originals.of(&open.hash).filter(|_| {
-            let same_look = *state
-                == State {
-                    original: true,
-                    ..State::default()
-                };
-            same && same_look && open.original.is_some()
-        });
-        let data = match kept {
-            Some(data) => data,
-            None => file::encode(&picture, format, from)?,
+        // What nobody changed, and the original, stay byte by byte: packing a picture again wears it.
+        let data = if same && state.untouched() {
+            let original = originals
+                .of(&open.hash)
+                .filter(|_| state.original && open.original.is_some());
+            original.unwrap_or_else(|| open.data.clone())
+        } else {
+            file::encode(&picture, format, from)?
         };
         if let Some(before) = before {
             originals.keep(&before, &data)?;
@@ -414,14 +410,22 @@ mod tests {
             )
             .unwrap();
         assert_eq!(size(&path), (100, 200));
-        editor
-            .call("save", &json!({"state": {"original": true}}))
-            .unwrap();
+        // As the page sends it: what is off keeps its last amount.
+        let mut state = json!({
+            "original": true,
+            "background": {"kind": "keep", "blur": 50, "color": [255, 255, 255]},
+            "filter": {"name": "", "amount": 100},
+        });
+        let info = editor.call("save", &json!({"state": state})).unwrap().0;
         assert_eq!(
             fs::read(&path).unwrap(),
             first,
             "the same file, byte by byte"
         );
+        assert_eq!(info["kept"], false, "there is nothing to go back to");
+        state["original"] = json!(false);
+        editor.call("save", &json!({"state": state})).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), first, "nothing was changed");
     }
 
     #[test]

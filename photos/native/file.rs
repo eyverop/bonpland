@@ -294,6 +294,10 @@ impl Originals {
         if from == to || self.has(&to) {
             return Ok(());
         }
+        // Going back to the original leaves nothing to go back to.
+        if self.of(&from).is_some_and(|first| hash(&first) == to) {
+            return Ok(());
+        }
         let place = self.0.join(&to);
         if fs::hard_link(self.0.join(&from), &place).is_ok() {
             return Ok(());

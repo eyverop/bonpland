@@ -8,7 +8,6 @@ cmp "$dir/bonpland-photos" "$here/../dist/bonpland-photos-x86_64"
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends python3-gi gir1.2-gtk-4.0 gir1.2-gdkpixbuf-2.0 gir1.2-atspi-2.0 at-spi2-core nautilus fonts-dejavu-core </dev/null >/dev/null
 sudo install -m 755 "$here/../dist/bonpland-photos-test" "$dir/bonpland-photos-test"
 systemctl --user mask --runtime --now xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk 2>/dev/null || true
-gsettings set org.gnome.desktop.interface toolkit-accessibility true
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/photos-shell.log 2>&1 & pid=$!
 bad=0

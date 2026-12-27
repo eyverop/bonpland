@@ -295,7 +295,8 @@ function App({ start }: { start: Start }) {
   };
   const latest = useRef({ keys, heard });
   latest.current = { keys, heard };
-  useEffect(() => {
+  // Before "look" is answered: with it come the events that were waiting, and the first one is the picture to open.
+  useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => latest.current.keys(e);
     addEventListener("keydown", key);
     const stop = listen((type, data) => latest.current.heard(type, data));

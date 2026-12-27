@@ -48,14 +48,14 @@ def shot(name):
 
 
 CONTROL, SHIFT = 0xffe3, 0xffe1
-ENTER, ESCAPE, END, MENU = 0xff0d, 0xff1b, 0xff57, 0xff67
+ENTER, ESCAPE, END = 0xff0d, 0xff1b, 0xff57
 now = 'imports.gi.GLib.get_monotonic_time()'
 def key(*values):
     ev('; '.join(f'global.KB.notify_keyval({now}, {value if isinstance(value, int) else ord(value)}, {down})' for down, order in ((1, values), (0, values[::-1])) for value in order)); time.sleep(0.05)
 def write(text):
     for letter in text: key(letter)
 def move(x, y): ev(f'global.P.notify_absolute_motion({now}, {x}, {y})'); time.sleep(0.03)
-def button(down): ev(f'global.P.notify_button({now}, 1, {int(down)})'); time.sleep(0.05)
+def button(down, which=1): ev(f'global.P.notify_button({now}, {which}, {int(down)})'); time.sleep(0.05)
 def windows(): return ev(f'!!{WINDOW}')
 
 
@@ -73,28 +73,34 @@ def look(path):
 
 def files():
     """Edit in the menu of Files, only for pictures."""
+    subprocess.run(['gsettings', 'set', 'org.gnome.desktop.interface', 'toolkit-accessibility', 'true']) # now: GNOME 42 breaks if it starts with it
     gi.require_version('Atspi', '2.0')
     from gi.repository import Atspi
     folder = Path('/tmp/pictures'); shutil.rmtree(folder, ignore_errors=True); folder.mkdir()
     paint(folder / 'a b.png', [(100, 100, 400, 300, 0xffe9b0ff)])
     (folder / 'text.txt').write_text('x')
 
-    def items(node, found):
-        if node is None: return found
-        if node.get_role() in (Atspi.Role.MENU_ITEM, Atspi.Role.PUSH_BUTTON) and node.get_state_set().contains(Atspi.StateType.SHOWING): found[node.get_name()] = node
-        for i in range(node.get_child_count()): items(node.get_child_at_index(i), found)
-        return found
+    def tree(node):
+        if node is None: return
+        yield node
+        for i in range(node.get_child_count()): yield from tree(node.get_child_at_index(i))
+    def seen():
+        desktop = Atspi.get_desktop(0)
+        for i in range(desktop.get_child_count()):
+            application = desktop.get_child_at_index(i)
+            if application and 'nautilus' in (application.get_name() or '').lower(): yield from (n for n in tree(application) if n.get_state_set().contains(Atspi.StateType.SHOWING))
 
     def menu(name):
         subprocess.Popen(['nautilus', '--select', str(folder / name)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         until(f'Files shows {name}', lambda: ev("!!global.display.focus_window && /nautilus/i.test(global.display.focus_window.get_wm_class() ?? '')")); time.sleep(3)
-        key(MENU); time.sleep(1); shot('files-' + name.replace(' ', '-'))
-        desktop, found = Atspi.get_desktop(0), {}
-        for i in range(desktop.get_child_count()):
-            application = desktop.get_child_at_index(i)
-            if application and 'nautilus' in (application.get_name() or '').lower(): items(application, found)
-        return found
-    text = menu('text.txt'); check('nothing to edit in a text', 'Edit' not in text, sorted(filter(None, text)))
+        boxes = [node.get_extents(Atspi.CoordType.WINDOW) for node in seen() if node.get_name() == name]
+        box = next((b for b in boxes if b.width > 0 and b.height > 0), None); print('    ', name, 'is at', [(b.x, b.y, b.width, b.height) for b in boxes])
+        if box:
+            left, top = ev('(() => { const r = global.display.focus_window.get_frame_rect(); return [r.x, r.y]; })()')
+            move(left + box.x + box.width / 2, top + box.y + box.height / 2); button(True, 3); button(False, 3)
+        time.sleep(1); shot('files-' + name.replace(' ', '-'))
+        return {node.get_name(): node for node in seen() if node.get_role() in (Atspi.Role.MENU_ITEM, Atspi.Role.PUSH_BUTTON)}
+    text = menu('text.txt'); check('nothing to edit in a text', 'Edit' not in text and 'Properties' in ' '.join(filter(None, text)), sorted(filter(None, text)))
     key(ESCAPE); subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL); time.sleep(1)
     picture = menu('a b.png')
     if 'Edit' not in picture: return check('a picture can be edited', False, sorted(filter(None, picture)))
@@ -113,6 +119,7 @@ class Page:
         self.app = subprocess.Popen([APP + '-test', str(path)], env={**os.environ, 'BONPLAND_INSIDE': '1'}, text=True, encoding='utf-8', stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         until('the window opens', windows); seen = time.monotonic() - begin
         until('the picture is drawn', lambda: self.fine())
+        self.js('await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))') # and on the screen
         print(f'     window in {seen:.2f} s, picture in {time.monotonic() - begin:.2f} s', flush=True)
         ev(f'{WINDOW}.meta_window.activate(global.get_current_time())'); time.sleep(0.8)
 
@@ -169,7 +176,8 @@ def tools(language, scheme):
     check('the window buttons do not cover the page', page.js("return document.querySelector('.top .icon-button').getBoundingClientRect().left") >= page.command('state')['insets']['left'])
     check('nothing sticks out', page.js("return [...document.querySelectorAll('button, .slider, footer, h3')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1 || e.scrollWidth > e.clientWidth + 2); }).map(e => e.innerText || e.getAttribute('aria-label'))") == [])
 
-    page.drag(page.point("document.querySelector('.grip.se')"), page.on(0.5, 0.5)); shot(f'{name}-cropped'); page.save(path)
+    page.js("globalThis.__seen = []; for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(type, (e) => __seen.push([type, e.target.className, Math.round(e.clientX), Math.round(e.clientY)].join(' ')), true)")
+    page.drag(page.point("document.querySelector('.grip.se')"), page.on(0.5, 0.5)); shot(f'{name}-cropped'); page.save(path); print('    ', page.js('return __seen'))
     size, at = look(path); check('the corner crops', abs(size[0] - 600) < 6 and abs(size[1] - 400) < 6 and at(20, 20) == (0xc0, 0x50, 0x40), [size, at(20, 20)])
     page.label('Revert', 'Volver al original'); page.settle(); page.save(path)
     check('the original comes back, byte by byte', path.read_bytes() == first)

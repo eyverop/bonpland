@@ -27,6 +27,26 @@ pub struct State {
     pub strokes: Vec<Stroke>,
 }
 
+impl State {
+    /// Nothing to draw, whatever the page keeps ready for a blur or a filter that is off.
+    pub fn untouched(&self) -> bool {
+        let filter = Filter {
+            name: String::new(),
+            ..self.filter
+        };
+        *self
+            == State {
+                original: self.original,
+                background: Background {
+                    kind: Kind::Keep,
+                    ..self.background
+                },
+                filter,
+                ..State::default()
+            }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 pub struct Rect {
     pub x: f64,
