@@ -153,7 +153,12 @@ def inside(language, scheme):
         if isinstance(box[0], GLib.Error): raise box[0]
         return box[0]
 
-    def host(name, **args): return js(f"return await new Promise((good, bad) => {{ const id = -Math.ceil(Math.random() * 1e9), old = __notes.reply; __notes.reply = (n, ok, value) => n === id ? (__notes.reply = old, good([ok, value])) : old(n, ok, value); webkit.messageHandlers.notes.postMessage(JSON.stringify({{id, name: {json.dumps(name)}, args: {json.dumps(args)}}})); }})")
+    def host(order, /, **args): return js(f"return await new Promise((good, bad) => {{ const id = -Math.ceil(Math.random() * 1e9), old = __notes.reply; __notes.reply = (n, ok, value) => n === id ? (__notes.reply = old, good([ok, value])) : old(n, ok, value); webkit.messageHandlers.notes.postMessage(JSON.stringify({{id, name: {json.dumps(order)}, args: {json.dumps(args)}}})); }})")
+
+    begin = time.time()
+    for step in 'build', 'serve', 'page_start', 'page_look':
+        def timed(*args, old=getattr(notes, step), step=step, **more): print(f'     {step} at {time.time() - begin:.2f} s', flush=True); return old(*args, **more)
+        setattr(notes, step, timed)
 
     def steps():
         until('the page is ready', lambda: notes.ready and js("return !!document.querySelector('.strip')"))

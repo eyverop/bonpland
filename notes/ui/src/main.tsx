@@ -624,7 +624,7 @@ function App({ start }: { start: Start }) {
       const target = event.target as HTMLElement;
       const inPage = !!target.closest?.(".ProseMirror");
       const typing = inPage || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
-      const key = event.key.toLowerCase();
+      const key = event.code === "Tab" ? "tab" : event.key.toLowerCase(); // with Shift, WebKitGTK has no name for it
       const digit = /^Digit([1-9])$/.exec(event.code)?.[1];
       const act = (id: string) => (event.preventDefault(), run(id));
       if (event.key === "Escape") return menu || format ? (setMenu(null), setFormat(null)) : setSelected(new Set());

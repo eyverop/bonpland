@@ -140,7 +140,7 @@ class Notes(Gtk.Application):
         self.window.connect('close-request', self.close)
         self.window.connect('notify::is-active', lambda window, _: self.tell('focus' if window.is_active() else 'flush') if self.ready else None)
         self.connect('query-end', lambda _: self.tell('flush') if self.ready else None)
-        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: self.window.close() or True)
+        signal.signal(signal.SIGTERM, lambda *_: self.window and self.window.close())
         self.view.grab_focus()
 
     def dark(self):

@@ -73,6 +73,14 @@ body {
   background: var(--desk);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  user-select: none;
+}
+
+input,
+textarea,
+.ProseMirror,
+.inspector {
+  user-select: text;
 }
 
 button,
@@ -193,7 +201,6 @@ button {
   height: var(--strip);
   background: var(--paper);
   border-bottom: 1px solid var(--line);
-  user-select: none;
 }
 
 .tabs {
@@ -2188,6 +2195,10 @@ textarea.field {
   width: 100%;
   padding: 7px 8px;
   border-radius: 7px;
+}
+
+.folder-options button:focus-visible {
+  outline-offset: -2px;
 }
 
 .folder-options button:hover {

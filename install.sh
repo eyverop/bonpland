@@ -24,6 +24,7 @@ main() {
   style_service=$HOME/.config/systemd/user/bonpland-style.service
   notes_app=top.eyver.bonpland.Notes
   notes_program=/usr/local/share/bonpland-notes
+  notes_profile=/etc/apparmor.d/bonpland-notes
   notes_menu=$HOME/.config/global-menu/shortcuts/apps/bonpland-notes.json
   [[ ${1:-} != --restore ]] || { restore; exit; }
   work=$(mktemp -d)
@@ -235,13 +236,18 @@ add_notes() { # The program is for every user of the computer; what each one wri
   sudo install -D -m 644 -t /usr/local/share/applications "$source/notes/$notes_app.desktop"
   sudo install -D -m 644 -t /usr/local/share/icons/hicolor/scalable/apps "$source/notes/$notes_app.svg"
   sudo update-desktop-database -q /usr/local/share/applications
+  if [[ -e /etc/apparmor.d/abi/4.0 ]]; then # since 24.04
+    sudo install -m 644 "$source/notes/apparmor" "$notes_profile"
+    sudo apparmor_parser -r "$notes_profile" 2>/dev/null || echo "    Notes will open after a restart."
+  fi
   install -D -m 644 "$source/notes/global-menu.json" "$notes_menu" # its menus in the top bar
 }
 
 remove_notes() {
   rm -f "$notes_menu"
   [[ -e $notes_program ]] || return 0
-  sudo rm -rf "$notes_program" /usr/local/share/{"applications/$notes_app.desktop","icons/hicolor/scalable/apps/$notes_app.svg"}
+  [[ ! -e $notes_profile ]] || sudo apparmor_parser -R "$notes_profile" 2>/dev/null || true
+  sudo rm -rf "$notes_program" "$notes_profile" /usr/local/share/{"applications/$notes_app.desktop","icons/hicolor/scalable/apps/$notes_app.svg"}
   sudo update-desktop-database -q /usr/local/share/applications || true
   [[ ! -e $data/bonpland-notes ]] || echo "    Your notes stay in $data/bonpland-notes."
 }
