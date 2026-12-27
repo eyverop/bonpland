@@ -618,7 +618,12 @@ add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The bro
     cp "$work/launcher" "$id"
   done
   (( shell >= 45 )) || return 0 # the rest needs our extension
-  sudo install -D -m 755 "$source/scroll/bonpland-scroll" "$scroll_program"
+  if ! native_program bonpland-scroll; then
+    failure "Could not obtain a verified scrolling service. The previous installation was left in place."
+    return 0
+  fi
+  sudo install -D -m 755 "$work/bonpland-scroll" "$scroll_program.new"
+  sudo mv -f "$scroll_program.new" "$scroll_program"
   sudo install -m 644 "$source/scroll/bonpland-scroll.service" "$scroll_service"
   sudo systemctl daemon-reload
   [[ -n $known ]] || sudo systemctl enable -q "${scroll_service##*/}"

@@ -161,7 +161,16 @@ boot() { # NAME [VARIABLE=VALUE...]
 }
 stop() { kill "$shell"; wait "$shell" || true; }
 scroll=/etc/systemd/system/bonpland-scroll.service
-if grep -qx 'VERSION_ID="26.04"' /etc/os-release; then python3 "$here/bench.py" wheel python; fi
+if grep -qx 'VERSION_ID="26.04"' /etc/os-release; then
+  program=/usr/local/libexec/bonpland-scroll
+  cmp "$program" "$here/../dist/bonpland-scroll-x86_64"
+  sudo systemctl stop bonpland-scroll
+  sudo install -m 755 "$here/reference/bonpland-scroll" "$program"
+  python3 "$here/bench.py" wheel python
+  sudo systemctl stop bonpland-scroll
+  sudo install -m 755 "$here/../dist/bonpland-scroll-x86_64" "$program"
+  python3 "$here/bench.py" wheel rust
+fi
 if [[ $(gnome-shell --version) == *' 42.'* ]]; then [[ ! -e $scroll ]] || fail "a scrolling service without its extension"
 else python3 "$here/wheel.py" service || fail "the scrolling service"; fi # before the desktop, whose extension would take the place of the test
 boot shell
