@@ -37,8 +37,9 @@ export BONPLAND_SOURCE=$HOME/src BONPLAND_NO_RESTART=1
 curl() { if [[ $* == *eyverop/bonpland/main/install.sh ]]; then touch /tmp/served; sed 's|^main "$@"$|main "$@"; touch /tmp/installed|' "$HOME/src/install.sh"; else command curl "$@"; fi; }
 B
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
-export WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=ubuntu:GNOME
-dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP WAYLAND_DISPLAY
+# Without portals libadwaita must read the light or dark style from the settings itself.
+export WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=ubuntu:GNOME ADW_DISABLE_PORTAL=1
+dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP WAYLAND_DISPLAY ADW_DISABLE_PORTAL
 # Portals only start inside a graphical session, which a real login has and this container does not.
 mkdir -p ~/.config/systemd/user
 printf '[Unit]\nBindsTo=graphical-session.target\nBefore=graphical-session.target\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/bin/true\n' > ~/.config/systemd/user/capture-session.service

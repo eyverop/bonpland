@@ -73,7 +73,7 @@ def click(x=None, y=None, dur=0.6):
         move(x, y, dur)
     w(0.12)
     button(True)
-    w(0.08)
+    time.sleep(0.08)  # real time: held as long as a slowed step, the dock takes it for a long press and opens its menu
     button(False)
     w(0.15)
 
@@ -148,8 +148,9 @@ def closeall():
 # --- the camera
 HIDE = "for (const n of ['screenSharing', 'screenRecording']) { const i = Main.panel.statusArea[n]; if (i) { i.container.opacity = 0; i.container.width = 0; i.opacity = 0; } }"
 class Record:
-    def __init__(self, name, slow=SLOW):
+    def __init__(self, name, slow=SLOW, apart=False):  # apart: not in the user's list of processes
         self.name, self.slow = name, slow
+        self.who = ['sudo', f'XDG_RUNTIME_DIR={os.environ["XDG_RUNTIME_DIR"]}'] if apart else []
 
     def __enter__(self):
         global pace
@@ -171,7 +172,7 @@ class Record:
         if not node:
             raise RuntimeError('no PipeWire stream')
         self.gst = subprocess.Popen(
-            ['gst-launch-1.0', '-q', '-e', 'pipewiresrc', f'path={node[0]}', 'do-timestamp=true', 'keepalive-time=60', '!',
+            [*self.who, 'gst-launch-1.0', '-q', '-e', 'pipewiresrc', f'path={node[0]}', 'do-timestamp=true', 'keepalive-time=60', '!',
              'videoconvert', '!', 'videorate', '!', 'video/x-raw,format=I420,framerate=30/1', '!', 'queue', 'max-size-buffers=60', '!',
              'x264enc', 'speed-preset=ultrafast', 'pass=quant', 'quantizer=15', '!', 'matroskamux', '!', 'filesink',
              f'location=/out/{self.name}.mkv'], stderr=open(OUT / 'gst.log', 'a'))
@@ -231,7 +232,7 @@ def boot(log):
 
 def tidy():  # the red icon of --unsafe-mode is ours, not the product's; the clock reads like a launch
     ev("Main.panel.statusArea.quickSettings._unsafeMode?.hide(); Main.panel.statusArea.quickSettings._unsafeMode?.set({width: 0});"
-       "Main.panel.statusArea.dateMenu._clockDisplay.text = 'Sun Dec 27  9:41'")
+       "{ const l = Main.panel.statusArea.dateMenu._clockDisplay, t = 'Sun Dec 27  9:41'; l._still ??= l.connect('notify::text', () => { if (l.text !== t) l.text = t; }); l.text = t; }")
 
 
 def terminal():
@@ -338,7 +339,7 @@ def desktop():
 
 def notes():
     sh('pkill -f bonpland-notes/app.py; rm -rf ~/.local/share/bonpland-notes')
-    run('gtk-launch', 'top.eyver.bonpland.Notes')
+    run('/usr/local/share/bonpland-notes/app.py')
     place('notes', 460, 150, 1000, 700)
     time.sleep(15)
     closeall()
@@ -348,7 +349,7 @@ def notes():
         if icon:
             click(*icon, dur=0.7)
         else:
-            run('gtk-launch', 'top.eyver.bonpland.Notes')
+            run('/usr/local/share/bonpland-notes/app.py')
         place('notes', 460, 150, 1000, 700)
         move(1180, 640, 0.6)
         w(1.2)
@@ -370,7 +371,7 @@ def notes():
         if icon:
             click(*(dock_icon('notes') or icon))
         else:
-            run('gtk-launch', 'top.eyver.bonpland.Notes')
+            run('/usr/local/share/bonpland-notes/app.py')
         place('notes', 460, 150, 1000, 700)
         w(2.5)
 
@@ -445,9 +446,16 @@ def windows():
         if icon:
             click(*icon)
         w(1.4)
+        if ev(f'{WIN % "nautilus"}.minimized'):
+            print('the dock did not restore Files')
+            ev(f'{WIN % "nautilus"}.activate(global.get_current_time())')
+            w(1)
         r.mark('layouts')
         chord('super+z')
         w(1)
+        if not ev('!!global.stage.get_grab_actor()'):
+            print('Super+Z opened nothing')
+        shot('layouts')
         move(at[0] + 40, at[1] + 40, 0.5)
         w(0.6)
         move(at[0] + 60, at[1], 0.5)
@@ -496,26 +504,30 @@ def settings():  # framed as the Appearance picture of the 512pixels gallery: th
             sh('gsettings set org.gnome.desktop.interface color-scheme prefer-dark')
             w(1.8)
         r.mark('light')
-        sh('gsettings set org.gnome.desktop.interface color-scheme default')
-        w(2)
+        click(x + width * 0.52, y + 190)
+        w(1.6)
+        if 'dark' in sh('gsettings get org.gnome.desktop.interface color-scheme'):
+            print('the light picture did not take the click')
+            sh('gsettings set org.gnome.desktop.interface color-scheme default')
+        w(0.6)
 
 
 def monitor():  # as the Activity Monitor picture: the window alone, large and centred
     sh('gsettings set org.gnome.desktop.interface color-scheme default')
-    run('gnome-system-monitor')
+    run('gnome-system-monitor', '-p')
     place('monitor', 390, 90, 1140, 900)
     time.sleep(8)
     tidy()
     point(1500, 900)
-    with Record('monitor') as r:
+    with Record('monitor', apart=True) as r:
         w(0.8)
         r.mark('processes')
-        for y in (330, 390, 450):
+        for y in (260, 330, 400):
             move(700, y, 0.45)
-        w(0.5)
+        w(1)
         r.mark('resources')
-        chord('alt+2')
-        w(3)
+        chord('alt+1')
+        w(2.5)
 
 
 try:
