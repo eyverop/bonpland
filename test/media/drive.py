@@ -380,7 +380,7 @@ def chrome():
     (HOME / '.config/google-chrome').mkdir(parents=True, exist_ok=True)
     (HOME / '.config/google-chrome/First Run').touch()
     (HOME / '.config/google-chrome/Local State').write_text('{"browser": {"last_whats_new_version": 9999}}')  # no news tab on camera
-    sh('gsettings set org.gnome.desktop.interface color-scheme default')  # without portals Chrome is always light
+    sh('gsettings set org.gnome.desktop.interface color-scheme default')  # light, as before: the film and its page want it
     command = ['google-chrome-stable', '--no-first-run', '--no-default-browser-check', '--password-store=basic', '--hide-crash-restore-bubble', '--ozone-platform=wayland']
     run(*command, 'about:blank')  # first start of the profile off camera
     place('chrome', 260, 100, 1400, 840, 120)
@@ -540,6 +540,11 @@ if not Path('/tmp/installed').exists():
     sys.exit('the install of this ref did not finish: see progress.png')
 lamp_patch()
 boot('shell.log')
+# Twenty minutes of scenes are worth nothing if the applications do not have the settings of the desktop.
+look = sh('''python3 -c "import gi; gi.require_version('Gtk', '4.0'); from gi.repository import Gtk; Gtk.init(); s = Gtk.Settings.get_default(); print(s.props.gtk_decoration_layout, s.props.gtk_font_name)" ''')
+print('applications have:', look)
+if not look.startswith('close') or 'SF Pro' not in look:
+    sys.exit('the applications do not read the settings of the desktop: see portal.log')
 for app in (['nautilus', '--new-window', str(HOME)], ['ptyxis', '--new-window']):  # the first start of anything is slow
     run(*app)
 time.sleep(30)
