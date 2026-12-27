@@ -29,3 +29,32 @@
 .bonpland-snip-stop { margin: 2px 4px; padding: 0 9px; border-radius: 12px; color: white; background-color: #ff453a; font-weight: 600; font-feature-settings: "tnum"; }
 .bonpland-snip-stop:hover, .bonpland-snip-stop:focus { background-color: #ff6961; }
 .bonpland-snip-stop StIcon { icon-size: 14px; margin-right: 5px; }
+
+/* The widgets of the desktop. Sizes of macOS: 164 px squares, text in px so that it does not follow the size of the font. */
+.bonpland-widget, .bonpland-widget-drawing { width: 164px; height: 164px; }
+.bonpland-widget { border-radius: 26px; }
+.bonpland-widget-solid { box-shadow: 0 6px 18px 0 rgba(0, 0, 0, 0.22); }
+.bonpland-widget-solid.bonpland-widget-light { background-color: #ffffff; color: #1d1d1f; }
+.bonpland-widget-solid.bonpland-widget-dark { background-color: #1c1c1e; color: #ffffff; }
+.bonpland-widget-solid.bonpland-widget-weather { color: #ffffff; background-gradient-direction: vertical; background-gradient-start: #292b40; background-gradient-end: #40465f; }
+.bonpland-widget-glass { color: rgba(255, 255, 255, 0.82); }
+
+.bonpland-widget-month { padding: 16px 12px 0 12px; }
+.bonpland-widget-title { height: 15px; margin-left: 6px; font-size: 11px; font-weight: bold; }
+.bonpland-widget-solid .bonpland-widget-title { color: #fc3c44; }
+.bonpland-widget-header { height: 22px; }
+.bonpland-widget-week { height: 19px; }
+.bonpland-widget-six { height: 17px; }
+.bonpland-widget-cell { width: 20px; }
+.bonpland-widget-day { width: 18px; height: 18px; border-radius: 9px; font-size: 11px; font-weight: bold; font-feature-settings: "tnum"; }
+.bonpland-widget-solid.bonpland-widget-light .bonpland-widget-off { color: #86868b; }
+.bonpland-widget-solid.bonpland-widget-dark .bonpland-widget-off, .bonpland-widget-glass .bonpland-widget-off { color: rgba(255, 255, 255, 0.5); }
+.bonpland-widget-solid .bonpland-widget-today { background-color: #fc3c44; color: #ffffff; }
+.bonpland-widget-glass .bonpland-widget-today { background-color: rgba(255, 255, 255, 0.8); color: #4a3a30; }
+
+.bonpland-widget-sky { padding: 13px 18px 14px 18px; border-radius: 26px; }
+.bonpland-widget-solid .bonpland-widget-daytime { background-gradient-direction: vertical; background-gradient-start: #3473c4; background-gradient-end: #6ba6e0; }
+.bonpland-widget-city { font-size: 15px; font-weight: bold; }
+.bonpland-widget-degrees { font-size: 46px; font-weight: 300; }
+.bonpland-widget-icon { icon-size: 18px; margin-bottom: 3px; }
+.bonpland-widget-sky-text { font-size: 13px; font-weight: bold; }
