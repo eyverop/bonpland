@@ -27,7 +27,25 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: real, path: out }
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix: { version: ['24.04', '25.10', '26.04', '26.10'] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run --name setup -v "$PWD:/repo:ro" ubuntu:${{ matrix.version }} bash /repo/test/quick.sh setup
+          docker commit setup desktop
+          mkdir -m 777 out
+          docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
+          docker exec desktop bash /repo/test/quick.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'quick-${{ matrix.version }}', path: out }
   ubuntu:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:

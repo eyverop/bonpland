@@ -9,10 +9,10 @@ apt-get install -y -qq --no-install-recommends gdm3 gnome-shell gnome-session gn
 ls -l /dev/dri; cat /usr/lib/udev/rules.d/61-mutter.rules || true
 sed -i '/vkms/d' /usr/lib/udev/rules.d/61-mutter.rules || true
 udevadm control --reload; udevadm trigger -s drm; udevadm settle
-useradd -m -s /bin/bash tester; mkdir /home/tester/many; for i in $(seq 100 600); do touch "/home/tester/many/file $i.txt"; done
+useradd -m -s /bin/bash tester; mkdir /home/tester/many; (cd /home/tester/many; seq -f "file %g.txt" 100 600 | xargs -d "\n" touch)
 uuid=bonpland@eyverop dir=/home/tester/.local/share/gnome-shell/extensions
 mkdir -p "$dir"; cp -r extension "$dir/$uuid"; chown -R tester: /home/tester
-sudo -u tester -H dbus-run-session dconf load / <<INI
+sudo -u tester -H env -i HOME=/home/tester USER=tester PATH=/usr/bin:/bin dbus-run-session dconf load / <<INI
 [org/gnome/shell]
 enabled-extensions=['$uuid']
 welcome-dialog-last-shown-version='999'
@@ -63,7 +63,7 @@ for _ in range(200):
 print('pointer', px, py, 'goal', goal)
 scroll = "Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts.find(p => p.constructor.name === 'Scroll')"
 print('state', js("Main.extensionManager.lookup('bonpland@eyverop').state"), 'connected', js(f'!!{scroll}._connection'))
-js("[global.seen = {scroll: 0, motion: 0, press: 0}, global.stage.connect('captured-event', (_, e) => { const t = e.type(); if (t === Clutter.EventType.SCROLL) global.seen.scroll++; if (t === Clutter.EventType.MOTION) global.seen.motion++; if (t === Clutter.EventType.BUTTON_PRESS) global.seen.press++; return false; })]")
+js("[global.seen = {scroll: 0, motion: 0, press: 0}, global.stage.connect('captured-event', (_, e) => { const t = e.type(); if (t === imports.gi.Clutter.EventType.SCROLL) global.seen.scroll++; if (t === imports.gi.Clutter.EventType.MOTION) global.seen.motion++; if (t === imports.gi.Clutter.EventType.BUTTON_PRESS) global.seen.press++; return false; })]")
 shot('1-before')
 mouse.click(); time.sleep(.5); shot('2-indicator'); print('indicator', js(f'!!{scroll}._indicator'))
 mouse.move(y=120); time.sleep(1.5); print('pointer while scrolling', js('global.get_pointer()')); shot('3-down')

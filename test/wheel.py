@@ -235,9 +235,9 @@ def shell(mouse):
     scroll = "Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts.find(p => p.constructor.name === 'Scroll')"
     window = "global.get_window_actors().find(a => /nautilus/i.test(a.meta_window.get_wm_class() ?? '')).meta_window"
     shown = lambda: js(f'!!{scroll}._indicator')
-    js(f"""(() => {{ const seat = Clutter.get_default_backend().get_default_seat();
-      global.testPointer = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
-      global.testKeys = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+    js(f"""(() => {{ const seat = imports.gi.Clutter.get_default_backend().get_default_seat();
+      global.testPointer = seat.create_virtual_device(imports.gi.Clutter.InputDeviceType.POINTER_DEVICE);
+      global.testKeys = seat.create_virtual_device(imports.gi.Clutter.InputDeviceType.KEYBOARD_DEVICE);
       Main.overview.hide(); {window}.activate(global.get_current_time()); return 1; }})()""")
     time.sleep(1)
 
@@ -279,7 +279,7 @@ def shell(mouse):
         until(shown, 'no indicator')
 
     again()
-    js('[global.testKeys.notify_keyval(global.get_current_time() * 1000, Clutter.KEY_Escape, Clutter.KeyState.PRESSED), global.testKeys.notify_keyval(global.get_current_time() * 1000, Clutter.KEY_Escape, Clutter.KeyState.RELEASED)]')
+    js('[global.testKeys.notify_keyval(global.get_current_time() * 1000, imports.gi.Clutter.KEY_Escape, imports.gi.Clutter.KeyState.PRESSED), global.testKeys.notify_keyval(global.get_current_time() * 1000, imports.gi.Clutter.KEY_Escape, imports.gi.Clutter.KeyState.RELEASED)]')
     works('Escape')
     again()
     js('[Main.overview.show()]')
