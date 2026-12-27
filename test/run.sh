@@ -72,10 +72,10 @@ if refused=$(bash "$here/../install.sh" --nope 2>&1); then fail "a wrong option 
 grep -q mine ~/.local/share/bonpland/backup-*/firefox/.mozilla/firefox/abc.default/user.js || fail "user.js was not backed up"
 grep -q legacyUserProfileCustomizations ~/.mozilla/firefox/abc.default/user.js || fail "Firefox theme missing"
 grep -q '^user_pref("general.autoScroll", true);' ~/.mozilla/firefox/abc.default/user.js || fail "Firefox does not scroll with the wheel button"
-apps=~/.local/share/applications flag=--enable-features=MiddleClickAutoscroll
-[[ $(grep -h ^Exec "$apps/google-chrome.desktop") == "Exec=/usr/bin/google-chrome-stable $flag %U"$'\n'"Exec=/usr/bin/google-chrome-stable --incognito $flag" ]] || fail "Chrome: $(<"$apps/google-chrome.desktop")"
-[[ $(grep -h ^Exec "$apps/com.brave.Browser.desktop") == "Exec=/usr/bin/flatpak run --command=brave com.brave.Browser --enable-features=Mine,MiddleClickAutoscroll @@u %U @@" ]] || fail "Brave: $(<"$apps/com.brave.Browser.desktop")"
-[[ $(<"$apps/chromium.desktop") == mine && ! -e $apps/firefox.desktop ]] || fail "launchers of the user changed"
+launchers=~/.local/share/applications flag=--enable-features=MiddleClickAutoscroll
+[[ $(grep -h ^Exec "$launchers/google-chrome.desktop") == "Exec=/usr/bin/google-chrome-stable $flag %U"$'\n'"Exec=/usr/bin/google-chrome-stable --incognito $flag" ]] || fail "Chrome: $(<"$launchers/google-chrome.desktop")"
+[[ $(grep -h ^Exec "$launchers/com.brave.Browser.desktop") == "Exec=/usr/bin/flatpak run --command=brave com.brave.Browser --enable-features=Mine,MiddleClickAutoscroll @@u %U @@" ]] || fail "Brave: $(<"$launchers/com.brave.Browser.desktop")"
+[[ $(<"$launchers/chromium.desktop") == mine && ! -e $launchers/firefox.desktop ]] || fail "launchers of the user changed"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == *mine@example.com* ]] || fail "user extensions lost"
 for f in ~/.themes/MacTahoe-{Light/gnome-shell,Dark-solid/gtk-3.0,Light-solid/gtk-3.0} ~/.config/gtk-4.0/gtk.css \
   ~/.local/share/icons/MacTahoe{-dark/index.theme,-light/index.theme,/cursors} ~/.local/share/backgrounds/MacTahoe/MacTahoe-{day,night}.jpeg; do
@@ -281,7 +281,7 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 [[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
-[[ -e $apps/chromium.desktop && ! -e $apps/google-chrome.desktop && ! -e $apps/com.brave.Browser.desktop ]] || fail "launchers left behind: $(ls "$apps")"
+[[ -e $launchers/chromium.desktop && ! -e $launchers/google-chrome.desktop && ! -e $launchers/com.brave.Browser.desktop ]] || fail "launchers left behind: $(ls "$launchers")"
 [[ ! -e /etc/systemd/system/bonpland-scroll.service && ! -e /usr/local/libexec/bonpland-scroll && ! -e /run/bonpland-scroll ]] || fail "the scrolling service is still there"
 [[ $(systemctl --user is-active bonpland-style) != active && ! -e ~/.config/systemd/user/bonpland-style.service ]] || fail "the style service is still there"
 [[ $(gsettings get org.gnome.desktop.wm.preferences button-layout) != *close,* ]] || fail "window buttons not restored"

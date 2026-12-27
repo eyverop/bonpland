@@ -70,11 +70,21 @@ class Reader:
         return found
 
 
+def output():
+    """What the service scrolls with. After a restart the old one may still be going away."""
+    def find():
+        try:
+            return Reader(node('bonpland scroll'))
+        except OSError:
+            return None
+    return until(find, 'the service has no device')
+
+
 def restart():
     sudo('systemctl', 'reset-failed', UNIT)
     sudo('systemctl', 'restart', UNIT)
     until(lambda: os.path.exists('/run/bonpland-scroll/socket'), 'the service does not start')
-    return Reader(node('bonpland scroll'))
+    return output()
 
 
 def pid():
@@ -305,7 +315,6 @@ def shell(mouse):
     sudo('systemctl', 'kill', '-s', 'KILL', UNIT)
     works('the death of the service')
     until(lambda: js(f'!!{scroll}._connection'), 'it does not connect again', 15)
-    wheel = Reader(node('bonpland scroll'))
     again()
     js(f'[{scroll}.disable()]')
     time.sleep(0.3)
