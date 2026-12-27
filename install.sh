@@ -232,8 +232,8 @@ add_snip() { # What the snipping bar needs: a text reader that knows the languag
 add_phone() { # GSConnect speaks with the KDE Connect application: files, notifications and clipboard.
   local dir=$data/gnome-shell/extensions/$phone packages=(gjs openssl openssh-client gvfs-backends gir1.2-gtk-3.0 gir1.2-atspi-2.0)
   ! command -v kdeconnect-cli >/dev/null || { warn "GSConnect skipped: KDE Connect is installed, and both use the same ports."; return 0; }
-  # "Send to" in the menu of Files. shortcut: not on GNOME 46, where python3-nautilus ends Files (#14), nor on 48, not tested.
-  (( shell != 42 && shell < 49 )) || packages+=(python3-nautilus)
+  # "Send to" in the menu of Files. shortcut: not on GNOME 46, where python3-nautilus ends Files, until Ubuntu 24.04 repairs it.
+  (( shell == 46 )) || packages+=(python3-nautilus)
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${packages[@]}" </dev/null >/dev/null || { failure "The phone cannot be connected."; return 0; }
   add_extension "$phone"
   [[ -d $dir ]] || return 0
