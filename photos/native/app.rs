@@ -38,9 +38,10 @@ impl Worker {
     }
     async fn ask(&self, name: String, a: V) -> Result<(V, Option<Vec<u8>>)> {
         let (tx, rx) = futures_channel::oneshot::channel();
-        self.0.send(Box::new(move |editor| {
+        let work: Work = Box::new(move |editor| {
             let _ = tx.send(editor.call(&name, &a));
-        }))?;
+        });
+        self.0.send(work).map_err(|_| "The editor stopped.")?;
         rx.await?
     }
 }
