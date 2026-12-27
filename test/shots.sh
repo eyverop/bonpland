@@ -215,10 +215,10 @@ if [[ $PHASE == survey ]]; then
   mkdir -p ~/Desktop; boot shell; session
   ev 'Main.extensionManager.getUuids().map(u => [u, Main.extensionManager.lookup(u).state, Main.extensionManager.lookup(u).error || ""].join("=")).join("  ")'
   ps -o rss= -p "$shell"; free -m | head -2
-  shot desktop; windows; shot windows; click 100 12; sleep 2; shot menu-app; key 0xff1b 1; key 0xff1b 0; sleep 1
+  shot desktop; warm; shot windows; click 100 12; sleep 2; shot menu-app; key 0xff1b 1; key 0xff1b 0; sleep 1
   click 700 900 3; sleep 2; shot context; key 0xff1b 1; key 0xff1b 0; sleep 1
   click 700 60 3; sleep 2; shot context-desktop; key 0xff1b 1; key 0xff1b 0; sleep 1
-  ev 'Main.overview.show()'; sleep 3; shot overview; ev 'Main.overview.showApps()'; sleep 3; shot apps; ev 'Main.overview.hide()'; sleep 2
+  ev 'Main.overview.show()'; sleep 3; shot overview; ev 'Main.overview.hide()'; sleep 2; ev 'Main.overview.showApps()'; sleep 3; shot apps; ev 'Main.overview.hide()'; sleep 2
   key 0xffe9 1; key 0xff09 1; key 0xff09 0; sleep 2; shot switcher; key 0xffe9 0; sleep 2
   gdbus call --session -d org.freedesktop.Notifications -o /org/freedesktop/Notifications -m org.freedesktop.Notifications.Notify Terminal 0 utilities-terminal "Bonpland" "The install has finished." '[]' '{}' 5000; sleep 1.5; shot notification; sleep 6
   ev "Main.osdWindowManager.showAll ? Main.osdWindowManager.showAll(new imports.gi.Gio.ThemedIcon({name: 'audio-volume-high-symbolic'}), null, 0.6, 1) : Main.osdWindowManager.show(-1, new imports.gi.Gio.ThemedIcon({name: 'audio-volume-high-symbolic'}), null, 0.6, 1)"; sleep 0.5; shot osd; sleep 3
