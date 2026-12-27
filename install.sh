@@ -228,11 +228,13 @@ CSS
   quiet "$work/icons/install.sh"
   quiet "$work/theme/wallpaper/install-gnome-backgrounds.sh"
   add_wallpaper
-  for name in Regular Medium Semibold Bold; do # without them, bold text is the regular one made thicker
-    curl -fsSL --retry 5 -o "$data/fonts/SF-Pro-Display-$name.otf" "https://raw.githubusercontent.com/sahibjotsaggu/San-Francisco-Pro-Fonts/master/SF-Pro-Display-$name.otf"
-  done
-  for name in Regular Bold; do
-    curl -fsSL --retry 5 -o "$data/fonts/SFMono-$name.otf" "https://raw.githubusercontent.com/supercomputra/SF-Mono-Font/master/SFMono-$name.otf"
+  local font name
+  for font in sahibjotsaggu/San-Francisco-Pro-Fonts/SF-Pro-Display-{Regular,Medium,Semibold,Bold} supercomputra/SF-Mono-Font/SFMono-{Regular,Bold}; do # without them, bold text is the regular one made thicker
+    name=${font##*/}.otf
+    curl -fsSL --retry 3 --max-time 60 -o "$work/$name" "https://raw.githubusercontent.com/${font%/*}/master/$name" ||
+      curl -fsSL --retry 4 --retry-all-errors --max-time 60 -o "$work/$name" "https://cdn.jsdelivr.net/gh/${font%/*}@master/$name" || # the same files: GitHub answers 503 at times
+      { failure "The font $name could not be downloaded."; continue; }
+    mv "$work/$name" "$data/fonts/$name"
   done
   fc-cache -f "$data/fonts"
 
