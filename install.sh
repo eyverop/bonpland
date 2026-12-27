@@ -52,20 +52,22 @@ main() {
   # The theme installer aborts on a terminal it cannot animate, and on Ubuntu 25.10 "logname" can give it no user.
   quiet() { ${as_root:-} env TERM=xterm SUDO_USER="$(id -un)" bash "$@" </dev/null >"$work/log" 2>&1 || { failure "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
 
+  steps=0 total=8
+  [[ ${BONPLAND_SKIP_CHROME:-0} != 1 ]] || total=7
   sudo apt-get update -qq </dev/null
   copied=
   [[ -n $(first_backup) ]] || copy_system
 
-  say "Installing packages (GNOME $shell)"
+  step "Installing packages (GNOME $shell)"
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl unzip sassc procps psmisc dconf-cli \
-    libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi imagemagick \
+    libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi imagemagick file \
     gnome-tweaks gnome-shell-extension-manager gnome-sushi gnome-characters </dev/null >/dev/null
 
   source=${BONPLAND_SOURCE:-$work/bonpland} # the tests use their own copy
   [[ -d $source ]] || git clone -q --depth 1 https://github.com/eyverop/bonpland.git "$source"
 
   backup=$data/bonpland/backup-$(date +%Y%m%d-%H%M%S)
-  say "Saving your current settings in $backup"
+  step "Saving your current settings in $backup"
   mkdir -p "$backup"
   dconf dump / > "$work/dconf.ini" # a failed dump must not leave an empty file, which would restore as "all defaults"
   mv "$work/dconf.ini" "$backup/"
@@ -73,15 +75,22 @@ main() {
   mkdir "$backup/flatpak"
   [[ ! -e $data/flatpak/overrides/global ]] || cp -a "$data/flatpak/overrides/global" "$backup/flatpak/"
 
-  say "Installing the GNOME extensions"
+  step "Installing the GNOME extensions"
   extensions=()
   add_extension user-theme@gnome-shell-extensions.gcampax.github.com
   add_extension blur-my-shell@aunetx
-  # macOS: the accent under the pointer. It goes here because the style of an extension always wins over the theme.
+  # macOS: the blue selection under the pointer. It goes here because the style of an extension always wins over the theme.
   patch_extension blur-my-shell@aunetx stylesheet.css '$a\
 .bms-popup-background-dark .popup-menu-content .popup-menu-item:hover, .bms-popup-background-dark .popup-menu-content .popup-menu-item:focus,\
 .bms-popup-background-light .popup-menu-content .popup-menu-item:hover, .bms-popup-background-light .popup-menu-content .popup-menu-item:focus {\
-  color: white !important; background-color: #2e7cf7 !important; background-color: -st-accent-color !important; }'
+  color: white !important; background-color: #007aff !important; border-radius: 8px; }\
+.bms-popup-background-dark .quick-settings .quick-slider, .bms-popup-surface-dark .quick-settings .quick-slider { background-color: rgba(255, 255, 255, 0.1) !important; }\
+.bms-popup-background-light .quick-settings .quick-slider, .bms-popup-surface-light .quick-settings .quick-slider { background-color: rgba(255, 255, 255, 0.34) !important; }\
+.bms-popup-background-dark .calendar .calendar-day.calendar-today, .bms-popup-background-light .calendar .calendar-day.calendar-today,\
+.bms-popup-background-dark .calendar .calendar-day.calendar-today:hover, .bms-popup-background-light .calendar .calendar-day.calendar-today:hover,\
+.bms-popup-background-dark .calendar .calendar-day.calendar-today:selected, .bms-popup-background-light .calendar .calendar-day.calendar-today:selected { background-color: #ff3b30 !important; color: white !important; }\
+.bms-popup-background-dark .calendar .calendar-month-header .calendar-month-label, .bms-popup-background-light .calendar .calendar-month-header .calendar-month-label { color: #ff453a !important; font-weight: bold; }\
+.bms-popup-background-light .switcher-list { background-color: rgba(236, 236, 240, 0.62) !important; border: 1px solid rgba(0, 0, 0, 0.1) !important; }'
   add_extension search-light@icedman.github.com icedman/search-light
   # Closing it moves the focus, which closes it again halfway and crashes GNOME Shell (icedman/search-light#166): stop listening first.
   patch_extension search-light@icedman.github.com extension.js '/^    this\._release_ui();$/{N;s/^\(.*\)\n\(    this\._remove_events();\)$/\2\n\1/}'
@@ -132,7 +141,7 @@ main() {
   add_snip
   add_phone
 
-  say "Building the MacTahoe theme (this is the slow part)"
+  step "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
   quiet "$work/theme/install.sh" -t all -a normal -a alt -s standard -s nord -b "$@"
   # GTK 4 has only one place, and with every variant above it would get the first one by name: Nord, with dull window buttons.
@@ -151,32 +160,48 @@ main() {
 #panel .panel-button:active, #panel .panel-button:checked, #panel .panel-button:active.clock-display .clock, #panel .panel-button:checked.clock-display .clock { box-shadow: inset 0 0 0 1000px rgba(255, 255, 255, 0.28); }
 /* macOS: menus start under their title, with a thin edge, and visible separators. */
 .global-menu-popup .popup-menu-content, .kiwi-main-menu .popup-menu-content { margin-left: 0; }
-.global-menu-popup .popup-menu-item, .kiwi-main-menu .popup-menu-item { padding: 4px 10px; }
-.kiwi-main-menu, .kiwi-recent-menu { font-size: 10pt; }
-.bms-popup-background-dark .popup-menu-content { border: 1px solid rgba(255, 255, 255, 0.14); }
-.bms-popup-background-light .popup-menu-content { border: 1px solid rgba(255, 255, 255, 0.4); }
-.bms-popup-background-dark .quick-settings, .bms-popup-background-light .quick-settings { border: none; }
-.bms-popup-background-dark .popup-separator-menu-item .popup-separator-menu-item-separator { background-color: rgba(255, 255, 255, 0.16); }
-.quick-settings { padding-top: 20px !important; }
+.kiwi-main-menu, .kiwi-recent-menu { font-size: 10.5pt; }
+.bms-popup-background-dark .popup-menu-content { border: 1px solid rgba(255, 255, 255, 0.16); }
+.bms-popup-background-light .popup-menu-content { border: 1px solid rgba(255, 255, 255, 0.55); }
 /* The title of an open quick setting was white on a light menu. */
 .bms-popup-background-light .quick-toggle-menu .header { color: rgba(0, 0, 0, 0.85); }
-/* Golden Gate: inset selections and a fine glass edge around the menu. */
-#panel .panel-button { border-radius: 8px; }
-.global-menu-popup .popup-menu-content, .kiwi-main-menu .popup-menu-content {
-  border-radius: 17px; padding: 6px; box-shadow: 0 8px 26px 0 rgba(0,0,0,0.19);
-}
-.global-menu-popup .popup-menu-item, .kiwi-main-menu .popup-menu-item {
-  border-radius: 7px; padding: 4px 10px; margin: 0; font-size: 11pt;
-}
-.global-menu-popup .popup-menu-item:focus, .global-menu-popup .popup-menu-item:hover,
-.kiwi-main-menu .popup-menu-item:focus, .kiwi-main-menu .popup-menu-item:hover {
-  background-color: #007aff; color: white;
-}
+/* Golden Gate: round glass with a fine edge, selections inset from it. */
+#panel .panel-button { border-radius: 99px; }
+.popup-menu-content { border-radius: 16px; padding: 6px; box-shadow: 0 10px 30px 0 rgba(0, 0, 0, 0.22); }
+.popup-menu-item { border-radius: 8px; margin: 0; }
+.global-menu-popup .popup-menu-item, .kiwi-main-menu .popup-menu-item { padding: 4px 10px; font-size: 10.5pt; }
+.popup-menu-item:hover, .popup-menu-item:focus { background-color: #007aff; color: white; }
+.popup-separator-menu-item { padding: 0; }
+.popup-separator-menu-item .popup-separator-menu-item-separator { height: 1px; margin: 5px 10px; background-color: rgba(128, 128, 128, 0.28); }
+.bms-popup-background-dark .popup-separator-menu-item .popup-separator-menu-item-separator { background-color: rgba(255, 255, 255, 0.16); }
+/* Control Center: rounded tiles of glass, a blue circle for what is on, sliders in their own tile. */
+.quick-settings { border-radius: 30px !important; padding: 14px !important; }
+.quick-settings-grid { spacing-rows: 10px; spacing-columns: 10px; }
+.quick-toggle, .quick-toggle-has-menu { min-height: 48px; border-radius: 26px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 3px 9px 0 rgba(0, 0, 0, 0.12) !important; }
+.quick-toggle-has-menu .quick-toggle { box-shadow: none !important; }
+.quick-toggle-has-menu .quick-toggle:checked .quick-toggle-icon { background-color: #007aff; color: white; }
+.quick-settings .quick-slider { border-radius: 22px; padding: 4px 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24); }
+.quick-settings .quick-slider .slider { -barlevel-height: 6px; -slider-handle-radius: 9px; -barlevel-active-background-color: white; }
+.quick-settings .icon-button { border-radius: 99px; }
+.quick-toggle-menu { border-radius: 24px; }
+/* Notifications and calendar, as the widgets of macOS: round cards, today in red. */
+.datemenu-popover { border-radius: 28px; }
+.message, .message-list .message, .notification-banner { border-radius: 20px; }
+.calendar, .events-button, .world-clocks-button, .weather-button { border-radius: 20px; }
+.calendar .calendar-day, .calendar .calendar-today { border-radius: 99px; }
+/* Volume, application switcher, search and dialogs. */
+.osd-window { border-radius: 24px; padding: 12px 18px; }
+.osd-window .level { -barlevel-height: 6px; }
+.switcher-list { border-radius: 30px !important; }
+.switcher-list .item-box { border-radius: 18px; }
+.search-entry { border-radius: 99px; }
+.search-section-content, .app-folder-dialog, .modal-dialog { border-radius: 26px; }
 CSS
   install_firefox_theme
+  chrome=
   if [[ ${BONPLAND_SKIP_CHROME:-0} != 1 ]]; then
-    say "Google Chrome · Golden Gate"
-    bash "$source/chrome/install.sh" "${update:-install}" </dev/null || failure "Chrome setup failed. Check the messages above before restarting."
+    step "Google Chrome · Golden Gate"
+    { bash "$source/chrome/install.sh" "${update:-install}" </dev/null && { [[ ! -x /usr/bin/google-chrome-stable ]] || chrome=1; }; } || failure "Chrome setup failed. Check the messages above before restarting."
   fi
   add_scroll # after the theme, which writes user.js again
   connect_flatpak
@@ -184,11 +209,12 @@ CSS
   [[ ! -d $data/gnome-shell/extensions/$dash_to_dock ]] || quiet "$work/theme/tweaks.sh" -d || warn "Dash to Dock keeps its own style."
   install_login_theme
 
-  say "Installing icons, cursors, wallpaper and font"
+  step "Installing icons, cursors, wallpaper and font"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-icon-theme.git "$work/icons"
   mkdir -p "$data/icons" "$data/fonts" "$data/gnome-background-properties"
   quiet "$work/icons/install.sh"
   quiet "$work/theme/wallpaper/install-gnome-backgrounds.sh"
+  add_wallpaper
   for name in Regular Medium Semibold Bold; do # without them, bold text is the regular one made thicker
     curl -fsSL --retry 5 -o "$data/fonts/SF-Pro-Display-$name.otf" "https://raw.githubusercontent.com/sahibjotsaggu/San-Francisco-Pro-Fonts/master/SF-Pro-Display-$name.otf"
   done
@@ -197,10 +223,10 @@ CSS
   done
   fc-cache -f "$data/fonts"
 
-  say "Installing Notes"
+  step "Installing Notes"
   add_notes
 
-  say "Applying the settings"
+  step "Applying the settings"
   settings > "$work/settings.ini"
   if [[ -n $update ]]; then
     changed_settings > "$work/changed.ini"
@@ -221,6 +247,7 @@ CSS
   { (( $# == 0 )) || printf '%s\n' "$@"; } > "$last/options"
   add_templates
 
+  finish "$chrome"
   say "Done. Your old settings: $backup"
   echo "    Search: Ctrl+Super+Space. Snip, record, read text or pick a colour: Super+Shift+S."
   echo "    Phone: install KDE Connect on it, open it in the same network and pair it with this computer."
@@ -228,14 +255,83 @@ CSS
   restart_computer
 }
 
+look() { # How much the terminal can show: plain text, 256 colours or all of them. "curl | bash" still writes to the terminal.
+  local columns
+  ui=plain
+  [[ -t 1 && -z ${NO_COLOR+x} && ${TERM:-dumb} != dumb ]] || return 0
+  columns=$({ stty size </dev/tty; } 2>/dev/null | cut -d' ' -f2) || true
+  (( ${columns:-${COLUMNS:-80}} >= 60 )) || return 0
+  [[ ${LC_ALL:-${LC_CTYPE:-${LANG:-}}} == *[Uu][Tt][Ff]?(-)8* ]] || return 0 # the blocks need it
+  ui=256
+  [[ ${COLORTERM:-} != @(truecolor|24bit) ]] || ui=full
+}
+
+gradient() { # TEXT [LENGTH]: each column with its own colour, from the blue of the evening to amber. LENGTH is that of the whole gradient.
+  local text=$1 n=${2:-${#1}} i t k f c out=
+  local stops=("110 156 255" "178 142 240" "255 134 148" "255 190 104") few=(69 105 141 177 211 210 216 222)
+  for (( i = 0; i < ${#text}; i++ )); do
+    c=${text:i:1}
+    if [[ $c == ' ' ]]; then out+=' '; continue; fi
+    if [[ $ui == full ]]; then
+      t=$(( n > 1 ? i * 299 / (n - 1) : 0 )) k=$(( t / 100 )) f=$(( t % 100 ))
+      local from to
+      read -ra from <<<"${stops[k]}"; read -ra to <<<"${stops[k + 1]}"
+      out+=$'\e'"[38;2;$(( from[0] + (to[0] - from[0]) * f / 100 ));$(( from[1] + (to[1] - from[1]) * f / 100 ));$(( from[2] + (to[2] - from[2]) * f / 100 ))m$c"
+    else
+      out+=$'\e'"[38;5;${few[i * 8 / n]}m$c"
+    fi
+  done
+  printf '%s\e[0m' "$out"
+}
+
 banner() {
-  if [[ -t 1 && -z ${NO_COLOR+x} && ${TERM:-dumb} != dumb && ${COLUMNS:-80} -ge 52 ]]; then
-    printf '\n\033[38;5;111m    ╭──────────────────────────────────────────╮\n'
-    printf '    │  \033[38;5;222m◉ \033[38;5;215m◉ \033[38;5;117m◉   \033[1;97mB O N P L A N D   \033[0;38;5;153mGolden Gate   \033[38;5;111m│\n'
-    printf '    ╰──────────────────────────────────────────╯\033[0m\n\n'
-  else
-    printf '\n  BONPLAND  /  Golden Gate\n\n'
+  local line
+  look
+  if [[ $ui == plain ]]; then
+    printf '\n  BONPLAND  /  Golden Gate\n  The look of macOS on Ubuntu and Debian, with one line.\n'
+    return 0
   fi
+  echo
+  for line in '██▀▀█▄ ▄█▀▀█▄ ██▄ ██ ██▀▀█▄ ██     ▄█▀▀█▄ ██▄ ██ ██▀█▄ ' \
+    '██▄▄█▀ ██  ██ ███▄██ ██  ██ ██     ██  ██ ███▄██ ██  ██' \
+    '██  ██ ██  ██ ██ ███ ██▀▀▀  ██     ██▀▀██ ██ ███ ██  ██' \
+    '██▄▄█▀ ▀█▄▄█▀ ██  ██ ██     ██▄▄▄▄ ██  ██ ██  ██ ██▄█▀ '; do
+    printf '    %s\n' "$(gradient "$line" 55)"
+  done
+  printf '    %s\n' "$(gradient '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')"
+  printf '    \e[1mGolden Gate\e[0m\e[2m · your desktop, with the look of macOS\e[0m\n'
+  printf '    \e[2mTheme, dock, menu bar, wallpaper, Notes and Chrome.\e[0m\n'
+}
+
+step() { # A header with how far the installation is.
+  local width=24 filled bar
+  steps=$(( steps + 1 ))
+  if [[ ${ui:-plain} == plain ]]; then printf '\n==> [%d/%d] %s\n' "$steps" "$total" "$*"; return 0; fi
+  filled=$(( width * steps / total ))
+  (( filled <= width )) || filled=$width
+  printf -v bar '%*s' "$filled" ''
+  printf '\n  %s' "$(gradient "${bar// /━}" "$width")"
+  printf -v bar '%*s' $(( width - filled )) ''
+  printf '\e[2m%s  %d/%d\e[0m\n  \e[1m%s\e[0m\n' "${bar// /─}" "$steps" "$total" "$*"
+}
+
+finish() { # CHROME (1 when it was installed): what there is now.
+  local item items=("Golden Gate theme and wallpaper, light and dark" "Menu bar, dock, Control Center and search" "Notes")
+  [[ $1 != 1 ]] || items+=("Google Chrome")
+  if [[ $ui == plain ]]; then
+    printf '\n==> Installed\n'
+    printf '    - %s\n' "${items[@]}"
+    return 0
+  fi
+  printf '\n  %s\n' "$(gradient '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')"
+  printf '  \e[1mYour desktop is ready.\e[0m\n\n'
+  for item in "${items[@]}"; do printf '  %s %s\n' "$(gradient '•')" "$item"; done
+}
+
+add_wallpaper() { # Our own drawing (wallpaper/render.py), light and dark, also listed in Settings.
+  local dir=$data/backgrounds/bonpland
+  install -D -m 644 -t "$dir" "$source"/wallpaper/bonpland-{light,dark}.jpg
+  sed "s|@DIR@|$dir|" "$source/wallpaper/bonpland.xml" > "$data/gnome-background-properties/bonpland.xml"
 }
 
 restart_computer() { # Only when everything worked and someone is looking. It is a normal restart: an application with unsaved work can stop it.
@@ -285,6 +381,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   rm -rf "$style_service" "$data/bonpland/style.sh" "$last"
   remove_notes
   remove_templates
+  rm -rf "$data/backgrounds/bonpland" "$data/gnome-background-properties/bonpland.xml"
   [[ ! -f $data/bonpland/chrome/restore.sh ]] || bash "$data/bonpland/chrome/restore.sh"
   remove_scroll
   dconf reset -f /
@@ -425,7 +522,7 @@ connect_flatpak() {
 
 install_login_theme() {
   [[ -e /usr/sbin/gdm3 && -e $login_theme ]] || { warn "Login screen skipped: it is not the standard one of Ubuntu."; return 0; }
-  if ! as_root=sudo quiet "$work/theme/tweaks.sh" -g || [[ $(gresource list "$login_theme") != */gdm.css* ]]; then
+  if ! as_root=sudo quiet "$work/theme/tweaks.sh" -g -b "$source/wallpaper/bonpland-dark.jpg" -nb -nd || [[ $(gresource list "$login_theme") != */gdm.css* ]]; then
     warn "Login screen skipped: putting Ubuntu's own back."
     restore_login_theme || die "Before you restart, run: sudo apt install --reinstall yaru-theme-gnome-shell"
   fi
@@ -595,8 +692,8 @@ UNIT
 settings() {
   cat <<INI
 [org/gnome/desktop/background]
-picture-uri='file://$data/backgrounds/MacTahoe/MacTahoe-day.jpeg'
-picture-uri-dark='file://$data/backgrounds/MacTahoe/MacTahoe-night.jpeg'
+picture-uri='file://$data/backgrounds/bonpland/bonpland-light.jpg'
+picture-uri-dark='file://$data/backgrounds/bonpland/bonpland-dark.jpg'
 picture-options='zoom'
 
 [org/gnome/desktop/interface]
@@ -761,9 +858,11 @@ hot-keys=false
 separator-thickness=1
 edge-distance=0.66
 dock-padding=1.0
-border-radius=8.0
+border-radius=4.0
 border-thickness=1
-border-color=(1.0, 1.0, 1.0, 0.25)
+border-color=(1.0, 1.0, 1.0, 0.35)
+# Neutral glass, which works over the light and the dark wallpaper.
+background-color=(0.45, 0.45, 0.48, 0.32)
 customize-label=true
 label-border-radius=6.0
 label-border-thickness=1
