@@ -1,0 +1,91 @@
+#!/bin/bash
+set -euo pipefail
+vm=(qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 6G -display none -vga virtio
+  -drive file=/tmp/disk.raw,format=raw,if=virtio,cache=unsafe,discard=unmap
+  -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22
+  -monitor unix:/tmp/monitor,server=on,wait=off -daemonize -pidfile /tmp/vmpid)
+mon() { echo "$*" | socat -t 0.35 - UNIX-CONNECT:/tmp/monitor >/dev/null; }
+shot() { mon "screendump /tmp/$1.ppm"; sleep 1; convert "/tmp/$1.ppm" "out/$1.png"; }
+opts=(-i /tmp/vm-key -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/vm-host -o ConnectTimeout=5 -o BatchMode=yes)
+guest() { ssh -p 2222 "${opts[@]}" tester@127.0.0.1 "$@"; }
+gui() { guest "export XDG_CURRENT_DESKTOP=GNOME XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus; $*"; }
+wait_desktop() {
+  for i in {1..75}; do
+    if gui 'pgrep -u tester -x gnome-shell && gnome-extensions list >/dev/null' 2>/dev/null; then
+      sleep 15
+      gui 'loginctl list-sessions; gnome-shell --version; cat /etc/debian_version; uname -r; cat /proc/sys/kernel/random/boot_id; df -h /'
+      return
+    fi
+    sleep 4
+  done
+  return 1
+}
+case "$1" in
+install)
+  ssh-keygen -q -t ed25519 -N '' -f /tmp/vm-key
+  mkdir -p /tmp/dvd
+  sudo mount -o loop,ro /tmp/debian.iso /tmp/dvd
+  cp /tmp/dvd/install.amd/{vmlinuz,initrd.gz} /tmp/
+  sudo umount /tmp/dvd
+  hash=$(openssl rand -hex 24 | openssl passwd -6 -stdin)
+  sed "s|RANDOM_HASH|$hash|" test/vm.cfg > /tmp/preseed.cfg
+  cat >/tmp/vm-init <<'EOF'
+set -e
+install -d -m700 -o tester -g tester /home/tester/.ssh
+install -m600 -o tester -g tester /tmp/vm-key.pub /home/tester/.ssh/authorized_keys
+echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/vm-test
+chmod 440 /etc/sudoers.d/vm-test
+echo 'PasswordAuthentication no' >/etc/ssh/sshd_config.d/01-vm.conf
+sed -i '/^\[daemon\]/a AutomaticLoginEnable=true\nAutomaticLogin=tester' /etc/gdm3/daemon.conf
+EOF
+  (cd /tmp; echo -e 'preseed.cfg\nvm-init\nvm-key.pub' | cpio -o -H newc | gzip >> initrd.gz)
+  truncate -s 48G /tmp/disk.raw
+  "${vm[@]}" -serial file:/tmp/installer.log -no-reboot -cdrom /tmp/debian.iso \
+    -kernel /tmp/vmlinuz -initrd /tmp/initrd.gz -append 'auto=true priority=critical preseed/file=/preseed.cfg locale=en_US.UTF-8 keymap=us DEBIAN_FRONTEND=text console=ttyS0,115200n8 --- quiet'
+  pid=$(cat /tmp/vmpid)
+  for i in {1..120}; do
+    if ! kill -0 "$pid" 2>/dev/null || [[ ! -e /tmp/vmpid ]]; then break; fi
+    sleep 10; tail -c 240 /tmp/installer.log | tr '\r' '\n'; du -h /tmp/disk.raw
+  done
+  tail -c 1400 /tmp/installer.log
+  [[ ! -e /tmp/vmpid ]]
+  ;;
+boot)
+  "${vm[@]}" -serial file:/tmp/boot.log
+  wait_desktop | tee out/first-boot.log
+  shot before
+  gui 'gsettings get org.gnome.desktop.interface gtk-theme; cat /etc/apt/sources.list*/*.sources /etc/apt/sources.list 2>/dev/null || true'
+  scp -P 2222 "${opts[@]}" install.sh debian-gnome.py test/vm-check.sh tester@127.0.0.1:
+  ;;
+setup)
+  gui 'sha256sum install.sh debian-gnome.py; systemd-inhibit --what=idle:sleep --mode=block /usr/bin/python3 -u debian-gnome.py' 2>&1 | tee out/setup.log
+  ;;
+verify)
+  gui 'sudo systemctl reboot' || true
+  sleep 15
+  wait_desktop | tee out/reboot.log
+  ! grep -Fxf <(grep -E '^[0-9a-f-]{36}$' out/first-boot.log) out/reboot.log
+  mon 'sendkey esc'; sleep 2
+  shot desktop
+  mon 'sendkey ctrl-alt-t'; sleep 6
+  shot terminal
+  mon 'sendkey ctrl-meta_l-spc' || true
+  sleep 3; shot search; mon 'sendkey esc'; sleep 2
+  gui 'bash vm-check.sh' 2>&1 | tee out/check.log
+  gui 'gsettings set org.gnome.desktop.interface color-scheme prefer-light'
+  sleep 6; shot light
+  gui 'gsettings get org.gnome.desktop.interface gtk-theme | grep -i MacTahoe-Light'
+  gui 'gsettings set org.gnome.desktop.interface color-scheme prefer-dark'
+  sleep 6; shot dark
+  gui 'gsettings get org.gnome.desktop.interface gtk-theme | grep -i MacTahoe-Dark'
+  ;;
+report)
+  df -h /
+  if [[ -f /tmp/installer.log ]]; then tail -c 30000 /tmp/installer.log | tr '\r' '\n' >out/installer.log; fi
+  if [[ -S /tmp/monitor ]]; then
+    shot final || true
+    gui 'df -h /; sudo dpkg --audit; flatpak list --app; gnome-extensions list --enabled --details; journalctl --user -b --no-pager -n 150' >out/session.log 2>&1 || true
+    mon quit || true
+  fi
+  ;;
+esac
