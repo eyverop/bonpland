@@ -93,8 +93,8 @@ main() {
   # shellcheck disable=SC2016
   patch_extension clipboard-indicator@tudmotu.com registry.js 's|`${this.REGISTRY_DIR}/${entry|`${entry.isFavorite() ? `${this.REGISTRY_DIR}/` : `${GLib.get_user_runtime_dir()}/clipboard-`}${entry|; s/await file.delete_async/if (file.query_exists(null)) &/'
   # Its keyboard, which pastes, waits for the first paste: made while GNOME 46 starts, one start in three never ended, and no shortcut worked.
-  patch_extension clipboard-indicator@tudmotu.com keyboard.js '/let seat = /d; s/^        this.#device = seat.*//
-    s/^    #notify (key, state) {/&\n        this.#device ??= Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);/; s/this.#device.run_dispose/this.#device?.run_dispose/'
+  patch_extension clipboard-indicator@tudmotu.com keyboard.js 's/^    #device;/&\n    #create;/; s/this.#device = seat/this.#create = () => seat/
+    s/^    #notify (key, state) {/&\n        this.#device ??= this.#create();/; s/this.#device.run_dispose/this.#device?.run_dispose/'
   add_extension tilingshell@ferrarodomenico.com # Super+Z and the edges of the screen
   # GNOME 51 has no such setting: that way of scaling is the only one there.
   patch_extension tilingshell@ferrarodomenico.com utils/ui.js 's/return mutterSettings.get_strv(/return !mutterSettings.settings_schema.has_key("experimental-features") || mutterSettings.get_strv(/'
