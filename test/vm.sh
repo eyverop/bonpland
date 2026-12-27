@@ -51,6 +51,7 @@ reboot() {
     sleep 3
   done
   sleep 10
+  guest 'loginctl list-sessions; cat /etc/os-release'
   shot "$1-gdm"
   key ret 3
   shot "$1-gdm-password"
@@ -59,18 +60,64 @@ reboot() {
   key esc 2
   [[ $(identify -format '%wx%h' "out/$1-gdm.png") == 1920x1080 ]]
 }
-case "$1" in
-install)
+credentials() {
   ssh-keygen -q -t ed25519 -N '' -f /tmp/vm-key
+  (umask 077; openssl rand -hex 10 > /tmp/vm-pass)
+  echo "::add-mask::$(cat /tmp/vm-pass)"
+  hash=$(openssl passwd -6 -stdin < /tmp/vm-pass)
+  echo "::add-mask::$hash"
+}
+case "$1" in
+ubuntu)
+  credentials
+  image="ubuntu-$UBUNTU-server-cloudimg-amd64.img"
+  base="https://cloud-images.ubuntu.com/releases/$UBUNTU/release"
+  curl -fsSL --retry 4 "$base/SHA256SUMS" > /tmp/sums
+  curl -fsSL --retry 4 "$base/$image" -o "/tmp/$image"
+  (cd /tmp; grep -F " *$image" sums | sha256sum -c -) | tee out/image.log
+  qemu-img convert -O raw "/tmp/$image" /tmp/disk.raw
+  truncate -s 40G /tmp/disk.raw
+  cat >/tmp/seed <<EOF
+#cloud-config
+users:
+  - name: tester
+    gecos: Tester
+    shell: /bin/bash
+    groups: [sudo]
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+    passwd: '$hash'
+    ssh_authorized_keys:
+      - $(cat /tmp/vm-key.pub)
+ssh_pwauth: false
+EOF
+  cloud-localds /tmp/seed.img /tmp/seed
+  "${vm[@]}" -drive file=/tmp/seed.img,format=raw,if=virtio,readonly=on -serial file:/tmp/boot.log
+  for _ in {1..60}; do
+    if guest true 2>/dev/null; then break; fi
+    sleep 4
+  done
+  guest 'set -e; cloud-init status --wait; sudo apt-get update -qq
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends gdm3 ubuntu-session gnome-shell gnome-settings-daemon ubuntu-settings yaru-theme-gnome-shell gnome-shell-extension-ubuntu-dock gnome-control-center nautilus gnome-terminal xwayland dbus-user-session libgl1-mesa-dri curl git xdg-user-dirs >/dev/null
+    sudo systemctl set-default graphical.target; sudo loginctl enable-linger tester; xdg-user-dirs-update'
+  tar --exclude=.git --exclude=out -cf - . | guest 'mkdir repo && tar -C repo -xf -'
+  gui 'cd repo && BONPLAND_SKIP_CHROME=1 BONPLAND_SOURCE=$PWD bash install.sh' 2>&1 | tee out/setup.log
+  reboot installed
+  shot desktop-dark
+  lock dark
+  gui 'gsettings set org.gnome.desktop.interface color-scheme default'
+  sleep 6
+  shot desktop-light
+  lock light
+  ;;
+
+install)
   mkdir -p /tmp/dvd
   sudo mount -o loop,ro /tmp/debian.iso /tmp/dvd
   cp /tmp/dvd/install.amd/{vmlinuz,initrd.gz} /tmp/
   chmod u+w /tmp/initrd.gz
   sudo umount /tmp/dvd
-  (umask 077; openssl rand -hex 10 > /tmp/vm-pass)
-  echo "::add-mask::$(cat /tmp/vm-pass)"
-  hash=$(openssl passwd -6 -stdin < /tmp/vm-pass)
-  echo "::add-mask::$hash"
+  credentials
   sed "s|RANDOM_HASH|$hash|" test/vm.cfg > /tmp/preseed.cfg
   cat >/tmp/vm-init <<'EOF'
 set -e
@@ -159,6 +206,6 @@ report)
     gui 'df -h /; sudo dpkg --audit; gnome-extensions list --active; journalctl --user -b --no-pager _COMM=gnome-shell | grep -E "JS ERROR|error in extension" || true' >out/session.log 2>&1 || true
     mon quit || true
   fi
-  rm -f /tmp/vm-pass /tmp/vm-key /tmp/preseed.cfg /tmp/initrd.gz
+  rm -f /tmp/seed /tmp/seed.img /tmp/vm-pass /tmp/vm-key /tmp/preseed.cfg /tmp/initrd.gz
   ;;
 esac

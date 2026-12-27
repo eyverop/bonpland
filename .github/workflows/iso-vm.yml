@@ -15,7 +15,7 @@ jobs:
   vm:
     needs: native
     env:
-      INSTALL: public
+      INSTALL: ${{ inputs.public && 'public' || 'branch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     steps:
@@ -53,5 +53,36 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: debian-iso-results
+          path: out
+          retention-days: 7
+
+  ubuntu:
+    if: ${{ !inputs.public }}
+    needs: native
+    strategy:
+      fail-fast: false
+      matrix: { version: ['24.04', '26.04'] }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: native-x86_64, path: dist }
+      - name: Ubuntu GNOME login and lock reference in KVM
+        env:
+          UBUNTU: ${{ matrix.version }}
+        run: |
+          mkdir out
+          sudo chown "$USER" /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils seabios socat imagemagick cloud-image-utils genisoimage
+          bash test/vm.sh ubuntu
+      - if: always()
+        run: bash test/vm.sh report
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-${{ matrix.version }}-lock
           path: out
           retention-days: 7
