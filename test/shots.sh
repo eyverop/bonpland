@@ -79,6 +79,7 @@ for c in sys.argv[1] + ('\r' if sys.argv[2] else ''):
 PY
 sleep 2; }
 tidy() { ev "Main.panel.statusArea.quickSettings._unsafeMode?.hide(); Main.panel.statusArea.quickSettings._unsafeMode?.set({width: 0}); Main.panel.statusArea.dateMenu._clockDisplay.text = '${1:-Sun Dec 27  9:41}'; String(Main.panel.statusArea.quickSettings._unsafeMode)"; sleep 1; }
+tidy_fast() { ev "Main.panel.statusArea.dateMenu._clockDisplay.text = 'Sun Dec 27  9:41'" >/dev/null; }
 focus() { ev "const w = global.get_window_actors().map(a => a.meta_window).find(w => (w.get_wm_class() || '').toLowerCase().includes('$1')); w.activate(global.get_current_time()); const r = w.get_frame_rect(); [r.x, r.y, r.width, r.height].join(' ')"; sleep 2; }
 alone() { call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.ScreenshotWindow true false false "/out/$1.png"; }
 where() { ev "const a = $1; [...a.get_transformed_position(), ...a.get_transformed_size()].join(' ')"; }
@@ -153,10 +154,20 @@ PY2
 fi
 if [[ $PHASE == film-lamp ]]; then
   boot shell; warm; ev "global.get_window_actors().map(a => a.meta_window).filter(w => (w.get_wm_class() || '').toLowerCase().includes('ptyxis')).forEach(w => w.delete(0))"; sleep 2; focus nautilus; tidy; shot lamp-000
-  dir=~/.local/share/gnome-shell/extensions/compiz-alike-magic-lamp-effect@hermes83.github.com/schemas; schema=$(grep -oh 'schema id="[^"]*' $dir/*.xml | head -1 | cut -d'"' -f2)
-  gsettings --schemadir $dir list-recursively "$schema"; gsettings --schemadir $dir set "$schema" duration 70000; gsettings --schemadir $dir get "$schema" duration
-  ev "global.get_window_actors().map(a => a.meta_window).find(w => (w.get_wm_class() || '').toLowerCase().includes('nautilus')).minimize()"
-  for i in $(seq 100 190); do shot "lamp-$i" >/dev/null; echo "lamp-$i $(date +%s.%N)"; done
+  win="global.get_window_actors().find(a => (a.meta_window.get_wm_class() || '').toLowerCase().includes('nautilus'))"
+  lamp="$win?.get_effects().find(e => 'EFFECT' in e)"
+  state() { echo "$1"; ev "const a = $win; JSON.stringify({ext: Main.extensionManager.lookup('compiz-alike-magic-lamp-effect@hermes83.github.com')?.state, errors: Main.extensionManager.lookup('compiz-alike-magic-lamp-effect@hermes83.github.com')?.errors, anim: imports.gi.St.Settings.get().enable_animations, accelerated: global.context?.get_backend?.().is_rendering_hardware_accelerated?.(), overview: Main.overview.visible, visible: a?.visible, min: a?.meta_window.minimized, effects: a?.get_effects().map(e => [String(e), e.name, e.DURATION, e.k, e.j]), icon: a?.meta_window.get_icon_geometry()[0]})"; }
+  state before; ev "$win.meta_window.minimize()"; state minimized
+  if [[ $(ev "String(!!$lamp)") != *true* ]]; then
+    ev "imports.gi.St.Settings.get().uninhibit_animations(); $win.meta_window.unminimize()"; sleep 4; state restored; ev "$win.meta_window.minimize()"; state again
+  fi
+  if [[ $(ev "String(!!$lamp)") != *true* ]]; then
+    ev "$win.meta_window.unminimize()"; sleep 4; ev "global.window_manager.emit('minimize', $win)"; state emitted
+  fi
+  ev "const e = $lamp; e.timerId.pause(); JSON.stringify([e.icon.x, e.icon.y, e.icon.width, e.window, e.monitor.width, e.X_TILES, e.Y_TILES, e.EFFECT, e.DURATION])"
+  for i in $(seq 0 100); do
+    ev "const e = $lamp, p = $i / 100; e.progress = p; e.k = Math.min(1, p / e.split); e.j = p > e.split ? (p - e.split) / (1 - e.split) : 0; e.actor.get_parent().queue_redraw(); e.invalidate(); 1" >/dev/null; tidy_fast; shot "lamp-$(printf %03d $((100+i)))" >/dev/null
+  done; state end
   kill "$shell"; exit 0
 fi
 if [[ $PHASE == film-search ]]; then
