@@ -85,6 +85,10 @@ grep -q autoScroll "$profile/user.js" || fail "Firefox does not scroll with the 
 # The next update leaves out the ones that the user removed.
 gsettings set $media custom-keybindings "['/mine/']"; rm "$templates/Text Document.txt"
 sed -i /autoScroll/d "$profile/user.js"
+printf '[Desktop Entry]\nType=Application\nName=mine\nExec=true\nMimeType=text/plain;\n' > ~/.local/share/applications/mine-text.desktop
+gio mime text/plain mine-text.desktop >/dev/null
+command -v vlc >/dev/null || fail "the update does not bring VLC"
+sudo apt-get remove -y -qq vlc vlc-bin >/dev/null
 rm -rf "$extensions/gsconnect@andyholmes.github.io"
 gsettings set org.gnome.shell enabled-extensions "['clipboard-indicator@tudmotu.com', 'tiling-assistant@ubuntu.com']"; gsettings set org.gnome.shell disabled-extensions "['tilingshell@ferrarodomenico.com']"
 dconf write /org/gnome/shell/extensions/clipboard-indicator/history-size 50
@@ -99,6 +103,8 @@ same "the length of the history" "$(dconf read /org/gnome/shell/extensions/clipb
 [[ ! -e "$templates/Text Document.txt" ]] || fail "a template that the user removed is back"
 (( $(gnome-shell --version | grep -oE '[0-9]+' | head -1) < 45 )) || [[ ! -e $old_files && -e ~/.local/share/bonpland/files-enabled ]] || fail "Files keeps the extension in Python"
 ! grep -q autoScroll "$profile/user.js" || fail "the wheel is back in Firefox"
+[[ $(LC_ALL=C gio mime text/plain) == *mine-text.desktop* ]] || fail "text is back in Notes"
+! command -v vlc >/dev/null || fail "VLC is back"
 ! systemctl is-enabled -q $wheel 2>/dev/null && ! systemctl is-active -q $wheel || fail "the service of the wheel is back"
 bash "$here/../install.sh" --restore
 same "notes after restoring" "$(snapshot_notes)" "$before_notes"
