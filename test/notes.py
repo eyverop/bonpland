@@ -85,6 +85,12 @@ def painted():  # the gold folders of the sidebar or the mark of a tab, not the 
     call('/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot.ScreenshotWindow', GLib.Variant('(bbbs)', (False, False, False, '/tmp/window.png')))
     small = GdkPixbuf.Pixbuf.new_from_file('/tmp/window.png'); data, step, width = small.get_pixels(), small.get_n_channels(), small.get_width()
     row = small.get_rowstride()
+    # The benchmark always starts on the welcome note. The shadow can shift
+    # the yellow minimize button below row 44 before WebKit is visible.
+    if sys.argv[1] == 'benchmark':
+        icons = sum(1 for y in range(90, 240, 2) for at in range(y * row, y * row + 140 * step, 2 * step)
+                    if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110)
+        if icons <= 8: return False
     return sum(1 for y in range(0, 200, 2) for at in range(y * row + (0 if y > 44 else 130 * step), y * row + width * step, 2 * step) if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110) > 8
 
 
@@ -111,27 +117,19 @@ def benchmark():
         process.wait(timeout=10)
         until('benchmark window closed', lambda: not windows())
 
-
+    # Compare software GTK with automatic selection on the same warm desktop.
+    # Alternate the order so that the first launch of a pair is not always the same.
     if 'NOTES_BENCH_APP' not in os.environ:
-        os.environ['NOTES_PROFILE'] = '1'
-        for i in range(4):
-            for variant in (range(4) if i % 2 == 0 else reversed(range(4))):
-                for bit, k, v in [(1, 'GSK_RENDERER', 'cairo'), (2, 'WEBKIT_DISABLE_DMABUF_RENDERER', '1')]:
-                    if variant & bit: os.environ[k] = v
-                    else: os.environ.pop(k, None)
-                offset = Path('/out/notes.log').stat().st_size
-                t = GLib.get_monotonic_time()
-                p, seen, drawn = start()
-                time.sleep(.55)
-                probe = 'import bench,sys; pid=int(sys.argv[1]); r=bench.sample(pid); print(r[pid][1],sum(v[1] for v in r.values()))'
-                pss = subprocess.check_output(['sudo', 'python3', '-c', probe, str(p.pid)], cwd=Path(__file__).parent).decode().strip()
-                print('profile', variant, i, round(seen*1000), round(drawn*1000), pss,
-                      [(line.split()[2], round((int(line.split()[1])-t)/1000)) for line in Path('/out/notes.log').read_bytes()[offset:].decode(errors='replace').splitlines() if line.startswith('profile ')], flush=True)
-                if i == 1:
-                    shot('profile-' + str(variant))
+        for i in range(5):
+            for renderer in (('', 'cairo') if i % 2 == 0 else ('cairo', '')):
+                os.environ['GSK_RENDERER'] = renderer
+                process, seen, drawn = start()
+                time.sleep(1)
+                measure(process.pid, renderer=renderer or 'auto', run=i,
+                        window_ms=round(seen*1000), page_ms=round(drawn*1000))
                 key(ALT, 0xffc1)
-                p.wait(timeout=10)
-                until('profile window closed', lambda: not windows())
+                process.wait(timeout=10)
+                until('benchmark window closed', lambda: not windows())
 
 
 def outside():
