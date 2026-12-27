@@ -284,18 +284,17 @@
 }
 
 /* The field comes when it is asked for: Ctrl+F or the magnifier. */
-.list-head .search:not(.focused) {
-  height: 0;
-  margin-top: -8px;
-  overflow: hidden;
-  opacity: 0;
+/* Out of sight, not collapsed with opacity: that froze WebKitGTK with a very long note open. */
+.list-head .search:not(:focus-within) {
+  position: absolute;
+  left: -10000px;
+  width: 240px;
 }
 
 .list-head.searching .search {
-  height: 30px;
-  margin-top: 0;
-  overflow: visible;
-  opacity: 1;
+  position: relative;
+  left: 0;
+  width: auto;
 }
 
 .search {
@@ -360,24 +359,23 @@
   background: var(--selected);
 }
 
-/* A class and not :focus-within, which froze WebKitGTK for 25 s a frame with a very long note open. */
-.list-scroll.focused .row.current,
-.list-scroll.focused .row.selected {
+.list-scroll:focus-within .row.current,
+.list-scroll:focus-within .row.selected {
   background: var(--selected-focus);
   color: var(--selected-ink);
 }
 
-.list-scroll.focused .row:is(.current, .selected) :is(.row-date, .row-preview, .row-foot, .row-tag, .gold) {
+.list-scroll:focus-within .row:is(.current, .selected) :is(.row-date, .row-preview, .row-foot, .row-tag, .gold) {
   color: var(--selected-ink-2);
 }
 
 .rows.gallery .row,
-.list-scroll.focused .rows.gallery .row {
+.list-scroll:focus-within .rows.gallery .row {
   background: none;
   color: var(--ink);
 }
 
-.list-scroll.focused .rows.gallery .row :is(.card-date, .row-preview) {
+.list-scroll:focus-within .rows.gallery .row :is(.card-date, .row-preview) {
   color: var(--ink-3);
 }
 
