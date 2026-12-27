@@ -24,7 +24,8 @@ for ext in kiwi@kemma kiwimenu@kemma bonpland@eyverop global-menu@unmade.space d
   check grep -Fx "$ext" /tmp/active
 done
 check sudo apt-get check
-for app in vlc thunderbird fastfetch ffmpeg btop htop synaptic; do check command -v "$app"; done
+for app in vlc thunderbird fastfetch ffmpeg btop htop; do check command -v "$app"; done
+check dpkg-query -W synaptic
 flatpak list --app
 check flatpak info --system org.dupot.easyflatpak
 check flatpak info --user com.brave.Browser

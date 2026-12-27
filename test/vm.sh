@@ -26,6 +26,7 @@ install)
   mkdir -p /tmp/dvd
   sudo mount -o loop,ro /tmp/debian.iso /tmp/dvd
   cp /tmp/dvd/install.amd/{vmlinuz,initrd.gz} /tmp/
+  chmod u+w /tmp/initrd.gz
   sudo umount /tmp/dvd
   hash=$(openssl rand -hex 24 | openssl passwd -6 -stdin)
   sed "s|RANDOM_HASH|$hash|" test/vm.cfg > /tmp/preseed.cfg
@@ -58,7 +59,7 @@ boot)
   scp -P 2222 "${opts[@]}" install.sh debian-gnome.py test/vm-check.sh tester@127.0.0.1:
   ;;
 setup)
-  gui 'sha256sum install.sh debian-gnome.py; systemd-inhibit --what=idle:sleep --mode=block /usr/bin/python3 -u debian-gnome.py' 2>&1 | tee out/setup.log
+  gui 'sha256sum install.sh debian-gnome.py; /usr/bin/python3 -u debian-gnome.py' 2>&1 | tee out/setup.log
   ;;
 verify)
   gui 'sudo systemctl reboot' || true
@@ -71,13 +72,15 @@ verify)
   shot terminal
   mon 'sendkey ctrl-meta_l-spc' || true
   sleep 3; shot search; mon 'sendkey esc'; sleep 2
-  gui 'bash vm-check.sh' 2>&1 | tee out/check.log
+  rc=0
+  gui 'bash vm-check.sh' 2>&1 | tee out/check.log || rc=1
   gui 'gsettings set org.gnome.desktop.interface color-scheme prefer-light'
   sleep 6; shot light
   gui 'gsettings get org.gnome.desktop.interface gtk-theme | grep -i MacTahoe-Light'
   gui 'gsettings set org.gnome.desktop.interface color-scheme prefer-dark'
   sleep 6; shot dark
   gui 'gsettings get org.gnome.desktop.interface gtk-theme | grep -i MacTahoe-Dark'
+  exit "$rc"
   ;;
 report)
   df -h /
