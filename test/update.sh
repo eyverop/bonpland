@@ -56,11 +56,17 @@ grep -q '^edge-distance=0.5$' "$last/settings.ini" && grep -q compiz-alike "$las
 same "the application switcher" "$(gsettings get org.gnome.desktop.wm.keybindings switch-applications)" "['<Alt>Tab']"
 [[ $(gsettings get $media custom-keybindings) == "['/mine/', "*bonpland-monitor*bonpland-emoji*bonpland-accessibility* ]] || fail "shortcuts: $(gsettings get $media custom-keybindings)"
 templates=$(xdg-user-dir TEMPLATES); [[ -e "$templates/Text Document.txt" ]] || fail "no templates: $(ls "$templates")"
+wheel=bonpland-scroll.service
+grep -q autoScroll "$profile/user.js" || fail "Firefox does not scroll with the wheel button"
 # The next update leaves out the ones that the user removed.
 gsettings set $media custom-keybindings "['/mine/']"; rm "$templates/Text Document.txt"
+sed -i /autoScroll/d "$profile/user.js"
+[[ ! -e /etc/systemd/system/$wheel ]] || sudo systemctl disable --now $wheel
 SECONDS=0; BONPLAND_SOURCE=$here/.. bash /tmp/new.sh --update; echo "updated again in ${SECONDS}s"
 same "shortcuts that the user removed" "$(gsettings get $media custom-keybindings)" "['/mine/']"
 [[ ! -e "$templates/Text Document.txt" ]] || fail "a template that the user removed is back"
+! grep -q autoScroll "$profile/user.js" || fail "the wheel is back in Firefox"
+! systemctl is-enabled -q $wheel 2>/dev/null && ! systemctl is-active -q $wheel || fail "the service of the wheel is back"
 bash "$here/../install.sh" --restore
 [[ ! -e $last ]] || fail "it remembers an install that is gone"
 echo "OK updated on $(gnome-shell --version)"

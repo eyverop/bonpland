@@ -28,6 +28,12 @@ main() {
   notes_menu=$HOME/.config/global-menu/shortcuts/apps/bonpland-notes.json
   # What the last install left, to tell it from what the user changed: its settings, its extensions and the options of the theme.
   last=$data/bonpland/last
+  scroll_program=/usr/local/libexec/bonpland-scroll
+  scroll_service=/etc/systemd/system/bonpland-scroll.service
+  scroll_files=$data/nautilus-python/extensions/bonpland-files.py
+  scroll_mark=X-Bonpland-Scroll=true
+  firefox_scroll='user_pref("general.autoScroll", true); // bonpland'
+  chromium='^Exec=.*(google-chrome|com\.google\.Chrome|[Cc]hromium(-browser)?( |$)|brave|microsoft-edge|com\.microsoft\.Edge|vivaldi)' # the browsers made from it
   [[ ${1:-} != --restore ]] || { restore; exit; }
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
@@ -128,6 +134,7 @@ main() {
 .quick-settings { padding-top: 20px !important; }
 CSS
   install_firefox_theme
+  add_scroll # after the theme, which writes user.js again
   connect_flatpak
   # Dash to Dock from extensions.gnome.org brings its own style, which hides the one of the theme.
   [[ ! -d $data/gnome-shell/extensions/$dash_to_dock ]] || quiet "$work/theme/tweaks.sh" -d || warn "Dash to Dock keeps its own style."
@@ -220,6 +227,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   rm -rf "$style_service" "$data/bonpland/style.sh" "$last"
   remove_notes
   remove_templates
+  remove_scroll
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
   rm -rf "$HOME/.config/gtk-4.0"
@@ -366,6 +374,52 @@ remove_templates() { # Only the ones that are still empty, and they are kept in 
   done
 }
 
+add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The browsers do it themselves, so that on a link it still opens a tab.
+  local profile file id apps=$data/applications known=
+  # An update leaves off what the user turned off since the version that brought this.
+  [[ -z $update ]] || ! grep -q '^gtk-enable-primary-paste=' "$last/settings.ini" || known=1
+  while read -r profile; do
+    [[ -z $known ]] && ! grep -qs '"general.autoScroll"' "$profile/user.js" || continue
+    [[ ! -s $profile/user.js ]] || sed -i --follow-symlinks '$a\' "$profile/user.js" # its last line may not be finished
+    printf '%s\n' "$firefox_scroll" >> "$profile/user.js"
+  done < <(firefox_profiles)
+  mkdir -p "$apps"
+  for file in {/usr/share,/var/lib/snapd/desktop,/var/lib/flatpak/exports/share,"$data/flatpak/exports/share"}/applications/*.desktop; do
+    id=$apps/${file##*/}
+    grep -qsE "$chromium" "$file" || continue
+    [[ ! -e $id ]] || grep -q "^$scroll_mark" "$id" || continue # the user's own launcher stays as it is
+    sed -E "s/^\[Desktop Entry\]\$/&\\n$scroll_mark/
+      /^Exec=/{/--enable-features=/{s/--enable-features=[^ ]*/&,MiddleClickAutoscroll/;b};s/ (@@|%[UuFf])/ --enable-features=MiddleClickAutoscroll&/;t;s/\$/ --enable-features=MiddleClickAutoscroll/}" "$file" > "$work/launcher"
+    cp "$work/launcher" "$id"
+  done
+  (( shell >= 45 )) || return 0 # the rest needs our extension
+  sudo install -D -m 755 "$source/scroll/bonpland-scroll" "$scroll_program"
+  sudo install -m 644 "$source/scroll/bonpland-scroll.service" "$scroll_service"
+  sudo systemctl daemon-reload
+  [[ -n $known ]] || sudo systemctl enable -q "${scroll_service##*/}"
+  ! systemctl is-enabled -q "${scroll_service##*/}" || sudo systemctl restart "${scroll_service##*/}" || warn "Scrolling with the wheel button will only work in the browsers."
+  # Files opens what is under a click of the wheel, and there is always something under it.
+  # shortcut: not before GNOME 49. On 24.04 Python crashes inside Files (PyGILState_Ensure) as soon as an extension answers GTK; when its python3-nautilus is fixed (#14).
+  if (( shell >= 49 )) && sudo apt-get install -y -qq python3-nautilus </dev/null >/dev/null; then install -D -m 644 "$source/scroll/bonpland-files.py" "$scroll_files"
+  else warn "In Files, a click of the wheel will also open the file under it."; fi
+}
+
+remove_scroll() {
+  local profile file
+  rm -f "$scroll_files" "${scroll_files%/*}/__pycache__/bonpland-files."*
+  rmdir "${scroll_files%/*}/__pycache__" 2>/dev/null || true
+  grep -ls "^$scroll_mark" "$data"/applications/*.desktop | xargs -r -d '\n' rm -f || true
+  while read -r profile; do
+    grep -qsxF "$firefox_scroll" "$profile/user.js" || continue
+    for file in "$profile"/{user,prefs}.js; do [[ ! -e $file ]] || sed -i --follow-symlinks '/"general.autoScroll"/d' "$file"; done
+    [[ -s $profile/user.js ]] || rm -f "$profile/user.js"
+  done < <(firefox_profiles)
+  [[ -e $scroll_service ]] || return 0
+  sudo systemctl disable -q --now "${scroll_service##*/}" || true
+  sudo rm -f "$scroll_service" "$scroll_program"
+  sudo systemctl daemon-reload
+}
+
 install_firefox_theme() {
   local profile item saved mine=() skipped="Firefox theme skipped"
   command -v firefox >/dev/null || flatpak info org.mozilla.firefox >/dev/null 2>&1 || { warn "$skipped: Firefox is not installed."; return 0; }
@@ -459,6 +513,8 @@ font-antialiasing='grayscale'
 font-hinting='none'
 clock-show-weekday=true
 enable-hot-corners=false
+# Windows: the wheel button scrolls instead of pasting.
+gtk-enable-primary-paste=false
 # macOS: blue, where the video has pink and green. GNOME 47 and later take it from here, the rest from the theme.
 gtk-theme='MacTahoe-Dark-solid'
 accent-color='blue'

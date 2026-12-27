@@ -40,6 +40,13 @@ xdg-user-dirs-update # as the first login does
 dconf write /org/gnome/shell/extensions/blur-my-shell/settings-version 15
 mkdir -p ~/.mozilla/firefox/abc.default/chrome; echo 'user_pref("mine", 1);' > ~/.mozilla/firefox/abc.default/user.js
 
+# Launchers of browsers: from their packages, and one that the user already changed.
+mkdir -p ~/.local/share/applications; echo mine > ~/.local/share/applications/chromium.desktop
+launcher() { printf '%s\n' '[Desktop Entry]' Type=Application "Name=$1" "${@:2}" | sudo tee "/usr/share/applications/$1.desktop" >/dev/null; }
+launcher google-chrome 'Exec=/usr/bin/google-chrome-stable %U' '[Desktop Action new-private-window]' 'Exec=/usr/bin/google-chrome-stable --incognito'
+launcher com.brave.Browser 'Exec=/usr/bin/flatpak run --command=brave com.brave.Browser --enable-features=Mine @@u %U @@'
+launcher chromium 'Exec=/usr/bin/chromium %U'
+
 dock=~/.local/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com # what matters here is its style file
 mkdir -p "$dock"; echo mine > "$dock/stylesheet.css"
 login=/usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource
@@ -85,6 +92,11 @@ if refused=$(bash "$here/../install.sh" --nope 2>&1); then fail "a wrong option 
 
 grep -q mine ~/.local/share/bonpland/backup-*/firefox/.mozilla/firefox/abc.default/user.js || fail "user.js was not backed up"
 grep -q legacyUserProfileCustomizations ~/.mozilla/firefox/abc.default/user.js || fail "Firefox theme missing"
+grep -q '^user_pref("general.autoScroll", true);' ~/.mozilla/firefox/abc.default/user.js || fail "Firefox does not scroll with the wheel button"
+launchers=~/.local/share/applications flag=--enable-features=MiddleClickAutoscroll
+[[ $(grep -h ^Exec "$launchers/google-chrome.desktop") == "Exec=/usr/bin/google-chrome-stable $flag %U"$'\n'"Exec=/usr/bin/google-chrome-stable --incognito $flag" ]] || fail "Chrome: $(<"$launchers/google-chrome.desktop")"
+[[ $(grep -h ^Exec "$launchers/com.brave.Browser.desktop") == "Exec=/usr/bin/flatpak run --command=brave com.brave.Browser --enable-features=Mine,MiddleClickAutoscroll @@u %U @@" ]] || fail "Brave: $(<"$launchers/com.brave.Browser.desktop")"
+[[ $(<"$launchers/chromium.desktop") == mine && ! -e $launchers/firefox.desktop ]] || fail "launchers of the user changed"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == *mine@example.com* ]] || fail "user extensions lost"
 for f in ~/.themes/MacTahoe-{Light/gnome-shell,Dark-solid/gtk-3.0,Light-solid/gtk-3.0} ~/.config/gtk-4.0/gtk.css \
   ~/.local/share/icons/MacTahoe{-dark/index.theme,-light/index.theme,/cursors} ~/.local/share/backgrounds/MacTahoe/MacTahoe-{day,night}.jpeg; do
@@ -141,6 +153,9 @@ boot() { # NAME [VARIABLE=VALUE...]
   for _ in $(seq 40); do [[ $(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.layoutManager._startingUp' 2>/dev/null) != *false* ]] || break; sleep 1; done
 }
 stop() { kill "$shell"; wait "$shell" || true; }
+scroll=/etc/systemd/system/bonpland-scroll.service
+if [[ $(gnome-shell --version) == *' 42.'* ]]; then [[ ! -e $scroll ]] || fail "a scrolling service without its extension"
+else python3 "$here/wheel.py" service || fail "the scrolling service"; fi # before the desktop, whose extension would take the place of the test
 boot shell
 call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.hide()' || { grep -m4 -A14 -E 'JS ERROR|-ERROR' /out/shell.log; tail -5 /out/shell.log; fail "GNOME Shell did not start"; }
 sleep 6
@@ -211,6 +226,9 @@ if (( want == 7 )); then # Ubuntu Dock stays: as wide as its icons, at the botto
   echo "Ubuntu Dock: $dock_box"
   read -r _ _ width height <<<"$(tr -d "',\")" <<<"$dock_box")"
   (( width > height && width < 1900 )) || fail "Ubuntu Dock is not a dock at the bottom: $dock_box"
+fi
+if (( want > 5 )); then
+  python3 "$here/wheel.py" shell || fail "scrolling with the wheel button"
 fi
 follows # again, now that Kiwi has rewritten gtk.css
 [[ $(grep -c Kiwi ~/.config/gtk-4.0/gtk.css) == 0 && ! -e ~/.config/gtk-3.0/gtk.css ]] || fail "Kiwi changed the GTK theme"
@@ -293,6 +311,8 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 [[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
+[[ -e $launchers/chromium.desktop && ! -e $launchers/google-chrome.desktop && ! -e $launchers/com.brave.Browser.desktop ]] || fail "launchers left behind: $(ls "$launchers")"
+[[ ! -e /etc/systemd/system/bonpland-scroll.service && ! -e /usr/local/libexec/bonpland-scroll && ! -e /run/bonpland-scroll && -z $(ls ~/.local/share/nautilus-python/extensions 2>/dev/null) ]] || fail "the scrolling service is still there"
 [[ $(systemctl --user is-active bonpland-style) != active && ! -e ~/.config/systemd/user/bonpland-style.service ]] || fail "the style service is still there"
 [[ $(gsettings get org.gnome.desktop.wm.preferences button-layout) != *close,* ]] || fail "window buttons not restored"
 [[ ! -e /usr/local/share/bonpland-notes && ! -e /usr/local/share/applications/top.eyver.bonpland.Notes.desktop && ! -e /etc/apparmor.d/bonpland-notes ]] || fail "Notes is still there"
