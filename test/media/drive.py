@@ -303,9 +303,100 @@ def lamp_patch():
         length = 'this.DURATION = this.settingsData.DURATION.get();'
         if s.count(length) != 1:
             return print('lamp: the extension changed, not slowed down')
-        s = s.replace(length, length[:-1] + f' * {SLOW};')
-        p.write_text(s.replace("import Clutter from 'gi://Clutter';", "import Clutter from 'gi://Clutter';\nimport Cogl from 'gi://Cogl';", 1))
+        s = s.replace(length, length[:-1] + ' * Slow.Settings.get().slow_down_factor;')
+        p.write_text(s.replace("import Clutter from 'gi://Clutter';", "import Clutter from 'gi://Clutter';\nimport Cogl from 'gi://Cogl';\nimport Slow from 'gi://St';", 1))
         print('lamp: patched')
+
+
+STILL = 100
+
+
+class Stills:  # what is over in half a second: in 4K without a GPU one frame of it takes longer, so each is a picture of a clock STILL times slower
+    def __init__(self, name):
+        self.name, self.t, self.times = name, 0, []
+
+    def snap(self, when=None):
+        self.times.append(round(self.t if when is None else when, 4))
+        dbus('org.gnome.Shell', '/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot', 'Screenshot',
+             GLib.Variant('(bbs)', (True, False, f'/tmp/{self.name}-{len(self.times):04d}.png')))
+
+    def hold(self, seconds):
+        self.snap()
+        self.t += seconds
+
+    def path(self, x, y, dur):
+        (x0, y0), n = at, round(dur * 30)
+        for i in range(1, n + 1):
+            k = i / n
+            e = k * k * k * (k * (6 * k - 15) + 10)
+            point(x0 + (x - x0) * e, y0 + (y - y0) * e - min(60, math.hypot(x - x0, y - y0) * 0.08) * math.sin(math.pi * e))
+            time.sleep(0.05)
+            self.snap()
+            self.t += 1 / 30
+
+    def effect(self, seconds):  # of a click where the pointer is
+        ev(f'St.Settings.get().slow_down_factor = {STILL}')
+        button(True)
+        time.sleep(0.08)
+        button(False)
+        start = time.monotonic()
+        while (now := (time.monotonic() - start) / STILL) < seconds:
+            self.snap(self.t + now)
+        ev('St.Settings.get().slow_down_factor = 1')
+        self.t += seconds
+        time.sleep(1.5)
+
+    def save(self):
+        META[self.name] = {'times': self.times, 'length': round(self.t, 3)}
+        print(self.name, len(self.times), 'pictures of', round(self.t, 2), 's')
+        subprocess.run(['gst-launch-1.0', '-q', 'multifilesrc', f'location=/tmp/{self.name}-%04d.png', 'index=1', 'caps=image/png,framerate=30/1', '!',
+                        'pngdec', '!', 'videoconvert', '!', 'video/x-raw,format=I420', '!', 'x264enc', 'speed-preset=veryfast', 'pass=quant', 'quantizer=8', '!',
+                        'matroskamux', '!', 'filesink', f'location=/out/{self.name}.mkv'], check=True)
+
+
+def lamp():
+    sh('gsettings set org.gnome.desktop.interface color-scheme prefer-dark')
+    run('gnome-text-editor', str(HOME / 'Documents/lake.txt'))
+    place('texteditor', 1010, 150, 700, 560)
+    run('nautilus', '--new-window', str(HOME))
+    place('nautilus', 300, 210, 1000, 640)
+    time.sleep(5)
+    tidy()
+    point(820, 620)
+    film = Stills('lamp')
+    film.hold(0.7)
+    x, y, *_ = frame('nautilus')
+    film.path(x + 46, y + 22, 0.7)
+    film.effect(0.75)
+    print('minimized:', ev(f'{WIN % "nautilus"}.minimized'))
+    film.hold(0.5)
+    film.path(*dock_icon('nautilus'), 0.6)
+    film.effect(0.75)
+    print('minimized:', ev(f'{WIN % "nautilus"}.minimized'))
+    film.hold(0.3)
+    film.path(820, 620, 0.7)
+    film.hold(0.9)
+    film.save()
+
+
+def style():
+    sh('gsettings set org.gnome.desktop.interface color-scheme default')
+    run('nautilus', '--new-window', str(HOME))
+    place('nautilus', 150, 330, 960, 600)
+    run('gnome-control-center', 'background')
+    place('settings', 760, 100, 1000, 780)
+    time.sleep(8)
+    tidy()
+    point(1500, 760)
+    film = Stills('style')
+    film.hold(0.8)
+    x, y, width, _ = frame('settings')
+    for part in 0.74, 0.52, 0.74:
+        film.path(x + width * part, y + 190, 0.6)
+        film.effect(0.85)
+        print('style:', sh('gsettings get org.gnome.desktop.interface color-scheme'))
+        film.hold(0.7)
+    film.save()
 
 
 def desktop():
@@ -424,9 +515,9 @@ def chrome():
         r.mark('open')
         if icon:
             click(*icon, dur=0.7)
-        else:
-            time.sleep(3)  # the shell reads the launcher again
-        run('python3', '-c', LAUNCH, str(launcher))
+            time.sleep(12)
+        if not ev(f'!!({WIN % "chrome"})'):  # the dock did not start it
+            run('python3', '-c', LAUNCH, str(launcher))
         place('chrome', 260, 100, 1400, 840, 120)
         w(1.5)
         r.mark('tab')
@@ -578,7 +669,7 @@ for app in (['nautilus', '--new-window', str(HOME)], ['ptyxis', '--new-window'])
     run(*app)
 time.sleep(30)
 closeall()
-for s in (desktop, notes, chrome, settings, monitor, windows, snip):
+for s in (desktop, notes, chrome, settings, monitor, windows, snip, lamp, style):
     scene(s)
 (OUT / 'journal.log').write_text(sh('journalctl --user --no-pager -n 500 | cut -c1-250'))
 shell.terminate()
