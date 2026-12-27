@@ -82,12 +82,16 @@ done
 
 # The light and dark styles: GTK 3, icons and GTK 4 follow the switch.
 interface() { gsettings "$1" org.gnome.desktop.interface "${@:2}"; }
-for style in Light:default Dark:prefer-dark; do
-  interface set color-scheme "${style#*:}"; style=${style%:*}
-  for _ in $(seq 20); do [[ $(interface get gtk-theme) != "'MacTahoe-$style-solid'" ]] || break; sleep 0.5; done; sleep 1
-  [[ $(interface get gtk-theme)$(interface get icon-theme) == "'MacTahoe-$style-solid''MacTahoe-${style,,}'" ]] || fail "style $style: $(interface get gtk-theme) $(interface get icon-theme) $(systemctl --user status bonpland-style 2>&1)"
-  [[ ! -L ~/.config/gtk-4.0/gtk.css || $(readlink ~/.config/gtk-4.0/gtk.css) == *"gtk-$style.css" ]] || fail "GTK 4 is not $style"
-done
+follows() {
+  local style css=~/.config/gtk-4.0
+  for style in Light:default Dark:prefer-dark; do
+    interface set color-scheme "${style#*:}"; style=${style%:*}
+    for _ in $(seq 20); do [[ $(interface get gtk-theme) != "'MacTahoe-$style-solid'" ]] || break; sleep 0.5; done; sleep 1
+    [[ $(interface get gtk-theme)$(interface get icon-theme) == "'MacTahoe-$style-solid''MacTahoe-${style,,}'" ]] || fail "style $style: $(interface get gtk-theme) $(interface get icon-theme) $(systemctl --user status bonpland-style 2>&1)"
+    grep -q prefers-color-scheme $css/gtk.css || cmp $css/gtk.css "$css/gtk-$style.css" || fail "GTK 4 is not $style"
+  done
+}
+follows
 python3 - <<'PY' || fail "GTK 4 does not choose between light and dark"
 import os, gi
 gi.require_version('Gtk', '4.0')
@@ -146,6 +150,7 @@ if (( want == 7 )); then # Ubuntu Dock stays: as wide as its icons, at the botto
   read -r _ _ width height <<<"$(tr -d "',\")" <<<"$dock_box")"
   (( width > height && width < 1900 )) || fail "Ubuntu Dock is not a dock at the bottom: $dock_box"
 fi
+follows # again, now that Kiwi has rewritten gtk.css
 [[ $(grep -c Kiwi ~/.config/gtk-4.0/gtk.css) == 0 && ! -e ~/.config/gtk-3.0/gtk.css ]] || fail "Kiwi changed the GTK theme"
 python3 - <<'PY' || fail "Blur my Shell ignores the values of the video"
 import os
