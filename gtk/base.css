@@ -1,10 +1,11 @@
 /* Golden Gate over the MacTahoe theme: what every GTK 4 and libadwaita window shares.
    Colours named bp_* come from light.css or dark.css. Sizes are the points of macOS. */
 
-/* The window: one radius on the four corners, square when it fills a side of the screen. */
-window.csd, window.csd.dialog, window.csd.messagedialog, window.csd.adaptive-preview { border-radius: 18px; }
-window.csd.maximized, window.csd.fullscreen, window.csd.tiled, window.csd.tiled-top, window.csd.tiled-right,
-window.csd.tiled-bottom, window.csd.tiled-left { border-radius: 0; }
+/* The window: one radius on the four corners, also when it fills the screen or a side of it; square only in full screen.
+   The windows that do not come from here get the same one from Rounded Window Corners, see install.sh. */
+window.csd, window.csd.dialog, window.csd.messagedialog, window.csd.adaptive-preview, window.csd.maximized, window.csd.tiled,
+window.csd.tiled-top, window.csd.tiled-right, window.csd.tiled-bottom, window.csd.tiled-left { border-radius: 18px; }
+window.csd.fullscreen { border-radius: 0; }
 window.csd.background { background-color: @bp_window; color: @bp_fg; }
 
 /* The sidebar is warm and reaches the edges, with the window buttons inside. The theme floats it in a panel, hence the weight. */

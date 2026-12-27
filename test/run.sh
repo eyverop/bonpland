@@ -113,12 +113,12 @@ cmp ~/.config/gtk-4.0/windows-assets/titlebutton-close.png ~/.themes/MacTahoe-Da
 [[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 9 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
 [[ $(fc-list : family style | grep -cE '^SF (Pro Display|Mono)') == 6 ]] || fail "fonts: $(fc-list : family style | grep '^SF')"
 # Every key we write must exist in the installed extension with a value it accepts.
-for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu global-menu@unmade.space:global-menu clipboard-indicator@tudmotu.com:clipboard-indicator tilingshell@ferrarodomenico.com:tilingshell; do
+for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu global-menu@unmade.space:global-menu clipboard-indicator@tudmotu.com:clipboard-indicator tilingshell@ferrarodomenico.com:tilingshell rounded-window-corners@fxgn:rounded-window-corners-reborn; do
   dir=~/.local/share/gnome-shell/extensions/${name%:*}/schemas id=org.gnome.shell.extensions.${name#*:}
   [[ -d $dir ]] || continue
   while IFS='=' read -r key value; do
     got=$(gsettings --schemadir "$dir" get "$id" "$key") || fail "$id has no $key"
-    python3 -c 'import sys; a,b=map(lambda s: eval(s.replace("true","True").replace("false","False").replace("@as ","").replace("uint32 ","")),sys.argv[1:]); sys.exit(a!=b)' "$value" "$got" || fail "$id $key: $value became $got"
+    python3 -c 'import sys; a,b=map(lambda s: eval(s.replace("true","True").replace("false","False").replace("@as ","").replace("uint32 ","").replace("<","").replace(">","")),sys.argv[1:]); sys.exit(a!=b)' "$value" "$got" || fail "$id $key: $value became $got"
   done < <(dconf dump "/org/gnome/shell/extensions/${name#*:}/" | grep '=')
 done
 

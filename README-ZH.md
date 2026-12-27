@@ -48,14 +48,14 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 | 部分 | 结果 |
 |---|---|
-| 外观 | 用于 Shell、GTK 和 Firefox 的 MacTahoe 主题及其图标和光标、SF Pro 与 SF Mono 字体、蓝色强调色。浅色与深色随“深色样式”开关切换 |
+| 外观 | 用于 Shell、GTK 和 Firefox 的 MacTahoe 主题及其图标和光标、SF Pro 与 SF Mono 字体、蓝色强调色。浅色与深色随“深色样式”开关切换，整个屏幕平滑过渡 |
 | 壁纸 | 自制的 Golden Gate 壁纸，浅色与深色 |
 | 顶栏 | 左侧是系统菜单和应用菜单，右侧是时钟和通知，菜单为玻璃质感 |
 | 控制中心 | 快速设置按 macOS 控制中心的方式排列 |
 | 程序坞 | 动画效果，包含文件、Notes、Chrome、终端、下载、回收站和应用网格 |
 | 小组件 | 桌面上的日历、时钟、电池和天气；在窗口中工作时变为玻璃效果。在 GNOME 天气中设置城市后才显示天气。右键点击即可移除 |
 | 应用 | “文件”、“设置”、系统监视器和其他 GTK 4 窗口采用 macOS 27 的形状与配色，浅色与深色 |
-| 窗口 | 按钮在左侧，最小化时的神灯效果、调度中心，以及 <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>空格</kbd> 搜索 |
+| 窗口 | 按钮在左侧，所有应用均为圆角窗口，最小化时的神灯效果、调度中心，以及 <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>空格</kbd> 搜索 |
 | 其他 | 剪贴板历史、窗口布局、与手机互联、按下滚轮滚动、在“文件”中新建文档 |
 | 其他主题化部分 | 登录界面、Flatpak 应用、终端和右上角的音量提示；按空格键预览文件。主题的全部变体都在“优化”中 |
 
@@ -155,8 +155,8 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 | 系统 | GNOME | 结果 | 下载 |
 |---|---|---|---|
-| 22.04 LTS | 42 | 没有桌面小组件、右侧时钟、系统菜单、应用菜单、调度中心效果和右上角音量。截图工具栏使用 GNOME 自带的，剪贴板只保存文字并需按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴，滚轮滚动仅限浏览器 | [ISO，4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
-| 24.04 LTS | 46 | 除应用菜单外的全部功能。在“文件”中，按下滚轮也会打开指针下的文件，菜单中也没有发送到手机的选项 | [ISO，6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
+| 22.04 LTS | 42 | 没有桌面小组件、所有应用的圆角窗口、右侧时钟、系统菜单、应用菜单、调度中心效果和右上角音量。截图工具栏使用 GNOME 自带的，剪贴板只保存文字并需按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴，滚轮滚动仅限浏览器 | [ISO，4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 24.04 LTS | 46 | 除应用菜单以及“文件”菜单中发送到手机的选项外的全部功能 | [ISO，6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | 全部功能。Canonical 已停止更新此版本 | [ISO，5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | 全部功能 | [ISO，6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
 | 26.10 | 51 | 没有 Dash2Dock 和 Search Light（尚不支持 GNOME 51），保留 Ubuntu Dock，位于底部 | [ISO，6.6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
@@ -200,7 +200,7 @@ sudo timeshift --restore
 
 ## 致谢与许可
 
-外观由其他作者完成，脚本运行时从他们各自的页面下载：vinceliuice 的 [MacTahoe 主题](https://github.com/vinceliuice/MacTahoe-gtk-theme)和[图标](https://github.com/vinceliuice/MacTahoe-icon-theme)，icedman 的 [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) 和 [Search Light](https://github.com/icedman/search-light)，Arnis K 的 [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) 和 [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/)，Unmade 的 [Global Menu](https://github.com/Unmade760/orbit-global-menu)，Tudmotu 的 [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator)，domferr 的 [Tiling Shell](https://github.com/domferr/tilingshell)，Andy Holmes 的 [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect)，Linux Mint 的 [Timeshift](https://github.com/linuxmint/timeshift)，Notes 的界面来自 [NotesCTL](https://github.com/viticci/notesctl)，以及各扩展的作者。San Francisco 是 Apple 的字体，有其自身的许可；本仓库不包含该字体。本项目与 Apple 和 Canonical 无关。
+外观由其他作者完成，脚本运行时从他们各自的页面下载：vinceliuice 的 [MacTahoe 主题](https://github.com/vinceliuice/MacTahoe-gtk-theme)和[图标](https://github.com/vinceliuice/MacTahoe-icon-theme)，icedman 的 [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) 和 [Search Light](https://github.com/icedman/search-light)，Arnis K 的 [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) 和 [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/)，Unmade 的 [Global Menu](https://github.com/Unmade760/orbit-global-menu)，Tudmotu 的 [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator)，domferr 的 [Tiling Shell](https://github.com/domferr/tilingshell)，flexagoon 的 [Rounded Window Corners Reborn](https://github.com/flexagoon/rounded-window-corners)，Andy Holmes 的 [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect)，Linux Mint 的 [Timeshift](https://github.com/linuxmint/timeshift)，Notes 的界面来自 [NotesCTL](https://github.com/viticci/notesctl)，以及各扩展的作者。San Francisco 是 Apple 的字体，有其自身的许可；本仓库不包含该字体。本项目与 Apple 和 Canonical 无关。
 
 Google Chrome 是 Google 的软件，适用其自身条款。
 

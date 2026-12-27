@@ -148,6 +148,8 @@ main() {
     s/layoutsPopupMenu = new PopupMenu.PopupBaseMenuItem(/&{ hover: false, activate: false, can_focus: false }/'
   patch_extension tilingshell@ferrarodomenico.com components/snapassist/snapAssistTileButton.js "s/trackHover: true/&, canFocus: true/
     /this._btn.set_size(/a\    this._btn.connect('key-focus-in', () => this.set_hover(true)); this._btn.connect('key-focus-out', () => this.set_hover(false));"
+  # The four corners of the windows that draw square ones: Chrome, Electron, GTK 3, X11. GNOME 46 or later.
+  add_extension rounded-window-corners@fxgn
   add_own_extension
   add_snip
   add_phone
@@ -846,6 +848,13 @@ top-edge-maximize=true
 quarter-tiling-threshold=uint32 15
 show-indicator=false
 override-alt-tab=false
+
+# macOS: also when a window fills the screen, but not in full screen. libadwaita gets the same radius from gtk/base.css, at no cost.
+# With an older settings-version it goes back to its own values.
+[org/gnome/shell/extensions/rounded-window-corners-reborn]
+settings-version=uint32 9
+skip-libadwaita-app=true
+global-rounded-corner-settings={'padding': <{'left': <uint32 0>, 'right': <uint32 0>, 'top': <uint32 0>, 'bottom': <uint32 0>}>, 'keepRoundedCorners': <{'maximized': <true>, 'fullscreen': <false>}>, 'borderRadius': <uint32 18>, 'smoothing': <0>, 'borderColor': <[0.5, 0.5, 0.5, 1.0]>, 'enabled': <true>}
 
 # macOS: no Home folder on the desktop, and icons from the right
 [org/gnome/shell/extensions/ding]
