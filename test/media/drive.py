@@ -470,7 +470,7 @@ def snip():
         w(0.6)
 
 
-scene(install)
+install()  # it boots the shell itself
 lamp_patch()
 boot('shell.log')
 for app in (['nautilus', '--new-window', str(HOME)], ['ptyxis', '--new-window']):  # the first start of anything is slow
