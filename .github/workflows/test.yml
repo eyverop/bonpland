@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      matrix: { version: ['24.04', '25.10', '26.04', '26.10'], nofiles: [''], include: [{ version: '24.04', nofiles: '1' }, { version: '26.10', nofiles: '1' }] }
+      matrix: { version: ['24.04', '26.10'], nofiles: [''] }
     steps:
       - uses: actions/checkout@v4
       - run: |

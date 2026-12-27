@@ -3,7 +3,7 @@ On the tabs and the sidebar it does what it always did."""
 import gi
 
 gi.require_version('Gtk', '4.0')
-from gi.repository import Gtk
+from gi.repository import GLib, Gtk
 
 
 def pressed(click, _presses, x, y):
@@ -19,6 +19,11 @@ def opened(windows, at, _removed, added):
         windows.get_item(n).add_controller(click)
 
 
-windows = Gtk.Window.get_toplevels()
-windows.connect('items-changed', opened)
-opened(windows, 0, 0, windows.get_n_items())
+def start():
+    global windows
+    windows = Gtk.Window.get_toplevels()
+    windows.connect('items-changed', opened)
+    opened(windows, 0, 0, windows.get_n_items())
+
+
+GLib.idle_add(start) # Files loads this before it is ready itself
