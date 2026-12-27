@@ -69,7 +69,7 @@ def key(*values):
 SUPER, SHIFT, CONTROL, ALT, ESCAPE, ENTER, TAB, LEFT, UP, RIGHT, DOWN = 0xffeb, 0xffe1, 0xffe3, 0xffe9, 0xff1b, 0xff0d, 0xff09, 0xff51, 0xff52, 0xff53, 0xff54
 F5, F6 = 0xffc2, 0xffc3
 until('GNOME Shell starts', '!Main.layoutManager._startingUp', 60)
-shell = int(ev('imports.misc.config.PACKAGE_VERSION').split('.')[0]) if part == 'use' else 0
+shell = int(subprocess.run(['gnome-shell', '--version'], capture_output=True, text=True).stdout.split()[2].split('.')[0])
 ev('Main.overview.hide()'); time.sleep(1)
 ev("""const C = imports.gi.Clutter; const seat = (C.get_default_backend ? C.get_default_backend() : global.stage.get_context().get_backend()).get_default_seat();
   global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE)""")
@@ -180,6 +180,8 @@ drag(1919, 540); at('dragged to the right', .5, 0, .5, 1)
 drag(1, Y + 1); at('dragged to a corner', 0, 0, .5, .5)
 drag(1918, 1078); at('dragged to the other corner', .5, .5, .5, .5)
 drag(700, 0); at('dragged to the top', 0, 0, 1, 1)
+drag(960, 1079); time.sleep(0.3); check('dragged to the bottom, it stays as it was', place()[2:] == [500, 320], place())
+drag(700, 0)
 full = 'is_maximized' if ev(f'!!{editor}.is_maximized') else 'get_maximized'
 check('which maximizes', bool(ev(f'{editor}.{full}()')))
 

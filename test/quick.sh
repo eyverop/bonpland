@@ -23,7 +23,7 @@ add_extension() { case $1 in user-theme*|blur*|clipboard*|tiling*) all_extension
 git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme" & clone=$!
 eval "$(sed -n '/say "Installing the GNOME ext/,/say "Building/p' /repo/install.sh | sed '$d')"
 wait $clone; say theme
-TERM=xterm bash "$work/theme/install.sh" -t default -a normal -s standard -c light -b </dev/null >/tmp/theme.log 2>&1 || tail -20 /tmp/theme.log
+env TERM=xterm SUDO_USER=tester bash "$work/theme/install.sh" -t default -a normal -s standard -c light -b </dev/null >/tmp/theme.log 2>&1 || tail -20 /tmp/theme.log
 ls ~/.themes; mkdir -p ~/.themes/MacTahoe-Light/gnome-shell
 eval "$(sed -n "/cat >> .*MacTahoe-Light/,/^CSS/p" /repo/install.sh)"
 settings | dconf load /; enable_extensions "${extensions[@]}"; say installed

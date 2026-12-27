@@ -93,8 +93,11 @@ main() {
   # shellcheck disable=SC2016
   patch_extension clipboard-indicator@tudmotu.com registry.js 's|`${this.REGISTRY_DIR}/${entry|`${entry.isFavorite() ? `${this.REGISTRY_DIR}/` : `${GLib.get_user_runtime_dir()}/clipboard-`}${entry|; s/await file.delete_async/if (file.query_exists(null)) &/'
   add_extension tilingshell@ferrarodomenico.com # Super+Z and the edges of the screen
+  # GNOME 51 has no such setting: that way of scaling is the only one there.
+  patch_extension tilingshell@ferrarodomenico.com utils/ui.js 's/return mutterSettings.get_strv(/return !mutterSettings.settings_schema.has_key("experimental-features") || mutterSettings.get_strv(/'
   # Only the layouts in the menu of the window, without three more lines about the current one, and the keyboard reaches them too.
-  patch_extension tilingshell@ferrarodomenico.com components/window_menu/overriddenWindowMenu.js 's/if (vacantTiles.length > [01])/if (false)/'
+  patch_extension tilingshell@ferrarodomenico.com components/window_menu/overriddenWindowMenu.js 's/if (vacantTiles.length > [01])/if (false)/
+    s/layoutsPopupMenu = new PopupMenu.PopupBaseMenuItem(/&{ hover: false, activate: false, can_focus: false }/'
   patch_extension tilingshell@ferrarodomenico.com components/snapassist/snapAssistTileButton.js "s/trackHover: true/&, canFocus: true/
     /this._btn.set_size(/a\    this._btn.connect('key-focus-in', () => this.set_hover(true)); this._btn.connect('key-focus-out', () => this.set_hover(false));"
   add_own_extension
@@ -398,6 +401,7 @@ layouts-json='$(layouts)'
 inner-gaps=uint32 0
 outer-gaps=uint32 0
 top-edge-maximize=true
+quarter-tiling-threshold=uint32 15
 show-indicator=false
 override-alt-tab=false
 
