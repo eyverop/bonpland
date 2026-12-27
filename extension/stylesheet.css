@@ -36,7 +36,9 @@
 .bonpland-widget-solid { box-shadow: 0 6px 18px 0 rgba(0, 0, 0, 0.22); }
 .bonpland-widget-solid.bonpland-widget-light { background-color: #ffffff; color: #1d1d1f; }
 .bonpland-widget-solid.bonpland-widget-dark { background-color: #1c1c1e; color: #ffffff; }
-.bonpland-widget-solid.bonpland-widget-weather { color: #ffffff; background-gradient-direction: vertical; background-gradient-start: #292b40; background-gradient-end: #40465f; }
+/* The sky is drawn by what lies over the square: a gradient on the square itself casts a heavier shadow than the others. */
+.bonpland-widget-solid.bonpland-widget-weather { color: #ffffff; background-color: #343850; }
+.bonpland-widget-solid.bonpland-widget-weather.bonpland-widget-day-sky { background-color: #508fd3; }
 .bonpland-widget-glass { color: rgba(255, 255, 255, 0.82); }
 
 .bonpland-widget-month { padding: 16px 12px 0 12px; }
@@ -53,7 +55,8 @@
 .bonpland-widget-glass .bonpland-widget-today { background-color: rgba(255, 255, 255, 0.8); color: #4a3a30; }
 
 .bonpland-widget-sky { padding: 13px 18px 14px 18px; border-radius: 26px; }
-.bonpland-widget-solid .bonpland-widget-daytime { background-gradient-direction: vertical; background-gradient-start: #3473c4; background-gradient-end: #6ba6e0; }
+.bonpland-widget-solid .bonpland-widget-sky { background-gradient-direction: vertical; background-gradient-start: #292b40; background-gradient-end: #40465f; }
+.bonpland-widget-solid .bonpland-widget-sky.bonpland-widget-daytime { background-gradient-direction: vertical; background-gradient-start: #3473c4; background-gradient-end: #6ba6e0; }
 .bonpland-widget-city { font-size: 15px; font-weight: bold; }
 .bonpland-widget-degrees { font-size: 46px; font-weight: 300; }
 .bonpland-widget-icon { icon-size: 18px; margin-bottom: 3px; }

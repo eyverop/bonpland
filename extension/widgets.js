@@ -226,7 +226,8 @@ export class Widgets {
       const index = this._cards.length;
       const x = (index % 2) * (SIZE + GAP) * scale, y = Math.floor(index / 2) * (SIZE + GAP) * scale;
       const card = {name};
-      const {content, drawn, open} = build();
+      const {content, drawn, open, day} = build();
+      card.day = day;
       content.x_expand = content.y_expand = true; // the whole square, from its top
       card.drawing = drawn;
       card.actor = new St.Widget({name: `bonpland-widget-${name}`, layout_manager: new Clutter.BinLayout(), reactive: true, track_hover: false});
@@ -252,7 +253,7 @@ export class Widgets {
     this._isGlass = !!focus && !isDesktop(focus);
     const style = `bonpland-widget ${this._isGlass ? 'bonpland-widget-glass' : 'bonpland-widget-solid'} bonpland-widget-${this._dark ? 'dark' : 'light'}`;
     for (const card of this._cards) {
-      card.actor.style_class = `${style} bonpland-widget-${card.name}`;
+      card.actor.style_class = `${style} bonpland-widget-${card.name}${card.day ? ' bonpland-widget-day-sky' : ''}`;
       card.glass.visible = this._isGlass;
       card.drawing?.queue_repaint();
     }
@@ -325,7 +326,7 @@ export class Widgets {
     content.add_child(new St.Widget({y_expand: true}));
     content.add_child(new St.Icon({icon_name: info.get_symbolic_icon_name(), style_class: 'bonpland-widget-icon', x_align: Clutter.ActorAlign.START}));
     content.add_child(label(conditions && conditions !== '-' ? conditions : info.get_sky(), 'bonpland-widget-sky-text'));
-    return {content, open: () => this._app('org.gnome.Weather.desktop')?.activate()};
+    return {content, day: info.is_daytime(), open: () => this._app('org.gnome.Weather.desktop')?.activate()};
   }
 
   _face() {
