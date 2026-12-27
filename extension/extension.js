@@ -7,6 +7,7 @@ import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extension
 import {Snip} from './snip.js';
 import {Scroll} from './scroll.js';
 import {Keys} from './keys.js';
+import {Style} from './style.js';
 import {Widgets} from './widgets.js';
 
 export default class Bonpland extends Extension {
@@ -20,7 +21,7 @@ export default class Bonpland extends Extension {
     });
     this._build();
     this._changed = Main.layoutManager.connect('monitors-changed', () => { this._clear(); this._build(); });
-    this._parts = [new Snip(this), new Scroll(this), new Keys(), new Widgets()];
+    this._parts = [new Snip(this), new Scroll(this), new Keys(), new Style(), new Widgets()];
     this._parts.forEach(part => part.enable());
   }
 

@@ -1,0 +1,30 @@
+[workspace]
+members = ["notes/native", "setup", "files"]
+resolver = "2"
+
+[package]
+name = "bonpland-scroll"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[[bin]]
+name = "bonpland-scroll"
+path = "scroll/main.rs"
+
+[dependencies]
+libc = "0.2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 8
+panic = "abort"
+strip = true
+opt-level = "s"
+
+# Small, always-on programs can afford full LTO without rebuilding GTK.
+[profile.compact]
+inherits = "release"
+lto = true
+codegen-units = 1

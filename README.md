@@ -32,6 +32,10 @@ Open a terminal in your desktop and run:
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash
 ```
 
+<p align="center">
+  <img src="./.github/shots/install.gif" alt="The install line typed in the terminal of Ubuntu, and the banner of bonpland" width="760">
+</p>
+
 It asks for your password once, shows its banner and works on its own. At the end the computer restarts after 20 seconds: save your work first, or press <kbd>Ctrl</kbd>+<kbd>C</kbd> to restart later. If something fails, it says what and does not restart.
 
 The first time, it copies the whole system with Timeshift, which can take several minutes. If the disk has no room, it says so and goes on without the copy.
@@ -46,21 +50,25 @@ On a fresh Debian 13 with GNOME, the [Debian setup guide (Spanish)](DEBIAN-ES.md
 
 ## What it does
 
+<p align="center">
+  <img src="./.github/shots/desktop.gif" alt="The system menu, the Control Center and the change from light to dark" width="900">
+</p>
+
 | Part | What you get |
 |---|---|
-| Look | MacTahoe theme for the shell, GTK and Firefox, its icons and cursor, SF Pro and SF Mono, and a blue accent. Light and dark follow the Dark Style switch |
+| Look | MacTahoe theme for the shell, GTK and Firefox, its icons and cursor, SF Pro and SF Mono, and a blue accent. Light and dark follow the Dark Style switch and blend over the whole screen |
 | Wallpaper | An original Golden Gate wallpaper, light and dark |
 | Top bar | System menu and the menus of the application on the left, clock and notifications on the right, glass menus |
 | Control Center | Quick settings arranged like the Control Center of macOS |
 | Dock | Animated, with Files, Notes, Chrome, Terminal, Downloads, Trash and the grid of applications |
 | Widgets | Calendar, clock, battery and weather on the desktop, which turn into glass while you work in a window. The weather appears when GNOME Weather has a city. A right click removes one |
 | Applications | Files, Settings, System Monitor and the other GTK 4 windows with the shapes and colours of macOS 27, light and dark |
-| Windows | Buttons on the left, lamp effect when minimizing, Mission Control, search with <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Space</kbd> |
+| Windows | Buttons on the left, rounded corners in every application, lamp effect when minimizing, Mission Control, search with <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Space</kbd> |
 | Extras | Clipboard history, window layouts, a link with your phone, scrolling with the wheel button, new documents from Files |
 | Also themed | Login screen, Flatpak applications, the terminal, volume in the top right corner; the space bar previews a file. Every variant of the theme is in Tweaks |
 
 <p align="center">
-  <img src="./.github/shots/settings.png" alt="Settings of GNOME with the look of System Settings of macOS 27" width="760">
+  <img src="./.github/shots/settings.gif" alt="Settings changing the desktop from light to dark" width="900">
 </p>
 
 ### Notes
@@ -68,7 +76,7 @@ On a fresh Debian 13 with GNOME, the [Debian setup guide (Spanish)](DEBIAN-ES.md
 A notes app of its own, restyled after the Notes of macOS. It opens where you left it, even after a crash, and never asks to save. Folders, tags, checklists, tables, pictures, drawing with pen, pencil, marker and eraser, search, and `.txt` files. Everything stays on your computer.
 
 <p align="center">
-  <img src="./.github/shots/notes.jpg" alt="Notes with a list of notes, a checklist and a table" width="900">
+  <img src="./.github/shots/notes.gif" alt="Writing two notes, each one in its tab" width="900">
 </p>
 
 ### Chrome
@@ -79,9 +87,17 @@ On 64-bit PCs (amd64), bonpland installs Google Chrome from Google's signed repo
 
 <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> opens a glass bar: snip a rectangle, a freeform, a window or the screen, draw on it, record, pick a colour or copy the text of an image. Each snip is copied and saved at once.
 
+<p align="center">
+  <img src="./.github/shots/snip.gif" alt="Snipping a rectangle of the screen, with the drawing tools under it" width="900">
+</p>
+
 ### Windows and layouts
 
 <kbd>Super</kbd>+<kbd>Z</kbd> offers halves, thirds, quarters and more; you can also drag a window to a side or a corner. <kbd>Super</kbd>+<kbd>Tab</kbd> spreads all the windows over the wallpaper, and they minimize into their icon in the dock.
+
+<p align="center">
+  <img src="./.github/shots/windows.gif" alt="Mission Control: all the windows spread over the wallpaper" width="900">
+</p>
 
 <details>
 <summary><b>Shortcuts</b></summary>
@@ -155,8 +171,8 @@ Every change is installed on these versions in a clean container, where a real G
 
 | System | GNOME | Result | Download |
 |---|---|---|---|
-| 22.04 LTS | 42 | No desktop widgets, clock on the right, system menu, application menus, Mission Control or volume in the corner. The snipping bar is the one of GNOME, the clipboard only keeps text, which you paste with <kbd>Ctrl</kbd>+<kbd>V</kbd>, and the wheel scrolls only in browsers | [ISO, 4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
-| 24.04 LTS | 46 | Everything but the application menus. In Files, a click of the wheel also opens the file under it, and *Send to phone* is not in the menu | [ISO, 6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
+| 22.04 LTS | 42 | No desktop widgets, rounded corners in every application, clock on the right, system menu, application menus, Mission Control or volume in the corner. The snipping bar is the one of GNOME, the clipboard only keeps text, which you paste with <kbd>Ctrl</kbd>+<kbd>V</kbd>, and the wheel scrolls only in browsers | [ISO, 4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 24.04 LTS | 46 | Everything but the application menus and, in Files, *Send to phone* | [ISO, 6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | Everything. Canonical no longer updates this version | [ISO, 5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | Everything | [ISO, 6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
 | 26.10 | 51 | No Dash2Dock or Search Light, which do not support GNOME 51 yet: Ubuntu Dock stays, at the bottom | [ISO, 6.6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
@@ -200,7 +216,7 @@ Choose the copy called "Before bonpland" and accept the options it proposes. To 
 
 ## Credits and licences
 
-The look is the work of others, downloaded from their own pages when you run the script: [MacTahoe theme](https://github.com/vinceliuice/MacTahoe-gtk-theme) and [icons](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) and [Search Light](https://github.com/icedman/search-light) by icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) and [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) by Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) by Unmade, [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator) by Tudmotu, [Tiling Shell](https://github.com/domferr/tilingshell) by domferr, [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect) by Andy Holmes, [Timeshift](https://github.com/linuxmint/timeshift) by Linux Mint, the interface of Notes, from [NotesCTL](https://github.com/viticci/notesctl), and the authors of each extension. San Francisco is Apple's font and has its own licence; this repository does not include it. Not affiliated with Apple or Canonical.
+The look is the work of others, downloaded from their own pages when you run the script: [MacTahoe theme](https://github.com/vinceliuice/MacTahoe-gtk-theme) and [icons](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) and [Search Light](https://github.com/icedman/search-light) by icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) and [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) by Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) by Unmade, [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator) by Tudmotu, [Tiling Shell](https://github.com/domferr/tilingshell) by domferr, [Rounded Window Corners Reborn](https://github.com/flexagoon/rounded-window-corners) by flexagoon, [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect) by Andy Holmes, [Timeshift](https://github.com/linuxmint/timeshift) by Linux Mint, the interface of Notes, from [NotesCTL](https://github.com/viticci/notesctl), and the authors of each extension. San Francisco is Apple's font and has its own licence; this repository does not include it. Not affiliated with Apple or Canonical.
 
 Google Chrome is Google's software, under its own terms.
 

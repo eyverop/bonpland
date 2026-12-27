@@ -1,5 +1,5 @@
 /* System Settings of macOS 27 over GNOME Settings. A row of its sidebar is the only one in GNOME with a grid in it, and the
-   rest is kept inside a navigation split view. Icons with colour come from icons.py. */
+   rest is kept inside a navigation split view. Icons with colour come from setup/icons.json. */
 
 /* Sidebar: warm glass, tight rows, groups apart by space. */
 navigation-split-view > .sidebar-pane {

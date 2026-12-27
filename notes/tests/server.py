@@ -1,5 +1,6 @@
 """The page in a normal browser over the real storage: python server.py FOLDER [LANGUAGE] [PORT]. Only for tests."""
 import json
+import os
 import re
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -8,6 +9,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from store import NotesError, Store  # noqa: E402
+if os.environ.get('BONPLAND_TEST_NOTES'):
+    from native import Store
 
 folder, language, port = Path(sys.argv[1]), *(sys.argv[2:] + ['en_US', '8391'][len(sys.argv) - 2:])
 store = Store(folder / 'data', downloads=folder / 'Downloads')

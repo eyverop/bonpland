@@ -10,7 +10,7 @@ export BONPLAND_SKIP_CHROME=1 # This fixture supplies its own Chrome launcher. T
 if [[ ${1:-} == setup ]]; then
   apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
   apt-get install -y -qq --no-install-recommends sudo ca-certificates curl dconf-cli systemd-sysv libpam-systemd dbus-user-session gnome-shell \
-    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell librsvg2-common fontconfig nautilus xdg-user-dirs ubuntu-settings gir1.2-gtk-4.0 gnome-control-center >/dev/null
+    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell librsvg2-common fontconfig nautilus xdg-user-dirs ubuntu-settings python3-gi gir1.2-gtk-4.0 gnome-control-center >/dev/null
   curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/mozilla.asc
   echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
   printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
@@ -27,7 +27,7 @@ if [[ $EUID == 0 ]]; then
   loginctl enable-linger tester
   bus=/run/user/$(id -u tester)
   for _ in $(seq 30); do [[ -S $bus/bus ]] && break; sleep 1; done
-  exec sudo -u tester -H env -u SUDO_USER XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/run.sh"
+  exec sudo -u tester -H env -u SUDO_USER PART="${PART:-}" XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/run.sh"
 fi
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -75,6 +75,15 @@ SH
 [[ $(restarts '' 1) == *"Not restarting"* && $(restarts '' 1) != *RESTARTED* ]] || fail "Ctrl+C does not stop the restart"
 
 SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"
+# The parts of the desktop, each on a desktop of its own at the same time. Without PART, all of them one after another.
+bad=0
+part() { local name; for name in "$@"; do SECONDS=0; bash "$here/$name.sh" || bad=1; echo "$name took ${SECONDS}s"; done; }
+case ${PART:-} in
+  snip) part snip; exit "$bad" ;;
+  tools) part templates keys windows widgets; exit "$bad" ;;
+  '' | core) ;;
+  *) part "$PART"; exit "$bad" ;; # one of them, such as windows
+esac
 
 for variant in Light Dark-solid Dark-solid-alt-pink Light-alt-green-nord Dark-solid-pink-nord; do
   [[ -e ~/.themes/MacTahoe-$variant/gtk-3.0/gtk.css ]] || fail "variant $variant missing: $(ls ~/.themes)"
@@ -112,12 +121,12 @@ cmp ~/.config/gtk-4.0/windows-assets/titlebutton-close.png ~/.themes/MacTahoe-Da
 [[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 9 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
 [[ $(fc-list : family style | grep -cE '^SF (Pro Display|Mono)') == 6 ]] || fail "fonts: $(fc-list : family style | grep '^SF')"
 # Every key we write must exist in the installed extension with a value it accepts.
-for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu global-menu@unmade.space:global-menu clipboard-indicator@tudmotu.com:clipboard-indicator tilingshell@ferrarodomenico.com:tilingshell; do
+for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu global-menu@unmade.space:global-menu clipboard-indicator@tudmotu.com:clipboard-indicator tilingshell@ferrarodomenico.com:tilingshell rounded-window-corners@fxgn:rounded-window-corners-reborn; do
   dir=~/.local/share/gnome-shell/extensions/${name%:*}/schemas id=org.gnome.shell.extensions.${name#*:}
   [[ -d $dir ]] || continue
   while IFS='=' read -r key value; do
     got=$(gsettings --schemadir "$dir" get "$id" "$key") || fail "$id has no $key"
-    python3 -c 'import sys; a,b=map(lambda s: eval(s.replace("true","True").replace("false","False").replace("@as ","").replace("uint32 ","")),sys.argv[1:]); sys.exit(a!=b)' "$value" "$got" || fail "$id $key: $value became $got"
+    python3 -c 'import sys; a,b=map(lambda s: eval(s.replace("true","True").replace("false","False").replace("@as ","").replace("uint32 ","").replace("<","").replace(">","")),sys.argv[1:]); sys.exit(a!=b)' "$value" "$got" || fail "$id $key: $value became $got"
   done < <(dconf dump "/org/gnome/shell/extensions/${name#*:}/" | grep '=')
 done
 
@@ -160,6 +169,16 @@ boot() { # NAME [VARIABLE=VALUE...]
 }
 stop() { kill "$shell"; wait "$shell" || true; }
 scroll=/etc/systemd/system/bonpland-scroll.service
+if grep -qx 'VERSION_ID="26.04"' /etc/os-release; then
+  program=/usr/local/libexec/bonpland-scroll
+  cmp "$program" "$here/../dist/bonpland-scroll-x86_64"
+  sudo systemctl stop bonpland-scroll
+  sudo install -m 755 "$here/reference/bonpland-scroll" "$program"
+  python3 "$here/bench.py" wheel python
+  sudo systemctl stop bonpland-scroll
+  sudo install -m 755 "$here/../dist/bonpland-scroll-x86_64" "$program"
+  python3 "$here/bench.py" wheel rust
+fi
 if [[ $(gnome-shell --version) == *' 42.'* ]]; then [[ ! -e $scroll ]] || fail "a scrolling service without its extension"
 else python3 "$here/wheel.py" service || fail "the scrolling service"; fi # before the desktop, whose extension would take the place of the test
 boot shell
@@ -172,9 +191,9 @@ call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false fal
 bad=0 gnome=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
 case $(gnome-shell --version) in
   *' 42.'*) want=8 ;; # no clock on the right, menus or own extension
-  *' 46.'*) want=11 ;; # no application menu
-  *' 51.'*) want=10 ;; # no Search Light or Dash2Dock yet
-  *) want=12 ;;
+  *' 46.'*) want=12 ;; # no application menu
+  *' 51.'*) want=11 ;; # no Search Light or Dash2Dock yet
+  *) want=13 ;;
 esac
 (( $(ls ~/.local/share/gnome-shell/extensions | wc -l) == want )) || fail "expected $want extensions: $(ls ~/.local/share/gnome-shell/extensions)"
 for dir in ~/.local/share/gnome-shell/extensions/*/; do
@@ -269,18 +288,28 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
   done
 fi
 bash "$here/gtk.sh" || bad=1
+notes_dir=/usr/local/share/bonpland-notes
+cmp "$notes_dir/index.html" "$here/../notes/index.html"
+cmp "$notes_dir/bonpland-notes" "$here/../dist/bonpland-notes-x86_64"
+if grep -qx 'VERSION_ID="26.04"' /etc/os-release; then
+  # Use the original Python host, page and interpreter cache on this same desktop.
+  sudo apt-get install -y -qq gir1.2-webkit-6.0 >/dev/null
+  ref=/usr/local/share/notes-reference
+  sudo install -D -m 644 -t "$ref" "$here"/../notes/{store.py,search.py,index.html}
+  sudo install -m 755 "$here/../notes/app.py" "$ref/"
+  sudo /usr/bin/python3 -m compileall -q "$ref"
+  NOTES_BENCH_APP="$ref/app.py" timeout 120 python3 "$here/notes.py" benchmark
+  timeout 120 python3 "$here/notes.py" benchmark
+fi
+sudo install -m 755 "$here/../dist/bonpland-notes-test" "$notes_dir/bonpland-notes-test"
 timeout 300 python3 "$here/notes.py" outside || bad=1
 timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
 timeout 300 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
 interface set color-scheme default
 stop
-bash "$here/snip.sh" || bad=1
-bash "$here/templates.sh" || bad=1
+[[ -n ${PART:-} ]] || part snip templates keys windows widgets
+part phone # here, because --restore must leave nothing of it
 [[ -e "$(xdg-user-dir TEMPLATES)/Word Document.docx" ]] || fail "no templates"
-bash "$here/keys.sh" || bad=1
-bash "$here/windows.sh" || bad=1
-bash "$here/phone.sh" || bad=1
-bash "$here/widgets.sh" || bad=1
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
 boot other GSETTINGS_BACKEND=memory
@@ -310,6 +339,10 @@ call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false fal
 grep -h 'JS ERROR' /out/other.log /out/login.log | sort | uniq -c || true
 stop; sudo pkill -x gdm3 || true
 
+systemctl --user stop bonpland-style 2>/dev/null || true # it would answer the changes of the test
+python3 "$here/setup.py" || fail "bonpland-setup does not do what the Python did"
+systemctl --user start bonpland-style 2>/dev/null || true
+
 mv ~/dock "$dock"
 bash "$here/../install.sh" --restore
 cmp /tmp/login.gresource "$login" || fail "login screen not restored"
@@ -324,7 +357,7 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ ! -e ~/.local/share/applications/gnome-sound-panel.desktop && -z $(ls ~/.local/share/icons/hicolor/128x128/apps/bonpland-settings-* 2>/dev/null) ]] || fail "the icons of Settings are still there"
 [[ ! -e ~/.local/share/backgrounds/bonpland && ! -e ~/.local/share/gnome-background-properties/bonpland.xml ]] || fail "our wallpaper is still there"
 [[ -e $launchers/chromium.desktop && ! -e $launchers/google-chrome.desktop && ! -e $launchers/com.brave.Browser.desktop ]] || fail "launchers left behind: $(ls "$launchers")"
-[[ ! -e /etc/systemd/system/bonpland-scroll.service && ! -e /usr/local/libexec/bonpland-scroll && ! -e /run/bonpland-scroll && -z $(ls ~/.local/share/nautilus-python/extensions 2>/dev/null) ]] || fail "the scrolling service is still there"
+[[ ! -e /etc/systemd/system/bonpland-scroll.service && ! -e /usr/local/libexec/bonpland-scroll && ! -e /run/bonpland-scroll && -z $(ls /usr/lib/*/nautilus/extensions-4/libbonpland-files.so ~/.local/share/bonpland/{files-enabled,bonpland-setup} 2>/dev/null; ls ~/.local/share/nautilus-python/extensions 2>/dev/null) ]] || fail "the scrolling service is still there"
 [[ $(systemctl --user is-active bonpland-style) != active && ! -e ~/.config/systemd/user/bonpland-style.service ]] || fail "the style service is still there"
 [[ $(gsettings get org.gnome.desktop.wm.preferences button-layout) != *close,* ]] || fail "window buttons not restored"
 [[ $(gsettings get org.gnome.mutter edge-tiling)$(gsettings get org.gnome.desktop.wm.keybindings maximize) == "$tiling" && -z $(dconf read /org/gnome/shell/disabled-extensions) ]] || fail "the tiling of Ubuntu is not restored"
