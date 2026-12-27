@@ -2,6 +2,7 @@
 # GSConnect on the desktop that run.sh has installed, which calls this. The phone is another user in another network inside
 # this same machine, with its own GSConnect and a screen of its own: they find each other, pair and share, through the firewall.
 set -Eeuo pipefail
+export LANG=C.UTF-8 XDG_CURRENT_DESKTOP=ubuntu:GNOME
 here=$(cd "$(dirname "$0")" && pwd)
 bad=0
 warn() { echo "$*"; }
@@ -11,7 +12,7 @@ source <(sed '$d' "$here/../install.sh")
 data=$HOME/.local/share phone=gsconnect@andyholmes.github.io; phone_ports=$data/bonpland/phone-ports # as in main()
 daemon=$data/gnome-shell/extensions/$phone/service/daemon.js
 
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends iproute2 ufw xvfb xclip dbus dconf-cli procps </dev/null >/dev/null
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends iproute2 ufw xvfb xclip dbus dconf-cli procps python3-gi </dev/null >/dev/null
 sudo useradd -m pocket
 sudo mkdir -p /home/pocket/.local/share/gnome-shell/extensions
 sudo cp -r "$data/gnome-shell/extensions/$phone" /home/pocket/.local/share/gnome-shell/extensions/
@@ -21,7 +22,7 @@ sudo ip netns add pocket
 sudo ip link add desk type veth peer name eth0 netns pocket
 sudo ip addr add 10.9.0.1/24 dev desk; sudo ip link set desk up
 sudo ip netns exec pocket bash -c 'ip link set lo up; ip addr add 10.9.0.2/24 dev eth0; ip link set eth0 up; ip route add default via 10.9.0.1'
-pocket() { sudo ip netns exec pocket sudo -u pocket -H env -C /home/pocket DISPLAY=:9 GDK_BACKEND=x11 XDG_RUNTIME_DIR=/tmp/pocket DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/pocket/bus "$@"; }
+pocket() { sudo ip netns exec pocket sudo -u pocket -H env -C /home/pocket LANG=C.UTF-8 XDG_CURRENT_DESKTOP=GNOME DISPLAY=:9 GDK_BACKEND=x11 XDG_RUNTIME_DIR=/tmp/pocket DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/pocket/bus "$@"; }
 pocket_gs() { pocket "/home/pocket/.local/share/gnome-shell/extensions/$phone/service/daemon.js" "$@"; }
 desk_gs() { WAYLAND_DISPLAY=wayland-0 timeout 20 "$daemon" "$@"; }
 call() { gdbus call --session --timeout 20 -d org.gnome.Shell -o "$1" -m "$2" "${@:3}"; }
@@ -37,12 +38,22 @@ pocket Xvfb :9 >/dev/null 2>&1 &
 pocket dbus-daemon --session --address=unix:path=/tmp/pocket/bus --nofork >/dev/null 2>&1 &
 until_true 10 sudo test -S /tmp/pocket/bus; until_true 10 test -S /tmp/.X11-unix/X9
 pocket dconf write /org/gnome/shell/extensions/gsconnect/name "'Pocket'"
-pocket dbus-monitor --session >/tmp/pocket.dbus 2>&1 &
+cat > /tmp/notifications.py <<'PY' # who shows the notifications of the phone
+from gi.repository import Gio, GLib
+info = Gio.DBusNodeInfo.new_for_xml('<node><interface name="org.freedesktop.Notifications"><method name="Notify">' + ''.join(f'<arg type="{t}" direction="in"/>' for t in ('s', 'u', 's', 's', 's', 'as', 'a{sv}', 'i'))
+    + '<arg type="u" direction="out"/></method><method name="CloseNotification"><arg type="u" direction="in"/></method></interface></node>')
+def called(bus, sender, path, interface, method, arguments, call):
+    print(method, arguments.unpack(), flush=True)
+    call.return_value(GLib.Variant('(u)', (1,)) if method == 'Notify' else None)
+Gio.bus_own_name(Gio.BusType.SESSION, 'org.freedesktop.Notifications', 0, lambda bus, _: bus.register_object('/org/freedesktop/Notifications', info.interfaces[0], called, None, None), None, None)
+GLib.MainLoop().run()
+PY
+pocket python3 /tmp/notifications.py >/out/phone-told.log 2>&1 &
 
 # Someone with the firewall on, and a rule of their own.
 sudo ufw allow 22/tcp >/dev/null; sudo ufw --force enable >/dev/null
 rules=$(sudo ufw status)
-dbus-update-activation-environment --systemd WAYLAND_DISPLAY=wayland-0
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP LANG
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/phone-shell.log 2>&1 & shell_pid=$!
 started() { [[ $(ask 'Main.layoutManager._startingUp') == *false* ]]; }
 until_true 40 started || problem "GNOME Shell did not start"
@@ -90,7 +101,7 @@ notified() { [[ $(ask "Main.messageTray.getSources().flatMap(s => s.notification
 until_true 10 notified || problem "a notification of the phone does not arrive"
 sleep 1; shot notification
 call /org/freedesktop/Notifications org.freedesktop.Notifications.Notify Tester 0 '' 'Update ready' 'from the computer' '[]' '{}' 5000 >/dev/null
-told() { grep -q 'Update ready' /tmp/pocket.dbus; }
+told() { grep -q 'Update ready' /out/phone-told.log; }
 until_true 10 told || problem "a notification of the computer does not arrive"
 
 ask 'Main.messageTray.getSources().forEach(s => s.destroy()); (Main.panel.statusArea.quickSettings ?? Main.panel.statusArea.aggregateMenu).menu.open(false)' >/dev/null || true
