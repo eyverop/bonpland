@@ -22,6 +22,10 @@ main() {
   dash_to_dock=dash-to-dock@micxgx.gmail.com
   flatpak_theme=org.gtk.Gtk3theme.MacTahoe
   style_service=$HOME/.config/systemd/user/bonpland-style.service
+  notes_app=top.eyver.bonpland.Notes
+  notes_program=/usr/local/share/bonpland-notes
+  notes_profile=/etc/apparmor.d/bonpland-notes
+  notes_menu=$HOME/.config/global-menu/shortcuts/apps/bonpland-notes.json
   [[ ${1:-} != --restore ]] || { restore; exit; }
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
@@ -131,6 +135,9 @@ CSS
   done
   fc-cache -f "$data/fonts"
 
+  say "Installing Notes"
+  add_notes
+
   say "Applying the settings"
   # What the video leaves untouched must be at its default too.
   for name in blur-my-shell dash2dock-lite search-light; do dconf reset -f "/org/gnome/shell/extensions/$name/"; done
@@ -167,6 +174,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   [[ $(dpkg --verify yaru-theme-gnome-shell 2>/dev/null) != *"$login_theme"* ]] || restore_login_theme
   systemctl --user disable --now "${style_service##*/}" 2>/dev/null || true
   rm -f "$style_service" "$data/bonpland/style.sh"
+  remove_notes
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
   rm -rf "$HOME/.config/gtk-4.0"
@@ -227,6 +235,31 @@ add_snip() { # What the snipping bar needs: a text reader that knows the languag
 patch_extension() { # UUID FILE SED_SCRIPT: where that extension is not installed, nothing
   local file=$data/gnome-shell/extensions/$1/$2
   [[ ! -e $file ]] || sed -i "$3" "$file"
+}
+
+add_notes() { # The program is for every user of the computer; what each one writes stays in ~/.local/share/bonpland-notes.
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-gi gir1.2-webkit-6.0 desktop-file-utils </dev/null >/dev/null || { failure "Notes was not installed."; return 0; }
+  sudo rm -rf "$notes_program"
+  sudo install -D -m 644 -t "$notes_program" "$source"/notes/{store.py,search.py,index.html,LICENSE,THIRD_PARTY_LICENSES.txt}
+  sudo install -m 755 "$source/notes/app.py" "$notes_program/"
+  sudo /usr/bin/python3 -m compileall -q "$notes_program" # nobody else can write there, and it opens sooner
+  sudo install -D -m 644 -t /usr/local/share/applications "$source/notes/$notes_app.desktop"
+  sudo install -D -m 644 -t /usr/local/share/icons/hicolor/scalable/apps "$source/notes/$notes_app.svg"
+  sudo update-desktop-database -q /usr/local/share/applications
+  if [[ -e /etc/apparmor.d/abi/4.0 ]]; then # since 24.04
+    sudo install -m 644 "$source/notes/apparmor" "$notes_profile"
+    sudo apparmor_parser -r "$notes_profile" 2>/dev/null || echo "    Notes will open after a restart."
+  fi
+  install -D -m 644 "$source/notes/global-menu.json" "$notes_menu" # its menus in the top bar
+}
+
+remove_notes() {
+  rm -f "$notes_menu"
+  [[ -e $notes_program ]] || return 0
+  [[ ! -e $notes_profile ]] || sudo apparmor_parser -R "$notes_profile" 2>/dev/null || true
+  sudo rm -rf "$notes_program" "$notes_profile" /usr/local/share/{"applications/$notes_app.desktop","icons/hicolor/scalable/apps/$notes_app.svg"}
+  sudo update-desktop-database -q /usr/local/share/applications || true
+  [[ ! -e $data/bonpland-notes ]] || echo "    Your notes stay in $data/bonpland-notes."
 }
 
 connect_flatpak() {
@@ -483,6 +516,7 @@ dock = [  # left to right; the first one installed of each row
     ['org.gnome.eog', 'org.gnome.Loupe'],
     ['org.gnome.Totem', 'org.gnome.Showtime'],
     ['org.gnome.Calendar'],
+    ['top.eyver.bonpland.Notes'],
     ['firefox_firefox', 'firefox', 'firefox-esr', 'org.mozilla.firefox'],
     ['org.gnome.Shotwell', 'shotwell'],
     ['org.gnome.Ptyxis', 'org.gnome.Terminal'],
