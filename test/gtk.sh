@@ -2,7 +2,7 @@
 # The loader of gtk/: twice gives the same file, what the user wrote stays, and --remove leaves it as it was.
 set -Eeuo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-export XDG_CONFIG_HOME=$(mktemp -d)
+XDG_CONFIG_HOME=$(mktemp -d); export XDG_CONFIG_HOME
 trap 'rm -rf "$XDG_CONFIG_HOME"' EXIT
 css=$XDG_CONFIG_HOME/gtk-4.0
 mkdir "$css"
