@@ -160,7 +160,7 @@ echo "lamp ends in the icon: $lamp"
 if [[ -d ~/.local/share/gnome-shell/extensions/global-menu@unmade.space ]]; then
   call /org/gnome/Shell org.gnome.Shell.Eval "$win.meta_window.activate(global.get_current_time())" >/dev/null; sleep 2
   menu=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => {
-    global.B = Object.values(Main.panel.statusArea).find(b => b._globalMenuButton && !b._globalMenuAppName); global.B.menu.open(false); return global.B._titleLabel.text;
+    global.B = Object.values(Main.panel.statusArea).find(b => b._globalMenuButton && !b._globalMenuAppName && b.mapped); global.B.menu.open(false); return global.B._titleLabel.text;
   })()"); sleep 2
   menu+=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => {
     const keys = [], walk = a => { if (a.has_style_class_name?.('global-menu-accel')) keys.push(a.text); a.get_children().forEach(walk); }; walk(global.B.menu.box);
