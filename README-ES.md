@@ -79,6 +79,10 @@ Una aplicación de notas propia, rediseñada al estilo de Notas de macOS. Se abr
   <img src="./.github/shots/notes.gif" alt="Dos notas escritas, cada una en su pestaña" width="900">
 </p>
 
+### Photos
+
+En Archivos, haz clic derecho en una imagen y elige *Editar* para recortarla, enderezarla y girarla, ajustar su luz y su color, ponerle un filtro, dibujar encima, quitar objetos, desenfocar o cambiar el fondo o añadir una luz. Quitar objetos, el fondo y las luces usan modelos de IA que funcionan en tu equipo: la primera vez pregunta antes de descargarlos y dice cuánto ocupan, y tus imágenes nunca salen de él. *Volver al original* recupera la imagen de antes, incluso después de guardar.
+
 ### Chrome
 
 En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio firmado de Google, lo deja como navegador predeterminado y le da colores al estilo de Safari a través del tema GTK, en claro y oscuro. No toca tus perfiles de Chrome. Chrome conserva sus formas y botones, así que no es una copia de Safari. En ARM se queda tu navegador.

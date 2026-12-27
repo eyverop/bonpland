@@ -1,0 +1,32 @@
+[package]
+name = "bonpland-photos"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+# Everything about the pictures. It knows nothing of windows, so its tests need no desktop.
+[lib]
+name = "photos"
+path = "lib.rs"
+
+[[bin]]
+name = "bonpland-photos"
+path = "main.rs"
+
+[dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24"] }
+image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = { package = "gtk4", version = "0.10", features = ["v4_6"] }
+webkit6 = "0.5"
+glib = { version = "0.21", features = ["v2_72"] }
+futures-channel = "0.3"
+
+[features]
+test-driver = []

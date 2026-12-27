@@ -79,6 +79,10 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
   <img src="./.github/shots/notes.gif" alt="写两条笔记，每条各占一个标签页" width="900">
 </p>
 
+### Photos
+
+在“文件”中右键点击图片，选择“编辑”，即可裁剪、拉直和旋转，调整光线和颜色，添加滤镜，在上面绘图，移除物体，模糊或更换背景，以及添加光源。移除物体、背景和光源使用在你电脑上运行的 AI 模型：首次使用时，会先告知大小并询问是否下载，图片不会离开你的电脑。保存之后，仍可用“复原”恢复原图。
+
 ### Chrome
 
 在 64 位 PC（amd64）上，bonpland 从 Google 的签名软件源安装 Google Chrome，设为默认浏览器，并通过 GTK 主题赋予类似 Safari 的浅色与深色配色。它不会改动你的 Chrome 配置文件。Chrome 仍保留自己的形状和按钮，因此并不是 Safari 的复制品。ARM 上保留原有浏览器。

@@ -30,6 +30,10 @@ main() {
   notes_profile=/etc/apparmor.d/bonpland-notes
   notes_menu=$HOME/.config/global-menu/shortcuts/apps/bonpland-notes.json
   notes_before=$data/bonpland/text-editor # the application that opened text before Notes
+  photos_app=top.eyver.bonpland.Photos
+  photos_program=/usr/local/share/bonpland-photos
+  photos_profile=/etc/apparmor.d/bonpland-photos
+  photos_menu=$HOME/.config/global-menu/shortcuts/apps/bonpland-photos.json
   # What the last install left, to tell it from what the user changed: its settings, its extensions and the options of the theme.
   last=$data/bonpland/last
   setup=$data/bonpland/bonpland-setup # stays there for --restore, which has no copy of the sources
@@ -246,8 +250,9 @@ CSS
   done
   fc-cache -f "$data/fonts"
 
-  step "Installing Notes and VLC"
+  step "Installing Notes, Photos and VLC"
   add_notes
+  add_photos
   add_player
 
   step "Applying the settings"
@@ -407,6 +412,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   systemctl --user disable --now "${style_service##*/}" 2>/dev/null || true
   rm -rf "$style_service" "$data/bonpland/style.sh" "$data/bonpland/widgets.json" "$last"
   remove_notes
+  remove_photos
   remove_templates
   if [[ -x $setup ]]; then "$setup" icons --remove
   elif [[ -f $data/bonpland/icons.py ]]; then python3 "$data/bonpland/icons.py" --remove # of older versions
@@ -557,6 +563,40 @@ default_notes() { # Text opens in Notes instead of the editor of the system. Onc
   install -D -m 644 "$work/text-editor" "$notes_before"
 }
 
+add_photos() {
+  local known=
+  [[ -z $update || ! -e $last/photos ]] || known=1
+  [[ -z $known || ( -x $photos_program/bonpland-photos && -e /usr/local/share/applications/$photos_app.desktop ) ]] || return 0
+  if ! native_program bonpland-photos; then
+    failure "Could not obtain a verified copy of Photos. The previous installation was left in place."
+    return 0
+  fi
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libwebkitgtk-6.0-4 curl desktop-file-utils </dev/null >/dev/null || { failure "Photos was not installed."; return 0; }
+  sudo install -D -m 644 -t "$photos_program" "$source/photos/index.html" "$source"/{LICENSE,THIRD_PARTY_LICENSES.txt}
+  sudo install -m 755 "$work/bonpland-photos" "$photos_program/bonpland-photos.new"
+  sudo mv -f "$photos_program/bonpland-photos.new" "$photos_program/bonpland-photos"
+  sudo install -D -m 644 -t /usr/local/share/applications "$source/photos/$photos_app.desktop"
+  sudo install -D -m 644 -t /usr/local/share/icons/hicolor/scalable/apps "$source/photos/$photos_app.svg"
+  sudo update-desktop-database -q /usr/local/share/applications
+  if [[ -e /etc/apparmor.d/abi/4.0 ]]; then
+    sudo install -m 644 "$source/photos/apparmor" "$photos_profile"
+    sudo apparmor_parser -r "$photos_profile" 2>/dev/null || echo "    Photos will open after a restart."
+  fi
+  [[ -n $known && ! -e $photos_menu ]] || install -D -m 644 "$source/photos/global-menu.json" "$photos_menu"
+  mkdir -p "$last"
+  touch "$last/photos"
+
+  (( shell == 42 )) || return 0 # Files still uses GTK 3 on Ubuntu 22.04.
+  local modules=(/usr/lib/*/nautilus/extensions-3.0)
+  local module=${modules[0]}/libbonpland-files-old.so
+  [[ -z $known || ! -e $last/files-old || -e $module ]] || return 0
+  if [[ -d ${modules[0]} ]] && native_program bonpland-files-old; then
+    sudo install -m 644 "$work/bonpland-files-old" "$module.new"
+    sudo mv -f "$module.new" "$module"
+    touch "$last/files-old"
+  else warn "Files could not add Edit to the menu for photos."; fi
+}
+
 add_player() { # VLC, once: an update does not bring back one that the user removed.
   local mark=$data/bonpland/vlc
   [[ -z $update || ! -e $mark ]] || return 0
@@ -578,6 +618,16 @@ remove_notes() {
   sudo rm -rf "$notes_program" "$notes_profile" /usr/local/share/{"applications/$notes_app.desktop","icons/hicolor/scalable/apps/$notes_app.svg"}
   sudo update-desktop-database -q /usr/local/share/applications || true
   [[ ! -e $data/bonpland-notes ]] || echo "    Your notes stay in $data/bonpland-notes."
+}
+
+remove_photos() {
+  rm -f "$photos_menu"
+  rm -rf "$data/bonpland-photos/models"
+  [[ ! -e $data/bonpland-photos/originals ]] || echo "    Your original photos stay in $data/bonpland-photos/originals."
+  [[ ! -e $photos_profile ]] || sudo apparmor_parser -R "$photos_profile" 2>/dev/null || true
+  sudo rm -rf "$photos_program" "$photos_profile" /usr/local/share/{"applications/$photos_app.desktop","icons/hicolor/scalable/apps/$photos_app.svg"}
+  sudo rm -f /usr/lib/*/nautilus/extensions-3.0/libbonpland-files-old.so
+  sudo update-desktop-database -q /usr/local/share/applications || true
 }
 
 connect_flatpak() {
