@@ -358,6 +358,8 @@ def shell(mouse):
     js('[Main.overview.show()]')
     time.sleep(1)
     assert js('Main.overview.visible'), 'the overview does not open'
+    point(middle[0] + 1, middle[1]) # until it moves, GNOME 46 does not see the window under it
+    time.sleep(0.2)
     js("['PRESSED', 'RELEASED'].map(state => global.testPointer.notify_button(global.get_current_time() * 1000, 2, imports.gi.Clutter.ButtonState[state]))")
     mouse.click(held=0.02)
     time.sleep(0.4)
