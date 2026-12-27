@@ -22,3 +22,9 @@ codegen-units = 8
 panic = "abort"
 strip = true
 opt-level = "s"
+
+# Small, always-on programs can afford full LTO without rebuilding GTK.
+[profile.compact]
+inherits = "release"
+lto = true
+codegen-units = 1
