@@ -1,0 +1,54 @@
+import Clutter from 'gi://Clutter';
+import Meta from 'gi://Meta';
+import * as Background from 'resource:///org/gnome/shell/ui/background.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {WorkspaceBackground} from 'resource:///org/gnome/shell/ui/workspace.js';
+import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {Snip} from './snip.js';
+import {Scroll} from './scroll.js';
+
+export default class Bonpland extends Extension {
+  enable() {
+    // Mission Control: the windows spread over the wallpaper, instead of over a smaller copy of it.
+    this._injections = new InjectionManager();
+    this._injections.overrideMethod(WorkspaceBackground.prototype, '_updateBorderRadius', original => function () {
+      original.call(this);
+      this._bin.opacity = 0;
+      this.style = 'box-shadow: none; background-color: transparent;';
+    });
+    this._build();
+    this._changed = Main.layoutManager.connect('monitors-changed', () => { this._clear(); this._build(); });
+    this._parts = [new Snip(this), new Scroll(this)];
+    this._parts.forEach(part => part.enable());
+  }
+
+  disable() {
+    this._parts.forEach(part => part.disable());
+    this._parts = null;
+    Main.layoutManager.disconnect(this._changed);
+    this._injections.clear();
+    this._injections = null;
+    this._clear();
+    this._placeOsd(Clutter.ActorAlign.CENTER, Clutter.ActorAlign.END);
+  }
+
+  _build() {
+    this._wallpaper = new Meta.BackgroundGroup();
+    Main.layoutManager.overviewGroup.insert_child_at_index(this._wallpaper, 0);
+    this._managers = Main.layoutManager.monitors.map((_, monitorIndex) => new Background.BackgroundManager({container: this._wallpaper, monitorIndex}));
+    this._placeOsd(Clutter.ActorAlign.END, Clutter.ActorAlign.START);
+  }
+
+  _clear() {
+    this._managers.forEach(manager => manager.destroy());
+    this._wallpaper.destroy();
+    this._managers = this._wallpaper = null;
+  }
+
+  _placeOsd(x, y) { // volume and brightness
+    for (const osd of Main.osdWindowManager._osdWindows) {
+      osd.x_align = x;
+      osd.y_align = y;
+    }
+  }
+}

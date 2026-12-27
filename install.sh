@@ -34,6 +34,9 @@ main() {
     libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi imagemagick \
     gnome-tweaks gnome-shell-extension-manager gnome-sushi </dev/null >/dev/null
 
+  source=${BONPLAND_SOURCE:-$work/bonpland} # the tests use their own copy
+  [[ -d $source ]] || git clone -q --depth 1 https://github.com/eyverop/bonpland.git "$source"
+
   backup=$data/bonpland/backup-$(date +%Y%m%d-%H%M%S)
   say "Saving your current settings in $backup"
   mkdir -p "$backup"
@@ -188,60 +191,9 @@ add_extension() { # UUID [GITHUB_REPO used when extensions.gnome.org has no buil
 
 add_own_extension() { # What no other extension does. GNOME 42 loads extensions in another way, and keeps its own look here.
   (( shell >= 45 )) || return 0
-  local dir=$data/gnome-shell/extensions/bonpland@eyverop
-  mkdir -p "$dir"
-  echo '{"uuid": "bonpland@eyverop", "name": "bonpland", "description": "Mission Control over the whole wallpaper, volume in the corner.", "url": "https://github.com/eyverop/bonpland", "shell-version": ["'"$shell"'"]}' > "$dir/metadata.json"
-  echo '.osd-window { margin: 40px 12px; }' > "$dir/stylesheet.css"
-  cat > "$dir/extension.js" <<'JS'
-import Clutter from 'gi://Clutter';
-import Meta from 'gi://Meta';
-import * as Background from 'resource:///org/gnome/shell/ui/background.js';
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {WorkspaceBackground} from 'resource:///org/gnome/shell/ui/workspace.js';
-import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
-
-export default class Bonpland extends Extension {
-  enable() {
-    // Mission Control: the windows spread over the wallpaper, instead of over a smaller copy of it.
-    this._injections = new InjectionManager();
-    this._injections.overrideMethod(WorkspaceBackground.prototype, '_updateBorderRadius', original => function () {
-      original.call(this);
-      this._bin.opacity = 0;
-      this.style = 'box-shadow: none; background-color: transparent;';
-    });
-    this._build();
-    this._changed = Main.layoutManager.connect('monitors-changed', () => { this._clear(); this._build(); });
-  }
-
-  disable() {
-    Main.layoutManager.disconnect(this._changed);
-    this._injections.clear();
-    this._injections = null;
-    this._clear();
-    this._placeOsd(Clutter.ActorAlign.CENTER, Clutter.ActorAlign.END);
-  }
-
-  _build() {
-    this._wallpaper = new Meta.BackgroundGroup();
-    Main.layoutManager.overviewGroup.insert_child_at_index(this._wallpaper, 0);
-    this._managers = Main.layoutManager.monitors.map((_, monitorIndex) => new Background.BackgroundManager({container: this._wallpaper, monitorIndex}));
-    this._placeOsd(Clutter.ActorAlign.END, Clutter.ActorAlign.START);
-  }
-
-  _clear() {
-    this._managers.forEach(manager => manager.destroy());
-    this._wallpaper.destroy();
-    this._managers = this._wallpaper = null;
-  }
-
-  _placeOsd(x, y) { // volume and brightness
-    for (const osd of Main.osdWindowManager._osdWindows) {
-      osd.x_align = x;
-      osd.y_align = y;
-    }
-  }
-}
-JS
+  rm -rf "$data/gnome-shell/extensions/bonpland@eyverop"
+  mkdir -p "$data/gnome-shell/extensions"
+  cp -r "$source/extension" "$data/gnome-shell/extensions/bonpland@eyverop"
   extensions+=(bonpland@eyverop)
 }
 
