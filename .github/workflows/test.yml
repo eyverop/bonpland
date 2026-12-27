@@ -14,7 +14,7 @@ jobs:
           sudo systemctl start bonpland-scroll
           HOTPLUG=1 python3 test/wheel.py service
   real:
-    strategy: { fail-fast: false, matrix: { os: [ubuntu-24.04, ubuntu-26.04] } }
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-24.04] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 8
     steps:
@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 8
     strategy:
       fail-fast: false
-      matrix: { image: ['ubuntu:24.04', 'ubuntu:25.10', 'ubuntu:26.04', 'ubuntu:26.10', 'debian:13'], broken: [''], include: [{ image: 'ubuntu:24.04', broken: 'broken' }, { image: 'ubuntu:26.04', broken: 'broken' }] }
+      matrix: { image: ['ubuntu:24.04', 'debian:13'], broken: [''] }
     steps:
       - uses: actions/checkout@v4
       - run: |

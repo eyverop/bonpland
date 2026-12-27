@@ -153,10 +153,14 @@ export class Scroll {
     const seat = (Clutter.get_default_backend?.() ?? global.stage.get_context().get_backend()).get_default_seat(); // the second one, since GNOME 51
     if (!visible)
       seat.inhibit_unfocus(); // without a pointer, the window under it would not get the wheel
-    if (tracker.inhibit_cursor_visibility) // GNOME 49
+    if (tracker.inhibit_cursor_visibility) { // GNOME 49
       visible ? tracker.uninhibit_cursor_visibility() : tracker.inhibit_cursor_visibility();
-    else
+    } else {
+      tracker.disconnectObject(this);
       tracker.set_pointer_visible(visible);
+      if (!visible) // the wheel itself brings it back
+        tracker.connectObject('visibility-changed', () => tracker.get_pointer_visible() && tracker.set_pointer_visible(false), this);
+    }
     if (visible)
       seat.uninhibit_unfocus();
   }
