@@ -1,6 +1,7 @@
 /* Golden Gate, light: measured on the screenshots of macOS 27. */
 @define-color bp_window #ffffff;
 @define-color bp_sidebar #ededec;
+@define-color bp_tabs #e7e8ec;
 @define-color bp_select_gray #d7d7d6;
 @define-color bp_fg rgba(0, 0, 0, 0.85);
 @define-color bp_dim rgba(0, 0, 0, 0.50);

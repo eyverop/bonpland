@@ -23,6 +23,8 @@ window.background placessidebar.sidebar.sidebar {
 /* Toolbar: 52 points, flat, with glass circles and capsules on it. */
 headerbar, headerbar:backdrop { min-height: 52px; padding: 0 4px; background-image: none; box-shadow: none; border: none; }
 .content-pane headerbar, .content-pane .top-bar headerbar, window.csd > headerbar, window.csd headerbar.titlebar { background-color: transparent; }
+/* Chrome paints its tab strip with the background of this bar and nothing behind it. */
+window.chromium.chromium headerbar.titlebar { background-color: @bp_tabs; }
 headerbar windowtitle .title, headerbar label.title { font-weight: bold; font-size: 1.1em; }
 headerbar button:not(.close):not(.minimize):not(.maximize):not(.suggested-action):not(.destructive-action),
 headerbar menubutton > button, headerbar splitbutton > button, headerbar splitbutton > menubutton > button {

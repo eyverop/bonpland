@@ -23,6 +23,7 @@ if part == 'client':  # two windows of two applications; the entry of the first 
     if title == 'square':  # as Chrome: red up to its corners, which it does not round
         css = Gtk.CssProvider(); css.load_from_string('window, window * { background: #f00; border-radius: 0; }')
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 900); entry.set_visible(False); window.set_decorated(False)
+    if title == 'tabs': entry.set_visible(False); window.add_css_class('chromium'); window.set_titlebar(Gtk.HeaderBar(show_title_buttons=False))  # the names that Chrome looks up in GTK
     window.present(); GLib.MainLoop().run()
 
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
@@ -106,6 +107,12 @@ if part == 'style':
     ev(f'(() => {{ const w = {square}; try {{ w.maximize(3); }} catch {{ w.maximize(); }} }})()'); look('also when it fills the screen', 'corners-maximized', round_)
     ev(f'{square}.make_fullscreen()'); look('and square in full screen', 'corners-fullscreen', sharp)
     ev(f'{square}.unmake_fullscreen()'); look('and round again', 'corners-back', round_)
+
+    subprocess.Popen([sys.executable, __file__, 'client', 'tabs'], env=dict(os.environ, WAYLAND_DISPLAY='wayland-0', GDK_DEBUG='no-portals', GTK_A11Y='none'))
+    tabs = square.replace('square', 'tabs'); until('a window with the names of Chrome opens', f'!!{tabs}', 40); ev(f'{tabs}.activate(global.get_current_time())'); time.sleep(1.5); shot('tabs')
+    x, y, w = ev(f'(() => {{ const r = {tabs}.get_frame_rect(); return [r.x, r.y, r.width]; }})()'); picture = GdkPixbuf.Pixbuf.new_from_file('/out/windows-tabs.png')
+    at = (y + 12) * picture.get_rowstride() + (x + w // 3) * picture.get_n_channels(); strip = tuple(picture.get_pixels()[at:at + 3])
+    check('the tab strip of Chrome is painted', any(max(abs(a - b) for a, b in zip(strip, c)) < 4 for c in ((0xe7, 0xe8, 0xec), (0x24, 0x25, 0x29))), strip)
 
     settings, cover = Gio.Settings.new('org.gnome.desktop.interface'), 'Main.layoutManager.screenTransition'
     before = settings.get_string('color-scheme')
