@@ -62,7 +62,7 @@ On a fresh Debian 13 with GNOME, the [Debian setup guide (Spanish)](DEBIAN-ES.md
 | Control Center | Quick settings arranged like the Control Center of macOS |
 | Dock | Animated, with Files, Notes, Chrome, Terminal, Downloads, Trash and the grid of applications |
 | Widgets | Calendar, clock, battery and weather on the desktop, which turn into glass while you work in a window. The weather appears when GNOME Weather has a city. A right click removes one |
-| Applications | Files, Settings, System Monitor and the other GTK 4 windows with the shapes and colours of macOS 27, light and dark |
+| Applications | Files, Settings, System Monitor and the other GTK 4 windows with the shapes and colours of macOS 27, light and dark. VLC is installed too |
 | Windows | Buttons on the left, rounded corners in every application, lamp effect when minimizing, Mission Control, search with <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Space</kbd> |
 | Extras | Clipboard history, window layouts, a link with your phone, scrolling with the wheel button, new documents from Files |
 | Also themed | Login screen, Flatpak applications, the terminal, volume in the top right corner; the space bar previews a file. Every variant of the theme is in Tweaks |
@@ -73,7 +73,7 @@ On a fresh Debian 13 with GNOME, the [Debian setup guide (Spanish)](DEBIAN-ES.md
 
 ### Notes
 
-A notes app of its own, restyled after the Notes of macOS. It opens where you left it, even after a crash, and never asks to save. Folders, tags, checklists, tables, pictures, drawing with pen, pencil, marker and eraser, search, and `.txt` files. Everything stays on your computer.
+A notes app of its own, restyled after the Notes of macOS. It opens where you left it, even after a crash, and never asks to save. Folders, tags, checklists, tables, pictures, drawing with pen, pencil, marker and eraser, search, and `.txt` files, which open in it instead of the text editor of the system. Everything stays on your computer.
 
 <p align="center">
   <img src="./.github/shots/notes.gif" alt="Writing two notes, each one in its tab" width="900">
@@ -200,7 +200,7 @@ Before it changes a setting, it saves all of them in `~/.local/share/bonpland/ba
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
-Your previous default browser comes back; Chrome and its data stay installed.
+Your previous default browser and text editor come back; Chrome with its data and VLC stay installed.
 
 It also puts back Ubuntu's login screen and removes Notes, but not what you wrote in it, the templates that are still empty and the ports that it opened in the firewall for the phone. Then log out and back in. The extensions, themes, icons and packages stay on the disk, unused.
 

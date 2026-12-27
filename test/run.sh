@@ -48,6 +48,12 @@ launcher() { printf '%s\n' '[Desktop Entry]' Type=Application "Name=$1" "${@:2}"
 launcher google-chrome 'Exec=/usr/bin/google-chrome-stable %U' '[Desktop Action new-private-window]' 'Exec=/usr/bin/google-chrome-stable --incognito'
 launcher com.brave.Browser 'Exec=/usr/bin/flatpak run --command=brave com.brave.Browser --enable-features=Mine @@u %U @@'
 launcher chromium 'Exec=/usr/bin/chromium %U'
+# Text opens in the editor of the system, and Markdown in one that the user chose.
+launcher org.gnome.TextEditor 'Exec=/usr/bin/true %U' 'MimeType=text/plain;'
+launcher mine-markdown 'Exec=/usr/bin/true %U' 'MimeType=text/markdown;'
+sudo update-desktop-database -q /usr/share/applications 2>/dev/null || true
+gio mime text/plain org.gnome.TextEditor.desktop >/dev/null; gio mime text/markdown mine-markdown.desktop >/dev/null
+opens() { LC_ALL=C gio mime "$1" | sed -n '1s/.*: //p'; }
 
 dock=~/.local/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com # what matters here is its style file
 mkdir -p "$dock"; echo mine > "$dock/stylesheet.css"
@@ -288,6 +294,9 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
   done
 fi
 bash "$here/gtk.sh" || bad=1
+[[ $(opens text/plain) == top.eyver.bonpland.Notes.desktop ]] || fail "text opens in $(opens text/plain)"
+[[ $(opens text/markdown) == mine-markdown.desktop ]] || fail "the application that the user chose for Markdown is now $(opens text/markdown)"
+command -v vlc >/dev/null || fail "VLC is not installed"
 notes_dir=/usr/local/share/bonpland-notes
 cmp "$notes_dir/index.html" "$here/../notes/index.html"
 cmp "$notes_dir/bonpland-notes" "$here/../dist/bonpland-notes-x86_64"
@@ -366,5 +375,6 @@ left=$(find ~/.local/share/{dbus-1,applications,nautilus-python} -iname "*gsconn
 [[ -z $left ]] || fail "GSConnect left $left"
 [[ ! -e /usr/local/share/bonpland-notes && ! -e /usr/local/share/applications/top.eyver.bonpland.Notes.desktop && ! -e /etc/apparmor.d/bonpland-notes ]] || fail "Notes is still there"
 [[ -s ~/.local/share/bonpland-notes/notes.db ]] || fail "the notes of the user are gone"
+[[ $(opens text/plain) == org.gnome.TextEditor.desktop && $(opens text/markdown) == mine-markdown.desktop ]] || fail "after restoring, text opens in $(opens text/plain)"
 (( bad == 0 )) || fail "see above"
 echo "OK $(gnome-shell --version)"

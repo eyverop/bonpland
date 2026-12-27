@@ -62,7 +62,7 @@ Con un Debian 13 y GNOME recién instalado, la [posinstalación de Debian](DEBIA
 | Centro de control | Los ajustes rápidos ordenados como el Centro de control de macOS |
 | Dock | Animado, con Archivos, Notes, Chrome, Terminal, Descargas, Papelera y la cuadrícula de aplicaciones |
 | Widgets | Calendario, reloj, batería y tiempo en el escritorio, que se vuelven de vidrio mientras trabajas en una ventana. El tiempo aparece cuando GNOME Meteo tiene una ciudad. Con el clic derecho se quitan |
-| Aplicaciones | Archivos, Configuración, Monitor del sistema y las demás ventanas GTK 4 con las formas y los colores de macOS 27, en claro y oscuro |
+| Aplicaciones | Archivos, Configuración, Monitor del sistema y las demás ventanas GTK 4 con las formas y los colores de macOS 27, en claro y oscuro. También se instala VLC |
 | Ventanas | Botones a la izquierda, esquinas redondeadas en todas las aplicaciones, efecto lámpara al minimizar, Mission Control y buscador con <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Espacio</kbd> |
 | Además | Historial del portapapeles, diseños de ventanas, conexión con el teléfono, desplazamiento con la rueda y documentos nuevos desde Archivos |
 | También | Pantalla de inicio de sesión, aplicaciones Flatpak, la terminal y el volumen en la esquina superior derecha; la barra espaciadora previsualiza un archivo. Todas las variantes del tema están en Retoques |
@@ -73,7 +73,7 @@ Con un Debian 13 y GNOME recién instalado, la [posinstalación de Debian](DEBIA
 
 ### Notes
 
-Una aplicación de notas propia, rediseñada al estilo de Notas de macOS. Se abre donde la dejaste, incluso tras un cierre inesperado, y nunca pregunta si quieres guardar. Carpetas, etiquetas, listas de tareas, tablas, imágenes, dibujo con pluma, lápiz, marcador y borrador, búsqueda y archivos `.txt`. Todo se queda en tu equipo.
+Una aplicación de notas propia, rediseñada al estilo de Notas de macOS. Se abre donde la dejaste, incluso tras un cierre inesperado, y nunca pregunta si quieres guardar. Carpetas, etiquetas, listas de tareas, tablas, imágenes, dibujo con pluma, lápiz, marcador y borrador, búsqueda y archivos `.txt`, que se abren en ella y no en el editor de texto del sistema. Todo se queda en tu equipo.
 
 <p align="center">
   <img src="./.github/shots/notes.gif" alt="Dos notas escritas, cada una en su pestaña" width="900">
@@ -200,7 +200,7 @@ Antes de cambiar un ajuste los guarda todos en `~/.local/share/bonpland/backup-<
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
-Vuelve tu navegador predeterminado anterior; Chrome y sus datos se quedan instalados.
+Vuelven tu navegador y tu editor de texto predeterminados de antes; Chrome, con sus datos, y VLC se quedan instalados.
 
 También devuelve la pantalla de inicio de sesión de Ubuntu y quita Notes, pero no lo que escribiste en ella, las plantillas que sigan vacías y los puertos que abrió en el cortafuegos para el teléfono. Después cierra la sesión y vuelve a entrar. Las extensiones, los temas, los iconos y los paquetes se quedan en el disco, sin usarse.
 
