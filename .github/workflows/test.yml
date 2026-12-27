@@ -51,3 +51,12 @@ jobs:
       - run: |
           docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" desktop /sbin/init
           docker exec desktop bash /repo/test/update.sh
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: { image: ['ubuntu:22.04', 'ubuntu:24.04', 'ubuntu:25.10', 'ubuntu:26.04', 'ubuntu:26.10', 'debian:13'] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD:/repo:ro" ${{ matrix.image }} bash /repo/test/chrome.sh

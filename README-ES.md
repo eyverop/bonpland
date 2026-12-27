@@ -1,59 +1,92 @@
-<p align="center"><img src="./.github/desktop.png" alt="Escritorio de Ubuntu después de ejecutar bonpland: fondo MacTahoe, barra superior transparente y dock animado" width="100%"></p>
+<p align="center">
+  <img src="./.github/banner-es.png" alt="bonpland: el aspecto de macOS 27 Golden Gate para Ubuntu y Debian" width="100%">
+</p>
 
-# bonpland
+<p align="center">
+  <b>Tu Ubuntu, después de una línea.</b><br>
+  <i>El aspecto de macOS 27 Golden Gate para Ubuntu y Debian con GNOME: escritorio, Notes, Chrome y los atajos de cada día.</i><br>
+  <sub><a href="https://eyver.top/p/bonpland/">Web</a></sub>
+</p>
 
-El aspecto de macOS Tahoe en Ubuntu, con una línea.
+<p align="center">
+  <a href="#instalar">Instalar</a> ·
+  <a href="#qué-hace">Qué hace</a> ·
+  <a href="#actualizar">Actualizar</a> ·
+  <a href="#compatibilidad">Compatibilidad</a> ·
+  <a href="#volver-atrás">Volver atrás</a> ·
+  <a href="#límites">Límites</a> ·
+  <a href="#créditos-y-licencias">Créditos</a>
+</p>
 
-<sub>[English](README.md) · Español · [中文](README-ZH.md)</sub>
+<p align="center"><sub><a href="README.md">English</a> · Español · <a href="README-ZH.md">中文</a></sub></p>
+
+<p align="center">
+  <img src="./.github/shots/desktop.jpg" alt="El escritorio de Ubuntu 26.04 después de bonpland: fondo Golden Gate, widgets, barra superior transparente y dock" width="900">
+</p>
 
 ## Instalar
 
-Abre una terminal en tu escritorio de Ubuntu y ejecuta:
+Abre una terminal en tu escritorio y ejecuta:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash
 ```
 
-Pide tu contraseña una vez. Cuando todo está instalado, el equipo se reinicia a los 20 segundos: guarda antes tu trabajo o pulsa <kbd>Ctrl</kbd>+<kbd>C</kbd> para reiniciar más tarde. Si algo falla, lo dice y no reinicia.
+Pide tu contraseña una vez, muestra su banner y trabaja solo. Al final el equipo se reinicia a los 20 segundos: guarda antes tu trabajo o pulsa <kbd>Ctrl</kbd>+<kbd>C</kbd> para reiniciar más tarde. Si algo falla, dice qué y no reinicia.
 
-La primera vez empieza por copiar todo el sistema con Timeshift, y eso puede tardar varios minutos. Si en el disco no cabe la copia, lo dice y sigue sin ella.
+La primera vez copia todo el sistema con Timeshift, y eso puede tardar varios minutos. Si en el disco no cabe, lo dice y sigue sin la copia.
 
-¿Acabas de instalar Debian 13 con GNOME? La [posinstalación de Debian](DEBIAN-ES.md) prepara APT, códecs, Flathub y aplicaciones, y ejecuta este mismo instalador para aplicar el aspecto Mac.
+También instala Google Chrome y lo deja como navegador predeterminado. Para conservar el tuyo:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | BONPLAND_SKIP_CHROME=1 bash
+```
+
+Con un Debian 13 y GNOME recién instalado, la [posinstalación de Debian](DEBIAN-ES.md) prepara además APT, códecs, Flathub y aplicaciones, y después ejecuta este mismo instalador.
 
 ## Qué hace
 
-Parte de la configuración de [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg), de Datastream, con los valores leídos de la pantalla, y después se acerca a macOS más que el video:
-
-| Parte | Resultado |
+| Parte | Lo que queda |
 |---|---|
-| Extensiones | User Themes, Blur my Shell, Search Light, Dash2Dock Animated, Compiz alike magic lamp effect, Clipboard Indicator, Tiling Shell, GSConnect y una pequeña propia en GNOME 46 y posteriores. Ubuntu Dock queda apagado |
-| Barra superior | Menú del sistema y menús de la aplicación a la izquierda, reloj a la derecha y avisos en la esquina superior derecha. Lo hacen Kiwi, Kiwi Menu y Global Menu |
-| Menús | De vidrio, justo debajo de su título, con el acento bajo el cursor y los atajos en símbolos: <kbd>⌃</kbd> Ctrl, <kbd>⌥</kbd> Alt, <kbd>⇧</kbd> Mayús, <kbd>⌘</kbd> Super |
-| Ventanas | Cerrar, minimizar y maximizar a la izquierda. Se abren con un fundido rápido y se minimizan hacia su icono del dock. <kbd>Alt</kbd>+<kbd>Tab</kbd> muestra una fila de aplicaciones |
-| Mission Control | Las ventanas se reparten sobre todo el fondo, no sobre una copia más pequeña |
-| Volumen y brillo | En la esquina superior derecha, no sobre el dock |
-| Tema | Shell `MacTahoe-Light`, aplicaciones `MacTahoe-Dark-solid`, y las versiones de GTK 4 y Firefox, con acento azul |
-| Claro y oscuro | El tema y los iconos siguen el interruptor Estilo oscuro del escritorio |
-| Barra de recorte | <kbd>Super</kbd>+<kbd>Mayús</kbd>+<kbd>S</kbd> abre una barra de vidrio: recorta un rectángulo, una forma libre, una ventana o la pantalla, dibuja encima, graba, toma un color o copia el texto de una imagen. Los recortes se copian y se guardan al momento |
-| Notes | Se abre donde la dejaste: las mismas pestañas y el mismo texto, incluso tras un cierre inesperado, y nunca pregunta si quieres guardar. Tiene carpetas, etiquetas, listas de tareas, tablas, imágenes y búsqueda, y edita archivos `.txt`. Todo se queda en tu equipo |
-| Portapapeles | <kbd>Super</kbd>+<kbd>V</kbd> muestra, junto al puntero, los últimos 25 textos e imágenes que copiaste. Elige uno para pegarlo y fija los que necesites. Solo lo que fijas se escribe en el disco, como texto sin cifrar, y no se guarda lo que un gestor de contraseñas marca como secreto |
-| Diseños de ventanas | <kbd>Super</kbd>+<kbd>Z</kbd> abre el menú de la ventana con mitades, tercios, cuartos y más. También puedes arrastrar una ventana a un lado, a una esquina o arriba |
-| Teléfono | Archivos, notificaciones y portapapeles compartidos con tu teléfono, explicado [abajo](#tu-teléfono) |
-| Rueda | Haz clic con la rueda y mueve el ratón para desplazarte, como en Windows, en cualquier ventana. Otro clic o <kbd>Escape</kbd> lo detiene. Los navegadores usan el suyo |
-| Nuevo documento | Clic derecho en Archivos: texto, Word y Excel |
-| Terminal | Los colores del tema y un fondo algo transparente, en vez del morado de Ubuntu |
-| Escritorio | Sin la carpeta personal, con los iconos nuevos desde la derecha. La barra espaciadora previsualiza un archivo en Archivos |
-| Resto del tema | Todas sus variantes, para elegir en Retoques: clara y oscura, sólida, 9 acentos, 2 estilos de botones de ventana y el esquema Nord. También la pantalla de inicio de sesión, LibreWolf, Floorp, las aplicaciones Flatpak y Dash to Dock, si los tienes |
-| Iconos y cursor | `MacTahoe-dark` y `MacTahoe` |
-| Fondo | MacTahoe, que cambia entre día y noche con los estilos claro y oscuro |
-| Fuente | SF Pro Display 11 en sus cuatro grosores, y SF Mono en la terminal |
-| Dock | Archivos, Visor de imágenes, Videos, Calendario, Firefox, Shotwell, Terminal y Monitor del sistema, si los tienes, más Descargas y Papelera. Apps abre la cuadrícula de aplicaciones, los iconos rebotan al abrirse, un punto marca las abiertas y Calendario muestra la fecha de hoy |
+| Aspecto | Tema MacTahoe para la shell, GTK y Firefox, sus iconos y cursor, SF Pro y SF Mono, y acento azul. Claro y oscuro siguen el interruptor Estilo oscuro |
+| Fondo | Un fondo Golden Gate propio, claro y oscuro |
+| Barra superior | Menú del sistema y menús de la aplicación a la izquierda, reloj y avisos a la derecha, menús de vidrio |
+| Centro de control | Los ajustes rápidos ordenados como el Centro de control de macOS |
+| Dock | Animado, con Archivos, Notes, Chrome, Terminal, Descargas, Papelera y la cuadrícula de aplicaciones |
+| Widgets | Calendario, reloj, batería y tiempo en el escritorio, que se vuelven de vidrio mientras trabajas en una ventana. El tiempo aparece cuando GNOME Meteo tiene una ciudad. Con el clic derecho se quitan |
+| Aplicaciones | Archivos, Configuración, Monitor del sistema y las demás ventanas GTK 4 con las formas y los colores de macOS 27, en claro y oscuro |
+| Ventanas | Botones a la izquierda, efecto lámpara al minimizar, Mission Control y buscador con <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Espacio</kbd> |
+| Además | Historial del portapapeles, diseños de ventanas, conexión con el teléfono, desplazamiento con la rueda y documentos nuevos desde Archivos |
+| También | Pantalla de inicio de sesión, aplicaciones Flatpak, la terminal y el volumen en la esquina superior derecha; la barra espaciadora previsualiza un archivo. Todas las variantes del tema están en Retoques |
 
-El buscador, equivalente a Spotlight, se abre con <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Espacio</kbd>.
+<p align="center">
+  <img src="./.github/shots/settings.png" alt="Configuración de GNOME con el aspecto de Ajustes del Sistema de macOS 27" width="760">
+</p>
 
-### Atajos
+### Notes
 
-Los de Windows 11. Si ya usas alguna de estas teclas en un atajo tuyo, se queda el tuyo.
+Una aplicación de notas propia, rediseñada al estilo de Notas de macOS. Se abre donde la dejaste, incluso tras un cierre inesperado, y nunca pregunta si quieres guardar. Carpetas, etiquetas, listas de tareas, tablas, imágenes, dibujo con pluma, lápiz, marcador y borrador, búsqueda y archivos `.txt`. Todo se queda en tu equipo.
+
+<p align="center">
+  <img src="./.github/shots/notes.jpg" alt="Notes con una lista de notas, tareas y una tabla" width="900">
+</p>
+
+### Chrome
+
+En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio firmado de Google, lo deja como navegador predeterminado y le da colores al estilo de Safari a través del tema GTK, en claro y oscuro. No toca tus perfiles de Chrome. Chrome conserva sus formas y botones, así que no es una copia de Safari. En ARM se queda tu navegador.
+
+### Barra de recorte
+
+<kbd>Super</kbd>+<kbd>Mayús</kbd>+<kbd>S</kbd> abre una barra de vidrio: recorta un rectángulo, una forma libre, una ventana o la pantalla, dibuja encima, graba, toma un color o copia el texto de una imagen. Cada recorte se copia y se guarda al momento.
+
+### Ventanas y diseños
+
+<kbd>Super</kbd>+<kbd>Z</kbd> ofrece mitades, tercios, cuartos y más; también puedes arrastrar una ventana a un lado o a una esquina. <kbd>Super</kbd>+<kbd>Tab</kbd> reparte todas las ventanas sobre el fondo, y al minimizar entran en su icono del dock.
+
+<details>
+<summary><b>Atajos</b></summary>
+
+Los de Windows 11. Si ya usas una tecla en un atajo tuyo, se queda el tuyo.
 
 | Teclas | Acción |
 |---|---|
@@ -74,6 +107,8 @@ Los de Windows 11. Si ya usas alguna de estas teclas en un atajo tuyo, se queda 
 
 En 22.04, <kbd>Super</kbd>+<kbd>A</kbd>, <kbd>Super</kbd>+<kbd>X</kbd>, <kbd>Mayús</kbd> con un número y <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>F4</kbd> no hacen esto.
 
+</details>
+
 ### Tu teléfono
 
 1. Instala KDE Connect en el teléfono, conéctalo a la misma red que el equipo y ábrelo.
@@ -82,7 +117,8 @@ En 22.04, <kbd>Super</kbd>+<kbd>A</kbd>, <kbd>Super</kbd>+<kbd>X</kbd>, <kbd>May
 
 Se comparte todo lo que copias, también las contraseñas. Para evitarlo, apaga el portapapeles en los ajustes de GSConnect, dentro de los ajustes rápidos de la barra superior. Si ya tenías KDE Connect en el equipo, se queda y esto no se instala.
 
-### Otras opciones del tema
+<details>
+<summary><b>Opciones del tema</b></summary>
 
 Algunas opciones del [tema MacTahoe](https://github.com/vinceliuice/MacTahoe-gtk-theme) se excluyen entre sí, y ahí manda el video. Para elegir otra, añádela después de `-s --`:
 
@@ -101,6 +137,8 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 | `-f` | Color de acento fijo |
 | `-HD` | Tamaños para pantallas de alta definición |
 
+</details>
+
 ## Actualizar
 
 Esta línea trae la última versión del tema, los iconos y las extensiones, y lo nuevo de bonpland:
@@ -109,7 +147,7 @@ Esta línea trae la última versión del tema, los iconos y las extensiones, y l
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --update
 ```
 
-Conserva lo que hayas cambiado: ajustes, colores, el dock, las extensiones, atajos y plantillas que apagaste o quitaste y tus preferencias de Firefox. Vuelve a usar las opciones del tema que elegiste. La línea de instalación hace lo contrario: lo deja todo como el primer día.
+Conserva lo que hayas cambiado: ajustes, colores, el dock, los atajos, plantillas y extensiones que apagaste o quitaste, las opciones del tema y tus preferencias de Firefox. No reinstala un Chrome que quitaste ni cambia tu navegador predeterminado. Si instalaste bonpland antes de que trajera Chrome, actualizar no lo añade: ejecuta la línea de instalación, que lo deja todo como el primer día.
 
 ## Compatibilidad
 
@@ -117,7 +155,7 @@ Cada cambio se instala en estas versiones en un contenedor limpio, donde arranca
 
 | Sistema | GNOME | Resultado | Descarga |
 |---|---|---|---|
-| 22.04 LTS | 42 | Sin reloj a la derecha, menú del sistema, menús de la aplicación, Mission Control ni volumen en la esquina. La barra de recorte es la de GNOME, el portapapeles solo guarda texto, que se pega con <kbd>Ctrl</kbd>+<kbd>V</kbd>, y la rueda solo desplaza en los navegadores | [ISO, 4,8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 22.04 LTS | 42 | Sin widgets de escritorio, reloj a la derecha, menú del sistema, menús de la aplicación, Mission Control ni volumen en la esquina. La barra de recorte es la de GNOME, el portapapeles solo guarda texto, que se pega con <kbd>Ctrl</kbd>+<kbd>V</kbd>, y la rueda solo desplaza en los navegadores | [ISO, 4,8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
 | 24.04 LTS | 46 | Todo menos los menús de la aplicación. En Archivos, el clic de la rueda también abre el archivo que tenga debajo, y el menú no permite enviar al teléfono | [ISO, 6,3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | Todo. Canonical ya no actualiza esta versión | [ISO, 5,7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | Todo | [ISO, 6,5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
@@ -138,6 +176,8 @@ Antes de cambiar un ajuste los guarda todos en `~/.local/share/bonpland/backup-<
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
+Vuelve tu navegador predeterminado anterior; Chrome y sus datos se quedan instalados.
+
 También devuelve la pantalla de inicio de sesión de Ubuntu y quita Notes, pero no lo que escribiste en ella, las plantillas que sigan vacías y los puertos que abrió en el cortafuegos para el teléfono. Después cierra la sesión y vuelve a entrar. Las extensiones, los temas, los iconos y los paquetes se quedan en el disco, sin usarse.
 
 La pantalla de inicio de sesión es una para todo el equipo, así que los demás usuarios también la ven. En Ubuntu 22.04 y 24.04 comparte el estilo con el escritorio, así que también cambian su barra superior y sus menús. Cuando Ubuntu actualiza su propio tema, esa pantalla vuelve a la normal: ejecuta la línea de actualizar para cambiarla.
@@ -152,9 +192,17 @@ sudo timeshift --restore
 
 Elige la copia llamada «Before bonpland» y acepta las opciones que propone. Para borrar las copias y recuperar su espacio: `sudo timeshift --delete-all`.
 
-## Créditos
+## Límites
+
+- Es un parecido, no macOS. Los menús, las ventanas y las aplicaciones siguen siendo de GNOME.
+- Google Chrome necesita amd64. Cada cambio se prueba también con él en las cinco versiones de Ubuntu y en Debian 13.
+- Las imágenes salen de las pruebas automáticas. No se ha probado en un equipo físico.
+
+## Créditos y licencias
 
 El aspecto es obra de otras personas y se descarga de sus propias páginas al ejecutar el script: [tema MacTahoe](https://github.com/vinceliuice/MacTahoe-gtk-theme) e [iconos](https://github.com/vinceliuice/MacTahoe-icon-theme) de vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) y [Search Light](https://github.com/icedman/search-light) de icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) y [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) de Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) de Unmade, [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator) de Tudmotu, [Tiling Shell](https://github.com/domferr/tilingshell) de domferr, [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect) de Andy Holmes, [Timeshift](https://github.com/linuxmint/timeshift) de Linux Mint, la interfaz de Notes, de [NotesCTL](https://github.com/viticci/notesctl), y los autores de cada extensión. San Francisco es la fuente de Apple y tiene su propia licencia; este repositorio no la incluye. Sin relación con Apple ni Canonical.
+
+Google Chrome es software de Google, con sus propios términos.
 
 El nombre: el lago Tahoe apareció por primera vez en un mapa como lago Bonpland, por el botánico Aimé Bonpland.
 

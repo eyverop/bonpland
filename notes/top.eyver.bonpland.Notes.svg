@@ -1,17 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-274 -274 4388 4388" width="4388" height="4388">
+  <title>Notes</title>
   <defs>
-    <linearGradient id="a" x2="0" y2="1"><stop stop-color="#ffd257"/><stop offset="1" stop-color="#ee9f00"/></linearGradient>
-    <linearGradient id="b" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f6f3ea"/></linearGradient>
-    <linearGradient id="c" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#f3d58c"/></linearGradient>
+    <linearGradient id="binding" x2="0%" y2="100%">
+      <stop stop-color="#f4d981"/><stop offset="1" stop-color="#f4c52d"/>
+    </linearGradient>
+    <linearGradient id="shadow" x2="0%" y2="100%">
+      <stop stop-color="#939393"/><stop offset="1" stop-color="#d7d7d7"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop offset="0.0000" stop-color="#fff" stop-opacity="0.69"/><stop offset="0.0026" stop-color="#fff" stop-opacity="0.61"/><stop offset="0.0078" stop-color="#fff" stop-opacity="0.46"/><stop offset="0.0130" stop-color="#fff" stop-opacity="0.29"/><stop offset="0.0182" stop-color="#fff" stop-opacity="0.16"/><stop offset="0.0247" stop-color="#fff" stop-opacity="0.065"/><stop offset="0.0339" stop-color="#fff" stop-opacity="0.014"/><stop offset="0.0521" stop-color="#fff" stop-opacity="0"/><stop offset="0.9479" stop-color="#fff" stop-opacity="0"/><stop offset="0.9661" stop-color="#fff" stop-opacity="0.014"/><stop offset="0.9753" stop-color="#fff" stop-opacity="0.065"/><stop offset="0.9818" stop-color="#fff" stop-opacity="0.16"/><stop offset="0.9870" stop-color="#fff" stop-opacity="0.29"/><stop offset="0.9922" stop-color="#fff" stop-opacity="0.46"/><stop offset="0.9974" stop-color="#fff" stop-opacity="0.61"/><stop offset="1.0000" stop-color="#fff" stop-opacity="0.69"/>
+    </linearGradient>
   </defs>
-  <path fill="url(#a)" d="M128 12c78 0 116 38 116 116s-38 116-116 116S12 206 12 128 50 12 128 12z"/>
-  <path fill="#8a5600" opacity=".22" d="M74 64h72l42 42v92a14 14 0 0 1-14 14H74a14 14 0 0 1-14-14V78a14 14 0 0 1 14-14z"/>
-  <path fill="url(#b)" d="M80 54h66l46 46v90a14 14 0 0 1-14 14H80a14 14 0 0 1-14-14V68a14 14 0 0 1 14-14z"/>
-  <path fill="url(#c)" d="M146 54l46 46h-34a12 12 0 0 1-12-12z"/>
-  <circle cx="95" cy="118" r="12" fill="#eda300"/>
-  <path fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" d="M89.500 118.500l4 4 7.500-8.500"/>
-  <circle cx="95" cy="149" r="10.500" fill="none" stroke="#c9c3b3" stroke-width="3.500"/>
-  <circle cx="95" cy="179" r="10.500" fill="none" stroke="#c9c3b3" stroke-width="3.500"/>
-  <path stroke="#35322b" stroke-width="9" stroke-linecap="round" d="M120 118h48"/>
-  <path stroke="#c9c3b3" stroke-width="9" stroke-linecap="round" d="M120 149h40M120 179h28M88 84h34"/>
+  <path fill="#fff" d="M0 888C0 405 405 0 888 0H2952C3435 0 3840 405 3840 888V2948C3840 3437 3437 3840 2948 3840H892C403 3840 0 3437 0 2948Z"/>
+  <path fill="url(#binding)" d="M0 960V888C0 405 405 0 888 0H2952C3435 0 3840 405 3840 888V960Z"/>
+  <path fill="url(#shadow)" d="M0 960H3840V1056H0Z"/>
+  <path fill="url(#edge)" d="M0 960H3840V1056H0Z"/>
+  <g fill="#c2c1c5">
+    <circle cx="48" cy="1168" r="48"/>
+    <circle cx="208" cy="1168" r="48"/>
+    <circle cx="368" cy="1168" r="48"/>
+    <circle cx="528" cy="1168" r="48"/>
+    <circle cx="688" cy="1168" r="48"/>
+    <circle cx="848" cy="1168" r="48"/>
+    <circle cx="1008" cy="1168" r="48"/>
+    <circle cx="1168" cy="1168" r="48"/>
+    <circle cx="1328" cy="1168" r="48"/>
+    <circle cx="1488" cy="1168" r="48"/>
+    <circle cx="1648" cy="1168" r="48"/>
+    <circle cx="1808" cy="1168" r="48"/>
+    <circle cx="1968" cy="1168" r="48"/>
+    <circle cx="2128" cy="1168" r="48"/>
+    <circle cx="2288" cy="1168" r="48"/>
+    <circle cx="2448" cy="1168" r="48"/>
+    <circle cx="2608" cy="1168" r="48"/>
+    <circle cx="2768" cy="1168" r="48"/>
+    <circle cx="2928" cy="1168" r="48"/>
+    <circle cx="3088" cy="1168" r="48"/>
+    <circle cx="3248" cy="1168" r="48"/>
+    <circle cx="3408" cy="1168" r="48"/>
+    <circle cx="3568" cy="1168" r="48"/>
+    <circle cx="3728" cy="1168" r="48"/>
+  </g>
+  <path stroke="#c7c6ca" stroke-width="64" d="M0 1920H3840M0 2880H3840"/>
 </svg>

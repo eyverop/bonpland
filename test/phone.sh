@@ -57,6 +57,12 @@ rules=$(sudo ufw status)
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP XDG_SESSION_TYPE LANG
 gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus -m org.freedesktop.DBus.ReloadConfig >/dev/null # the restart after the install
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/phone-shell.log 2>&1 & shell_pid=$!
+# Whatever stops this test, the next one needs the name of GNOME Shell on the bus.
+stopped() { # CODE COMMAND
+  kill "$shell_pid" 2>/dev/null || true; wait "$shell_pid" 2>/dev/null || true
+  (( $1 == 0 )) || echo "FAIL: the phone stopped at: $2" >&2
+}
+trap 'stopped $? "$BASH_COMMAND"' EXIT
 started() { [[ $(ask 'Main.layoutManager._startingUp') == *false* ]]; }
 until_true 40 started || problem "GNOME Shell did not start"
 ask 'Main.overview.hide()' >/dev/null || true
@@ -78,13 +84,20 @@ until_true 30 refresh || problem "the phone is not found: $(desk_gs --list-all) 
 desk=$(pocket_gs --list-all | cut -f1 | head -1) mobile=$(desk_gs --list-all | cut -f1 | head -1)
 echo "computer $desk, phone $mobile"
 
-pocket_gs -d "$desk" --pair
 asked() { [[ $(ask "Main.messageTray.getSources().flatMap(s => s.notifications).map(n => n.title).join('|')") == *Pocket* ]]; }
-until_true 10 asked || problem "nobody asks whether to pair"
+for try in 1 2 3; do # GSConnect loses the request if both are still connecting again after the refresh: a person asks again
+  pocket_gs -d "$desk" --pair
+  ! until_true 10 asked || break
+  echo "the request to pair was lost, attempt $try"
+done
+asked || problem "nobody asks whether to pair"
 sleep 1; shot pair
-desk_gs -d "$mobile" --pair
 paired() { [[ $(desk_gs --list-devices) == *"$mobile"* && $(pocket_gs --list-devices) == *"$desk"* ]]; }
-until_true 10 paired || problem "not paired: $(desk_gs --list-all) / $(pocket_gs --list-all)"
+for try in 1 2 3; do # the order may hang in GSConnect: what counts is whether they are paired
+  desk_gs -d "$mobile" --pair || echo "accepting did not answer, attempt $try"
+  ! until_true 10 paired || break
+done
+paired || problem "not paired: $(desk_gs --list-all) / $(pocket_gs --list-all)"
 sleep 2
 
 copied() { pocket bash -c "printf %s '$1' | xclip -selection clipboard -i >/dev/null 2>&1"; }

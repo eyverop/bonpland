@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # --update over the version published before it existed, in the container of run.sh: what the user changed must stay.
 set -Eeuo pipefail
+export BONPLAND_SKIP_CHROME=1
 here=$(cd "$(dirname "$0")" && pwd)
 if [[ $EUID == 0 ]]; then
   for _ in $(seq 60); do [[ -S /run/dbus/system_bus_socket ]] && break; sleep 0.5; done
