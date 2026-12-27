@@ -84,11 +84,11 @@ export const FileView = forwardRef<FileHandle, Props>(function FileView(props, r
       await saver.flush();
       const text = area.current!.value;
       const result = await call<TextFile>("file_save", { tab, text, path, force });
-      if (!result.path) return setFile((current) => current && { ...current, conflict: "changed" }), false;
+      if (!result.path) return setFile((current) => current && { ...current, conflict: result.conflict }), false;
       const same = area.current!.value === text;
       show({ ...result, dirty: !same }, true);
       if (!same) saver.later(`file:${tab}`, () => call("file_draft", { tab, text: area.current!.value }));
-      return true;
+      return same;
     } catch (problem) {
       live.current.onError(problem);
       return false;
@@ -96,8 +96,9 @@ export const FileView = forwardRef<FileHandle, Props>(function FileView(props, r
   };
   const reload = async () => {
     await saver.flush();
-    await call("file_draft", { tab, text: null });
-    show(await call<TextFile>("file_load", { tab }));
+    // Read first. A failed reload must leave the recoverable draft intact.
+    const next = await call<TextFile>("file_reload", { tab });
+    if (area.current && !saver.has(`file:${tab}`)) show(next);
   };
 
   useImperativeHandle(ref, () => ({

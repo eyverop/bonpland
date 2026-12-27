@@ -99,7 +99,7 @@ pub struct Notes {
     desktop: gio::Settings,
     worker: Worker,
     waiting: RefCell<Vec<(String, V)>>,
-    closing: RefCell<Option<glib::SourceId>>,
+    closing: Cell<bool>,
     crashed: Cell<Option<Instant>>,
     left: Cell<bool>,
 }
@@ -233,7 +233,7 @@ impl Notes {
             worker,
             ready: Cell::new(false),
             waiting: RefCell::default(),
-            closing: RefCell::default(),
+            closing: Cell::new(false),
             crashed: Cell::new(None),
             left: Cell::new(false),
             #[cfg(feature = "test-driver")]
@@ -298,6 +298,7 @@ impl Notes {
         self.view.connect_web_process_terminated(move |view, _| {
             if let Some(host) = weak.upgrade() {
                 host.ready.set(false);
+                host.closing.set(false);
                 if host
                     .crashed
                     .get()
@@ -362,15 +363,9 @@ impl Notes {
             if let Some(host) = weak.upgrade() {
                 if !host.ready.get() {
                     host.leave();
-                } else if host.closing.borrow().is_none() {
-                    let weak = Rc::downgrade(&host);
-                    let timer = glib::timeout_add_seconds_local_once(5, move || {
-                        if let Some(host) = weak.upgrade() {
-                            host.closing.take();
-                            host.leave();
-                        }
-                    });
-                    host.closing.replace(Some(timer));
+                } else if !host.closing.replace(true) {
+                    // A single busy SQLite write can take five seconds. Wait for the
+                    // page to confirm the entire queue, including any failed writes.
                     host.tell("close", V::Null);
                 }
             }
@@ -445,11 +440,6 @@ impl Notes {
             eprintln!("{e}");
         }
         self.window.destroy();
-    }
-    fn stay(&self) {
-        if let Some(timer) = self.closing.take() {
-            timer.remove();
-        }
     }
     fn tell(&self, kind: &str, value: V) {
         if self.ready.get() {
@@ -552,11 +542,10 @@ impl Notes {
                 );
             }
             "closed" => {
-                self.stay();
                 let host = self.clone();
                 glib::idle_add_local_once(move || host.leave());
             }
-            "stay" => self.stay(),
+            "stay" => self.closing.set(false),
             "zoom" => {
                 let by = a["by"].as_f64().unwrap_or_default();
                 let zoom = if by == 0. {

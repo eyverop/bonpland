@@ -244,6 +244,69 @@ class Files(Base):
         self.assertRaises(NotesError, self.store.do_file_open, 't', str(self.home / 'nothing'))
 
 
+@unittest.skipUnless(NATIVE, 'native document recovery')
+class Recovery(Base):
+    file = Files.file
+
+    def test_title_only_open(self):
+        path = self.file(b'content')
+        self.assertEqual(self.store.do_file_open('a', path, metadataOnly=True), {'name': 'a.txt', 'path': path})
+        self.assertEqual(self.store.do_file_load('a')['text'], 'content')
+
+    def test_deleted_needs_confirmation(self):
+        path = Path(self.file(b'original', "テスト # ? % ' 🐱.txt"))
+        self.store.do_file_open('a', str(path))
+        self.store.do_file_draft('a', 'mine')
+        path.unlink()
+        self.assertEqual(self.store.do_file_save('a', 'mine'), {'conflict': 'missing'})
+        self.assertFalse(path.exists())
+        self.assertEqual(self.store.do_file_load('a')['text'], 'mine')
+        self.store.do_file_save('a', 'mine', force=True)
+        self.assertEqual(path.read_text(), 'mine')
+
+    def test_save_as_same_file_checks_changes(self):
+        path = Path(self.file(b'original'))
+        self.store.do_file_open('a', str(path))
+        path.write_bytes(b'other')
+        os.utime(path, (10, 10))
+        alias = path.with_name('alias')
+        alias.symlink_to(path)
+        self.assertEqual(self.store.do_file_save('a', 'mine', path=str(alias)), {'conflict': 'changed'})
+        self.assertEqual(path.read_bytes(), b'other')
+
+    def test_failed_reload_keeps_draft(self):
+        path = Path(self.file(b'original'))
+        self.store.do_file_open('a', str(path))
+        self.store.do_file_draft('a', 'mine')
+        path.unlink()
+        with self.assertRaises(NotesError):
+            self.store.call('file_reload', {'tab': 'a'})
+        self.assertEqual(self.store.do_file_load('a')['text'], 'mine')
+        path.write_bytes(b'other')
+        loaded = self.store.call('file_reload', {'tab': 'a'})
+        self.assertEqual((loaded['text'], loaded['dirty']), ('other', False))
+
+    def test_failed_attachment_leaves_no_file(self):
+        with self.assertRaises(NotesError):
+            self.store.do_attach('gone.txt', path=str(self.home / 'gone'))
+        self.assertEqual(list((self.home / 'data/files').iterdir()), [])
+
+    def test_file_size_limit_preserves_original(self):
+        # An overlong temporary pathname must not fall back to truncating the original.
+        import resource
+        directory = self.home
+        while len(os.fsencode(directory)) < 4060:
+            directory /= 'a' * min(200, 4060 - len(os.fsencode(directory)))
+        directory.mkdir(parents=True)
+        path = directory / 'a'
+        path.write_bytes(b'original')
+        self.store.do_file_open('a', str(path))
+        resource.prlimit(self.store.process.pid, resource.RLIMIT_FSIZE, (65536, 65536))
+        with self.assertRaises(NotesError):
+            self.store.do_file_save('a', 'x' * 70000)
+        self.assertTrue(path.read_bytes() == b'original')
+
+
 class Kill(Base):
     def test_killed_without_warning(self):
         """What call() confirmed is there after the process dies in the middle of the next write."""

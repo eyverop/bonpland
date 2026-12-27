@@ -219,6 +219,17 @@ def service(mouse, combo, keyboard):
     mouse.click()
     assert said(client) == b'click\n'
     print('ok  unplugging the mouse stops it, and the others go on')
+
+    client.sendall(b'start 1\n')
+    time.sleep(.1)
+    seen.read(.1)
+    client.sendall(b'st')
+    assert said(client, .1) is None
+    client.sendall(b'op\n')
+    assert said(client) == b'stop\n', 'split stop did not release the mouse'
+    mouse.move(5)
+    assert (REL, X, 5) in seen.read(.1)
+    print('ok  a stop split across socket reads releases the mouse')
     print(sudo('systemd-analyze', 'security', '--no-pager', UNIT).splitlines()[-1])
 
 

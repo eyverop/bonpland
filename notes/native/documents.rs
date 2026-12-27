@@ -78,11 +78,21 @@ struct Document {
     mtime: i64,
 }
 fn read(path: &Path) -> Result<Document> {
-    if path.metadata().map_err(|_| READ)?.len() > 50_000_000 {
+    let meta = path.metadata().map_err(|_| READ)?;
+    if !meta.is_file() {
+        return Err(READ.into());
+    }
+    if meta.len() > 50_000_000 {
         return Err("This file is too big to edit here.".into());
     }
     let data = fs::read(path).map_err(|_| READ)?;
-    let mtime = stamp(path).map_err(|_| READ)?;
+    let after = path.metadata().map_err(|_| READ)?;
+    if (meta.dev(), meta.ino(), meta.mtime(), meta.mtime_nsec())
+        != (after.dev(), after.ino(), after.mtime(), after.mtime_nsec())
+    {
+        return Err(READ.into());
+    }
+    let mtime = meta.mtime() * 1_000_000_000 + meta.mtime_nsec();
     let (text, encoding) = decode(&data)?;
     let eol = if text.matches("\r\n").count() * 2 > text.matches('\n').count() {
         "\r\n"
@@ -99,31 +109,26 @@ fn read(path: &Path) -> Result<Document> {
 fn replace(target: &Path, data: &[u8]) -> io::Result<i64> {
     let tmp = target.with_file_name(format!(".notes-{}", glib::uuid_string_random()));
     let mode = if target.exists() { 0o600 } else { 0o666 };
-    if let Ok(mut file) = OpenOptions::new()
+    // Never truncate the original when staging fails (including ENOSPC).
+    let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
         .mode(mode)
-        .open(&tmp)
-    {
-        let result = (|| {
-            file.write_all(data)?;
-            file.sync_all()?;
-            if target.exists() {
-                file.set_permissions(target.metadata()?.permissions())?;
-            }
-            fs::rename(&tmp, target)
-        })();
-        if result.is_err() {
-            let _ = fs::remove_file(tmp);
-        }
-        result?;
-    } else {
-        // A file can be writable even if its directory is not.
-        let mut file = File::create(target)?;
+        .open(&tmp)?;
+    let result = (|| {
         file.write_all(data)?;
+        if target.exists() {
+            file.set_permissions(target.metadata()?.permissions())?;
+        }
         file.sync_all()?;
+        let mtime = stamp(&tmp)?;
+        fs::rename(&tmp, target)?;
+        Ok(mtime)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(tmp);
     }
-    stamp(target)
+    result
 }
 
 fn thumbnail(path: &Path, target: &Path) -> Result<()> {
@@ -231,18 +236,24 @@ impl Store {
             ext.map(|s| format!(".{s}")).unwrap_or_default()
         ));
         let mut file = File::create_new(&target)?;
-        if let Some(path) = a["path"].as_str().filter(|s| !s.is_empty()) {
-            io::copy(&mut File::open(path)?, &mut file)?;
-        } else {
-            file.write_all(&glib::base64_decode(s(&a["data"])))?;
+        let result = (|| {
+            if let Some(path) = a["path"].as_str().filter(|s| !s.is_empty()) {
+                io::copy(&mut File::open(path)?, &mut file)?;
+            } else {
+                file.write_all(&glib::base64_decode(s(&a["data"])))?;
+            }
+            file.sync_all()?;
+            let size = file.metadata()?.len();
+            self.db.execute(
+                "INSERT INTO files VALUES (?,?,?,?,?)",
+                rusqlite::params![id, name, mime, size, now()],
+            )?;
+            Ok(json!({"id":id,"name":name,"mime":mime,"size":size}))
+        })();
+        if result.is_err() {
+            let _ = fs::remove_file(target);
         }
-        file.sync_all()?;
-        let size = file.metadata()?.len();
-        self.db.execute(
-            "INSERT INTO files VALUES (?,?,?,?,?)",
-            rusqlite::params![id, name, mime, size, now()],
-        )?;
-        Ok(json!({"id":id,"name":name,"mime":mime,"size":size}))
+        result
     }
     fn draft(&self, tab: &str, path: &Path, encoding: &str, eol: &str, mtime: i64) -> Result<()> {
         self.db.execute(
@@ -251,18 +262,24 @@ impl Store {
         )?;
         Ok(())
     }
-    fn load(&self, tab: &str) -> Result<V> {
+    fn load(&self, tab: &str, reload: bool) -> Result<V> {
         let row = self.row("SELECT * FROM drafts WHERE tab=?", &[json!(tab)])?;
         if row.is_null() {
             return Err(READ.into());
         }
         let path = Path::new(s(&row["path"]));
-        let dirty = !row["text"].is_null();
+        let dirty = !reload && !row["text"].is_null();
         let mut result = json!({"path":path,"name":path.file_name().and_then(|s|s.to_str()),"encoding":row["encoding"],"eol":row["eol"],"text":row["text"],"dirty":dirty,"conflict":null,"base":null});
         match read(path) {
             Ok(doc) => {
                 if !dirty {
-                    self.draft(tab, path, doc.encoding, doc.eol, doc.mtime)?;
+                    if reload
+                        || row["mtime"] != doc.mtime
+                        || row["encoding"] != doc.encoding
+                        || row["eol"] != doc.eol
+                    {
+                        self.draft(tab, path, doc.encoding, doc.eol, doc.mtime)?;
+                    }
                     result["text"] = json!(doc.text);
                     result["encoding"] = json!(doc.encoding);
                     result["eol"] = json!(doc.eol);
@@ -287,18 +304,21 @@ impl Store {
             .canonicalize()
             .or_else(|_| std::path::absolute(path))
             .map_err(|_| WRITE)?;
-        if !flag(&a["force"])
-            && other.is_none()
-            && target.exists()
-            && row["mtime"] != stamp(&target).map_err(|_| WRITE)?
-        {
-            return Ok(json!({"conflict":"changed"}));
+        if !flag(&a["force"]) && (other.is_none() || target == Path::new(s(&row["path"]))) {
+            match stamp(&target) {
+                Ok(mtime) if row["mtime"] == mtime => {}
+                Ok(_) => return Ok(json!({"conflict":"changed"})),
+                Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                    return Ok(json!({"conflict":"missing"}))
+                }
+                Err(_) => return Err(WRITE.into()),
+            }
         }
         let eol = s(&row["eol"]);
         let (data, encoding) = encode(s(&a["text"]).replace('\n', eol), s(&row["encoding"]));
         let mtime = replace(&target, &data).map_err(|_| WRITE)?;
         self.draft(tab, &target, encoding, eol, mtime)?;
-        self.load(tab)
+        self.load(tab, false)
     }
     pub fn documents(&self, name: &str, a: &V) -> Result<V> {
         let tab = s(&a["tab"]);
@@ -318,9 +338,19 @@ impl Store {
                 let path = Path::new(s(&a["path"])).canonicalize().map_err(|_| READ)?;
                 let doc = read(&path)?;
                 self.draft(tab, &path, doc.encoding, doc.eol, doc.mtime)?;
-                self.load(tab)
+                // The UI loads the contents when it mounts the tab. Avoid sending
+                // two full copies through the bridge just to get the tab title.
+                if flag(&a["metadataOnly"]) {
+                    return Ok(
+                        json!({"path":path,"name":path.file_name().and_then(|s|s.to_str())}),
+                    );
+                }
+                Ok(
+                    json!({"path":path,"name":path.file_name().and_then(|s|s.to_str()),"text":doc.text,"base":doc.text,"dirty":false,"encoding":doc.encoding,"eol":doc.eol,"conflict":null}),
+                )
             }
-            "file_load" => self.load(tab),
+            "file_load" => self.load(tab, false),
+            "file_reload" => self.load(tab, true),
             "file_draft" => {
                 self.exec(
                     "UPDATE drafts SET text=? WHERE tab=?",
