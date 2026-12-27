@@ -1,0 +1,7 @@
+{
+  "uuid": "bonpland@eyverop",
+  "name": "bonpland",
+  "description": "Mission Control over the whole wallpaper, volume in the corner, snipping bar and automatic scrolling.",
+  "url": "https://github.com/eyverop/bonpland",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"]
+}

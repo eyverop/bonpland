@@ -7,6 +7,8 @@ main() {
 
   say()  { printf '\n\033[1;36m==>\033[0m \033[1m%s\033[0m\n' "$*"; }
   warn() { printf '\033[1;33m  ! %s\033[0m\n' "$*" >&2; }
+  failed=
+  failure() { warn "$@"; failed=1; } # something that should have worked: the computer does not restart on its own
   die()  { printf '\033[1;31m  x %s\033[0m\n' "$*" >&2; exit 1; }
 
   (( EUID != 0 )) || die "Run it as your normal user, without sudo. It asks for the password itself."
@@ -20,19 +22,46 @@ main() {
   dash_to_dock=dash-to-dock@micxgx.gmail.com
   flatpak_theme=org.gtk.Gtk3theme.MacTahoe
   style_service=$HOME/.config/systemd/user/bonpland-style.service
+  phone=gsconnect@andyholmes.github.io
+  phone_ports=$data/bonpland/phone-ports
+  notes_app=top.eyver.bonpland.Notes
+  notes_program=/usr/local/share/bonpland-notes
+  notes_profile=/etc/apparmor.d/bonpland-notes
+  notes_menu=$HOME/.config/global-menu/shortcuts/apps/bonpland-notes.json
+  # What the last install left, to tell it from what the user changed: its settings, its extensions and the options of the theme.
+  last=$data/bonpland/last
+  scroll_program=/usr/local/libexec/bonpland-scroll
+  scroll_service=/etc/systemd/system/bonpland-scroll.service
+  scroll_files=$data/nautilus-python/extensions/bonpland-files.py
+  scroll_mark=X-Bonpland-Scroll=true
+  firefox_scroll='user_pref("general.autoScroll", true); // bonpland'
+  chromium='^Exec=.*(google-chrome|com\.google\.Chrome|[Cc]hromium(-browser)?( |$)|brave|microsoft-edge|com\.microsoft\.Edge|vivaldi)' # the browsers made from it
   [[ ${1:-} != --restore ]] || { restore; exit; }
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
+  update=
+  if [[ ${1:-} == --update ]]; then
+    [[ -n $(first_backup) ]] || die "There is nothing to update: run the install line first."
+    update=1; shift
+    if (( $# == 0 )) && [[ -s $last/options ]]; then mapfile -t options < "$last/options"; set -- "${options[@]}"; fi
+    remember_last
+  fi
 
   # Runs a noisy upstream script quietly. stdin is closed because it may be this very script;
   # The theme installer aborts on a terminal it cannot animate, and on Ubuntu 25.10 "logname" can give it no user.
-  quiet() { ${as_root:-} env TERM=xterm SUDO_USER="$(id -un)" bash "$@" </dev/null >"$work/log" 2>&1 || { warn "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
+  quiet() { ${as_root:-} env TERM=xterm SUDO_USER="$(id -un)" bash "$@" </dev/null >"$work/log" 2>&1 || { failure "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
+
+  sudo apt-get update -qq </dev/null
+  copied=
+  [[ -n $(first_backup) ]] || copy_system
 
   say "Installing packages (GNOME $shell)"
-  sudo apt-get update -qq </dev/null
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl unzip sassc procps psmisc dconf-cli \
     libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi imagemagick \
-    gnome-tweaks gnome-shell-extension-manager gnome-sushi </dev/null >/dev/null
+    gnome-tweaks gnome-shell-extension-manager gnome-sushi gnome-characters </dev/null >/dev/null
+
+  source=${BONPLAND_SOURCE:-$work/bonpland} # the tests use their own copy
+  [[ -d $source ]] || git clone -q --depth 1 https://github.com/eyverop/bonpland.git "$source"
 
   backup=$data/bonpland/backup-$(date +%Y%m%d-%H%M%S)
   say "Saving your current settings in $backup"
@@ -77,7 +106,30 @@ main() {
   # Its own background is a black layer over the glass; the pill of an open menu covers the whole title.
   # shellcheck disable=SC2016
   patch_extension global-menu@unmade.space appearance.js '/style += ` background-color:/d; s/let style = `-natural-hpadding/let style = `border-left-width: 0; border-right-width: 0; -natural-hpadding/'
+  add_extension clipboard-indicator@tudmotu.com # Super+V
+  # As in Windows, the history survives locking the screen, which turns extensions off, but not a restart: only what is pinned goes to the disk.
+  # Pictures wait in the folder of the session, in memory, and what a password manager copies stays out.
+  patch_extension clipboard-indicator@tudmotu.com extension.js "s/^let PRIVATEMODE .*/&\nlet remembered;/
+    /^    destroy () {/a\        if (this._selectionOwnerChangedId) remembered = this.clipItemsRadioGroup.map(item => item.entry ?? {contents: item.clipContents, favorite: item.clipFavorite});
+    s/return this.registry.read()/return remembered ?? this.registry.read()/; s/return readRegistry(cb)/return remembered ? cb(remembered) : readRegistry(cb)/
+    /^    _favoriteToggle (/a\        if (menuItem.entry?.isImage()) this.registry.deleteEntryFile(menuItem.entry);
+    /^    \(async \)\?_refreshIndicator () {/a\        if (this.selection?.get_mimetypes(Meta.SelectionType.SELECTION_CLIPBOARD).includes('x-kde-passwordManagerHint')) return;"
+  # shellcheck disable=SC2016
+  patch_extension clipboard-indicator@tudmotu.com registry.js 's|`${this.REGISTRY_DIR}/${entry|`${entry.isFavorite() ? `${this.REGISTRY_DIR}/` : `${GLib.get_user_runtime_dir()}/clipboard-`}${entry|; s/await file.delete_async/if (file.query_exists(null)) &/'
+  # Its keyboard, which pastes, waits for the first paste: made while GNOME 46 starts, one start in three never ended, and no shortcut worked.
+  patch_extension clipboard-indicator@tudmotu.com keyboard.js 's/^    #device;/&\n    #create;/; s/this.#device = seat/this.#create = () => seat/
+    s/^    #notify (key, state) {/&\n        this.#device ??= this.#create();/; s/this.#device.run_dispose/this.#device?.run_dispose/'
+  add_extension tilingshell@ferrarodomenico.com # Super+Z and the edges of the screen
+  # GNOME 51 has no such setting: that way of scaling is the only one there.
+  patch_extension tilingshell@ferrarodomenico.com utils/ui.js 's/return mutterSettings.get_strv(/return !mutterSettings.settings_schema.has_key("experimental-features") || mutterSettings.get_strv(/'
+  # Only the layouts in the menu of the window, without three more lines about the current one, and the keyboard reaches them too.
+  patch_extension tilingshell@ferrarodomenico.com components/window_menu/overriddenWindowMenu.js 's/if (vacantTiles.length > [01])/if (false)/
+    s/layoutsPopupMenu = new PopupMenu.PopupBaseMenuItem(/&{ hover: false, activate: false, can_focus: false }/'
+  patch_extension tilingshell@ferrarodomenico.com components/snapassist/snapAssistTileButton.js "s/trackHover: true/&, canFocus: true/
+    /this._btn.set_size(/a\    this._btn.connect('key-focus-in', () => this.set_hover(true)); this._btn.connect('key-focus-out', () => this.set_hover(false));"
   add_own_extension
+  add_snip
+  add_phone
 
   say "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
@@ -105,8 +157,11 @@ main() {
 .bms-popup-background-dark .quick-settings, .bms-popup-background-light .quick-settings { border: none; }
 .bms-popup-background-dark .popup-separator-menu-item .popup-separator-menu-item-separator { background-color: rgba(255, 255, 255, 0.16); }
 .quick-settings { padding-top: 20px !important; }
+/* The title of an open quick setting was white on a light menu. */
+.bms-popup-background-light .quick-toggle-menu .header { color: rgba(0, 0, 0, 0.85); }
 CSS
   install_firefox_theme
+  add_scroll # after the theme, which writes user.js again
   connect_flatpak
   # Dash to Dock from extensions.gnome.org brings its own style, which hides the one of the theme.
   [[ ! -d $data/gnome-shell/extensions/$dash_to_dock ]] || quiet "$work/theme/tweaks.sh" -d || warn "Dash to Dock keeps its own style."
@@ -125,29 +180,88 @@ CSS
   done
   fc-cache -f "$data/fonts"
 
-  say "Applying the settings"
-  # What the video leaves untouched must be at its default too.
-  for name in blur-my-shell dash2dock-lite search-light; do dconf reset -f "/org/gnome/shell/extensions/$name/"; done
-  settings | dconf load /
-  enable_extensions "${extensions[@]}"
-  follow_style
+  say "Installing Notes"
+  add_notes
 
-  say "Done. Log out and back in to see it."
-  echo "    Search: Ctrl+Super+Space. Your old settings: $backup"
+  say "Applying the settings"
+  settings > "$work/settings.ini"
+  if [[ -n $update ]]; then
+    changed_settings > "$work/changed.ini"
+    dconf load / < "$work/changed.ini"
+    mapfile -t new < <(printf '%s\n' "${extensions[@]}" | grep -vxFf "$last/extensions")
+    enable_extensions "${new[@]}"
+  else
+    # What the video leaves untouched must be at its default too.
+    for name in blur-my-shell dash2dock-lite search-light; do dconf reset -f "/org/gnome/shell/extensions/$name/"; done
+    dconf load / < "$work/settings.ini"
+    enable_extensions "${extensions[@]}"
+  fi
+  follow_style
+  mkdir -p "$last"
+  cp "$work/settings.ini" "$last/"
+  { [[ -z $update ]] || cat "$last/extensions"; printf '%s\n' "${extensions[@]}"; } | sort -u > "$work/extensions"
+  mv "$work/extensions" "$last/"
+  { (( $# == 0 )) || printf '%s\n' "$@"; } > "$last/options"
+  add_templates
+
+  say "Done. Your old settings: $backup"
+  echo "    Search: Ctrl+Super+Space. Snip, record, read text or pick a colour: Super+Shift+S."
+  echo "    Phone: install KDE Connect on it, open it in the same network and pair it with this computer."
+  [[ -z $copied ]] || echo "    If the desktop does not start: Ctrl+Alt+F3, and there: sudo timeshift --restore"
+  restart_computer
+}
+
+restart_computer() { # Only when everything worked and someone is looking. It is a normal restart: an application with unsaved work can stop it.
+  local left
+  [[ -z $failed ]] || { warn "Something above failed, so the computer does not restart on its own. Restart it to see the rest."; return 0; }
+  [[ -t 1 && -z ${BONPLAND_NO_RESTART:-} ]] || { echo "    Restart the computer to see it."; return 0; } # debian-gnome.py still has work to do
+  trap 'printf "\n    Not restarting. Restart when you want to see it.\n"; exit 0' INT
+  for (( left = 20; left > 0; left-- )); do
+    printf '\r    Restarting in %2d seconds. Save your work, or press Ctrl+C to do it later. ' "$left"
+    sleep 1
+  done
+  trap - INT
+  echo
+  systemctl reboot || warn "The computer did not restart. Do it yourself to see the changes."
+}
+
+first_backup() { find "$data/bonpland" -maxdepth 1 -name 'backup-*' 2>/dev/null | sort | head -1 || true; }
+
+copy_system() { # A restore point of the whole system, before the first change. The files of the users, in /home, are not in it.
+  local root type used free home=0 need options=(--create --scripted --comments "Before bonpland")
+  read -r root type < <(findmnt -no SOURCE,FSTYPE /)
+  [[ $root == /dev/* ]] || { warn "No copy of the system: Timeshift does not work with this kind of disk ($type)."; return 0; }
+  # Someone who already uses Timeshift keeps their own disk, and Btrfs with the names of Ubuntu needs no room.
+  if [[ ! -e /etc/timeshift/timeshift.json && ! -e /etc/timeshift.json && $root != *'[/@]' ]]; then
+    read -r used free < <(df -B1 --output=used,avail / | tail -1)
+    [[ $(df --output=source /home | tail -1) != "$(df --output=source / | tail -1)" ]] || home=$(sudo du -sxB1 /home 2>/dev/null | cut -f1)
+    need=$(( used - home + 5 * 1024 ** 3 )) # and what this script installs
+    (( free > need )) || { warn "No copy of the system: it needs $(numfmt --to=iec "$need") free and there are $(numfmt --to=iec "$free")."; return 0; }
+    options+=(--rsync --snapshot-device "${root%%[*}") # on its own it takes the first partition, which can be /boot
+  fi
+  say "Copying the whole system with Timeshift, to be able to go back (several minutes)"
+  # Twice: on one test machine Timeshift once said "Backup location not mounted" about the disk that was running. Cause unknown.
+  { sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq timeshift && { sudo timeshift "${options[@]}" || { sleep 5; sudo timeshift "${options[@]}"; }; }; } </dev/null >"$work/log" 2>&1 || true
+  [[ $(sudo timeshift --list --scripted 2>/dev/null </dev/null) == *"Before bonpland"* ]] || { failure "The copy of the system failed:"; tail -15 "$work/log" >&2; return 0; }
+  copied=1
 }
 
 restore() { # Leaves everything as the oldest backup, the one from before the first install.
   local profile
-  backup=$(find "$data/bonpland" -maxdepth 1 -name 'backup-*' 2>/dev/null | sort | head -1)
+  backup=$(first_backup)
   [[ -n $backup && -f $backup/dconf.ini ]] || die "There is no backup in $data/bonpland."
   [[ ! -d $backup/firefox ]] || ! pidof firefox firefox-bin >/dev/null || die "Close Firefox and run this again."
   say "Restoring $backup"
   # Only if it is not Ubuntu's own file. It comes from the package because Ubuntu may have been updated since.
   [[ $(dpkg --verify yaru-theme-gnome-shell 2>/dev/null) != *"$login_theme"* ]] || restore_login_theme
   systemctl --user disable --now "${style_service##*/}" 2>/dev/null || true
-  rm -f "$style_service" "$data/bonpland/style.sh"
+  rm -rf "$style_service" "$data/bonpland/style.sh" "$last"
+  remove_notes
+  remove_templates
+  remove_scroll
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
+  remove_phone
   rm -rf "$HOME/.config/gtk-4.0"
   [[ ! -d $backup/gtk-4.0 ]] || cp -a "$backup/gtk-4.0" "$HOME/.config/"
   if [[ -d $backup/firefox ]]; then
@@ -172,6 +286,7 @@ supports() { # DIR: does the extension declare the running GNOME version?
 
 add_extension() { # UUID [GITHUB_REPO used when extensions.gnome.org has no build for this GNOME]
   local dir=$work/$1
+  [[ -z $update || -d $data/gnome-shell/extensions/$1 ]] || ! grep -qxF "$1" "$last/extensions" || return 0 # the user removed it
   mkdir -p "$dir" "$data/gnome-shell/extensions"
   curl -fsSL --retry 5 -o "$dir.zip" "https://extensions.gnome.org/download-extension/$1.shell-extension.zip?shell_version=$shell"
   unzip -q "$dir.zip" -d "$dir"
@@ -188,66 +303,86 @@ add_extension() { # UUID [GITHUB_REPO used when extensions.gnome.org has no buil
 
 add_own_extension() { # What no other extension does. GNOME 42 loads extensions in another way, and keeps its own look here.
   (( shell >= 45 )) || return 0
-  local dir=$data/gnome-shell/extensions/bonpland@eyverop
-  mkdir -p "$dir"
-  echo '{"uuid": "bonpland@eyverop", "name": "bonpland", "description": "Mission Control over the whole wallpaper, volume in the corner.", "url": "https://github.com/eyverop/bonpland", "shell-version": ["'"$shell"'"]}' > "$dir/metadata.json"
-  echo '.osd-window { margin: 40px 12px; }' > "$dir/stylesheet.css"
-  cat > "$dir/extension.js" <<'JS'
-import Clutter from 'gi://Clutter';
-import Meta from 'gi://Meta';
-import * as Background from 'resource:///org/gnome/shell/ui/background.js';
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {WorkspaceBackground} from 'resource:///org/gnome/shell/ui/workspace.js';
-import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
-
-export default class Bonpland extends Extension {
-  enable() {
-    // Mission Control: the windows spread over the wallpaper, instead of over a smaller copy of it.
-    this._injections = new InjectionManager();
-    this._injections.overrideMethod(WorkspaceBackground.prototype, '_updateBorderRadius', original => function () {
-      original.call(this);
-      this._bin.opacity = 0;
-      this.style = 'box-shadow: none; background-color: transparent;';
-    });
-    this._build();
-    this._changed = Main.layoutManager.connect('monitors-changed', () => { this._clear(); this._build(); });
-  }
-
-  disable() {
-    Main.layoutManager.disconnect(this._changed);
-    this._injections.clear();
-    this._injections = null;
-    this._clear();
-    this._placeOsd(Clutter.ActorAlign.CENTER, Clutter.ActorAlign.END);
-  }
-
-  _build() {
-    this._wallpaper = new Meta.BackgroundGroup();
-    Main.layoutManager.overviewGroup.insert_child_at_index(this._wallpaper, 0);
-    this._managers = Main.layoutManager.monitors.map((_, monitorIndex) => new Background.BackgroundManager({container: this._wallpaper, monitorIndex}));
-    this._placeOsd(Clutter.ActorAlign.END, Clutter.ActorAlign.START);
-  }
-
-  _clear() {
-    this._managers.forEach(manager => manager.destroy());
-    this._wallpaper.destroy();
-    this._managers = this._wallpaper = null;
-  }
-
-  _placeOsd(x, y) { // volume and brightness
-    for (const osd of Main.osdWindowManager._osdWindows) {
-      osd.x_align = x;
-      osd.y_align = y;
-    }
-  }
-}
-JS
+  rm -rf "$data/gnome-shell/extensions/bonpland@eyverop"
+  mkdir -p "$data/gnome-shell/extensions"
+  cp -r "$source/extension" "$data/gnome-shell/extensions/bonpland@eyverop"
   extensions+=(bonpland@eyverop)
+}
+
+add_snip() { # What the snipping bar needs: a text reader that knows the language of the user, and what GNOME records the screen with.
+  (( shell >= 45 )) || return 0
+  local language packages=(gjs gstreamer1.0-pipewire gstreamer1.0-plugins-good tesseract-ocr tesseract-ocr-eng)
+  language=$(locale lang_term) # spa, fra... and nothing for C
+  [[ $language != zho ]] || { language=chi-sim; [[ ${LC_ALL:-${LANG:-}} != *_@(TW|HK)* ]] || language=chi-tra; }
+  ! apt-cache show "tesseract-ocr-${language:-none}" >/dev/null 2>&1 || packages+=("tesseract-ocr-$language")
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${packages[@]}" </dev/null >/dev/null || failure "The snipping bar cannot read text or record."
+}
+
+add_phone() { # GSConnect speaks with the KDE Connect application: files, notifications and clipboard.
+  local dir=$data/gnome-shell/extensions/$phone packages=(gjs openssl openssh-client gvfs-backends gir1.2-gtk-3.0 gir1.2-atspi-2.0)
+  ! command -v kdeconnect-cli >/dev/null || { warn "GSConnect skipped: KDE Connect is installed, and both use the same ports."; return 0; }
+  # "Send to" in the menu of Files. shortcut: not on GNOME 46, where python3-nautilus ends Files, until Ubuntu 24.04 repairs it.
+  (( shell == 46 )) || packages+=(python3-nautilus)
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${packages[@]}" </dev/null >/dev/null || { failure "The phone cannot be connected."; return 0; }
+  add_extension "$phone"
+  [[ -d $dir ]] || return 0
+  # Each phone has its own settings, made when it is paired, so sharing the clipboard has to be the default.
+  patch_extension "$phone" schemas/org.gnome.Shell.Extensions.GSConnect.gschema.xml '/Plugin\.Clipboard"/,/<\/schema>/s/false/true/'
+  glib-compile-schemas "$dir/schemas"
+  mkdir -p "$data/dbus-1/services" # GSConnect writes its service here at login, and the bus only watches folders that already exist
+  open_phone_ports
+}
+
+open_phone_ports() { # Only in a firewall that is on, and only what was closed is written down, to close it again.
+  local protocol
+  [[ -z $update || ! -e $phone_ports ]] || return 0 # an update leaves closed what the user closed
+  [[ -x /usr/sbin/ufw && $(sudo env LC_ALL=C ufw status) == "Status: active"* ]] || return 0
+  for protocol in tcp udp; do
+    [[ $(sudo env LC_ALL=C ufw allow "1714:1764/$protocol") != *"Rule added"* ]] || echo "$protocol" >> "$phone_ports"
+  done
+}
+
+remove_phone() { # After the settings are back: someone who already had GSConnect keeps it.
+  local protocol
+  if [[ -e $phone_ports ]]; then
+    for protocol in $(<"$phone_ports"); do sudo ufw delete allow "1714:1764/$protocol" >/dev/null || warn "Port 1714:1764/$protocol is still open in the firewall."; done
+    rm "$phone_ports"
+  fi
+  [[ $(dconf read /org/gnome/shell/enabled-extensions) != *"$phone"* ]] || return 0
+  # What GSConnect writes outside its folder. Without the first one nothing can start it again.
+  rm -f "$data"/{dbus-1/services/org.gnome.Shell.Extensions.GSConnect.service,applications/org.gnome.Shell.Extensions.GSConnect{,.Preferences}.desktop,nautilus-python/extensions/{,__pycache__/}nautilus-gsconnect*,nemo-python/extensions/nemo-gsconnect.py}
+  rmdir "$data/nautilus-python/extensions/__pycache__" 2>/dev/null || true
+  for _ in 1 2 3 4 5 6; do pkill -u "$EUID" -f "$phone/service/daemon.js" || break; sleep 0.5; done
 }
 
 patch_extension() { # UUID FILE SED_SCRIPT: where that extension is not installed, nothing
   local file=$data/gnome-shell/extensions/$1/$2
   [[ ! -e $file ]] || sed -i "$3" "$file"
+}
+
+add_notes() { # The program is for every user of the computer; what each one writes stays in ~/.local/share/bonpland-notes.
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-gi gir1.2-webkit-6.0 desktop-file-utils </dev/null >/dev/null || { failure "Notes was not installed."; return 0; }
+  sudo rm -rf "$notes_program"
+  sudo install -D -m 644 -t "$notes_program" "$source"/notes/{store.py,search.py,index.html,LICENSE,THIRD_PARTY_LICENSES.txt}
+  sudo install -m 755 "$source/notes/app.py" "$notes_program/"
+  sudo /usr/bin/python3 -m compileall -q "$notes_program" # nobody else can write there, and it opens sooner
+  sudo install -D -m 644 -t /usr/local/share/applications "$source/notes/$notes_app.desktop"
+  sudo install -D -m 644 -t /usr/local/share/icons/hicolor/scalable/apps "$source/notes/$notes_app.svg"
+  sudo update-desktop-database -q /usr/local/share/applications
+  if [[ -e /etc/apparmor.d/abi/4.0 ]]; then # since 24.04
+    sudo install -m 644 "$source/notes/apparmor" "$notes_profile"
+    sudo apparmor_parser -r "$notes_profile" 2>/dev/null || echo "    Notes will open after a restart."
+  fi
+  install -D -m 644 "$source/notes/global-menu.json" "$notes_menu" # its menus in the top bar
+}
+
+remove_notes() {
+  rm -f "$notes_menu"
+  [[ -e $notes_program ]] || return 0
+  [[ ! -e $notes_profile ]] || sudo apparmor_parser -R "$notes_profile" 2>/dev/null || true
+  sudo rm -rf "$notes_program" "$notes_profile" /usr/local/share/{"applications/$notes_app.desktop","icons/hicolor/scalable/apps/$notes_app.svg"}
+  sudo update-desktop-database -q /usr/local/share/applications || true
+  [[ ! -e $data/bonpland-notes ]] || echo "    Your notes stay in $data/bonpland-notes."
 }
 
 connect_flatpak() {
@@ -257,7 +392,7 @@ connect_flatpak() {
   appstream-compose() { :; }
   export -f appstream-compose
   { sudo apt-get install -y -qq ostree </dev/null >/dev/null && quiet "$work/theme/tweaks.sh" -F -c dark -c light -o solid \
-    && flatpak info --user "$flatpak_theme-Dark-solid" >/dev/null && flatpak info --user "$flatpak_theme-Light-solid" >/dev/null; } || warn "Flatpak applications keep their own theme."
+    && flatpak info --user "$flatpak_theme-Dark-solid" >/dev/null && flatpak info --user "$flatpak_theme-Light-solid" >/dev/null; } || failure "Flatpak applications keep their own theme."
 }
 
 install_login_theme() {
@@ -280,13 +415,87 @@ firefox_profiles() { # every place where the theme script looks for them
   done
 }
 
+templates_folder() { # nothing when there is none: a user who does not want it has it in the home folder
+  local dir
+  dir=$(xdg-user-dir TEMPLATES 2>/dev/null) && [[ $(realpath -m "$dir") != "$(realpath "$HOME")" ]] && printf '%s' "$dir"
+}
+
+add_templates() { # What Files offers in New Document.
+  local dir file names=("Text Document" "Word Document" "Excel Spreadsheet")
+  dir=$(templates_folder) || return 0
+  case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in
+    es*) names=("Documento de texto" "Documento de Word" "Hoja de cálculo de Excel") ;;
+    zh*) names=("文本文档" "Word 文档" "Excel 工作表") ;;
+  esac
+  mkdir -p "$dir" "$data/bonpland/templates"
+  for file in "${names[0]}.txt" "${names[1]}.docx" "${names[2]}.xlsx"; do
+    [[ ! -e $dir/$file && ( -z $update || ! -e $data/bonpland/templates/$file ) ]] || continue # nor one that the user deleted
+    cp "$source/templates/empty.${file##*.}" "$dir/$file"
+    cp "$dir/$file" "$data/bonpland/templates/" # to know later which ones are ours and still empty
+  done
+}
+
+remove_templates() { # Only the ones that are still empty, and they are kept in our folder.
+  local dir file
+  dir=$(templates_folder) || return 0
+  for file in "$data/bonpland/templates/"*; do
+    ! cmp -s "$file" "$dir/${file##*/}" || mv "$dir/${file##*/}" "$file"
+  done
+}
+
+add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The browsers do it themselves, so that on a link it still opens a tab.
+  local profile file id apps=$data/applications known=
+  # An update leaves off what the user turned off since the version that brought this.
+  [[ -z $update ]] || ! grep -q '^gtk-enable-primary-paste=' "$last/settings.ini" || known=1
+  while read -r profile; do
+    [[ -z $known ]] && ! grep -qs '"general.autoScroll"' "$profile/user.js" || continue
+    [[ ! -s $profile/user.js ]] || sed -i --follow-symlinks '$a\' "$profile/user.js" # its last line may not be finished
+    printf '%s\n' "$firefox_scroll" >> "$profile/user.js"
+  done < <(firefox_profiles)
+  mkdir -p "$apps"
+  for file in {/usr/share,/var/lib/snapd/desktop,/var/lib/flatpak/exports/share,"$data/flatpak/exports/share"}/applications/*.desktop; do
+    id=$apps/${file##*/}
+    grep -qsE "$chromium" "$file" || continue
+    [[ ! -e $id ]] || grep -q "^$scroll_mark" "$id" || continue # the user's own launcher stays as it is
+    sed -E "s/^\[Desktop Entry\]\$/&\\n$scroll_mark/
+      /^Exec=/{/--enable-features=/{s/--enable-features=[^ ]*/&,MiddleClickAutoscroll/;b};s/ (@@|%[UuFf])/ --enable-features=MiddleClickAutoscroll&/;t;s/\$/ --enable-features=MiddleClickAutoscroll/}" "$file" > "$work/launcher"
+    cp "$work/launcher" "$id"
+  done
+  (( shell >= 45 )) || return 0 # the rest needs our extension
+  sudo install -D -m 755 "$source/scroll/bonpland-scroll" "$scroll_program"
+  sudo install -m 644 "$source/scroll/bonpland-scroll.service" "$scroll_service"
+  sudo systemctl daemon-reload
+  [[ -n $known ]] || sudo systemctl enable -q "${scroll_service##*/}"
+  ! systemctl is-enabled -q "${scroll_service##*/}" || sudo systemctl restart "${scroll_service##*/}" || warn "Scrolling with the wheel button will only work in the browsers."
+  # Files opens what is under a click of the wheel, and there is always something under it.
+  # shortcut: not before GNOME 49. On 24.04 Python crashes inside Files (PyGILState_Ensure) as soon as an extension answers GTK; when its python3-nautilus is fixed (#14).
+  if (( shell >= 49 )) && sudo apt-get install -y -qq python3-nautilus </dev/null >/dev/null; then install -D -m 644 "$source/scroll/bonpland-files.py" "$scroll_files"
+  else warn "In Files, a click of the wheel will also open the file under it."; fi
+}
+
+remove_scroll() {
+  local profile file
+  rm -f "$scroll_files" "${scroll_files%/*}/__pycache__/bonpland-files."*
+  rmdir "${scroll_files%/*}/__pycache__" 2>/dev/null || true
+  grep -ls "^$scroll_mark" "$data"/applications/*.desktop | xargs -r -d '\n' rm -f || true
+  while read -r profile; do
+    grep -qsxF "$firefox_scroll" "$profile/user.js" || continue
+    for file in "$profile"/{user,prefs}.js; do [[ ! -e $file ]] || sed -i --follow-symlinks '/"general.autoScroll"/d' "$file"; done
+    [[ -s $profile/user.js ]] || rm -f "$profile/user.js"
+  done < <(firefox_profiles)
+  [[ -e $scroll_service ]] || return 0
+  sudo systemctl disable -q --now "${scroll_service##*/}" || true
+  sudo rm -f "$scroll_service" "$scroll_program"
+  sudo systemctl daemon-reload
+}
+
 install_firefox_theme() {
-  local profile item saved skipped="Firefox theme skipped"
+  local profile item saved mine=() skipped="Firefox theme skipped"
   command -v firefox >/dev/null || flatpak info org.mozilla.firefox >/dev/null 2>&1 || { warn "$skipped: Firefox is not installed."; return 0; }
   if pidof firefox firefox-bin >/dev/null; then
     printf '  Close Firefox and press Enter to theme it too... '
     { read -r </dev/tty; } 2>/dev/null || true
-    ! pidof firefox firefox-bin >/dev/null || { warn "$skipped: it is open. Close it and run this again."; return 0; }
+    ! pidof firefox firefox-bin >/dev/null || { failure "$skipped: it is open. Close it and run this again."; return 0; }
   fi
   # A Firefox that was never opened has no profile to theme yet.
   [[ -n $(firefox_profiles) ]] || timeout 20 firefox --headless </dev/null >/dev/null 2>&1 || true
@@ -297,11 +506,19 @@ install_firefox_theme() {
     for item in user.js chrome; do
       [[ ! -e $profile/$item ]] || cp -a "$profile/$item" "$saved/" || {
         rm -rf "$backup/firefox" # restoring half a copy would delete what is missing from it
-        warn "$skipped: could not back up $profile/$item."; return 0
+        failure "$skipped: could not back up $profile/$item."; return 0
       }
     done
   done < <(firefox_profiles)
+  if [[ -n $update ]]; then # what the user may have changed since: the preferences and the file for their own style
+    while read -r profile; do
+      grep -qs legacyUserProfileCustomizations "$profile/user.js" || continue
+      for item in user.js chrome/customChrome.css; do [[ ! -f $profile/$item ]] || mine+=("$profile/$item"); done
+    done < <(firefox_profiles)
+    (( ${#mine[@]} == 0 )) || tar -cPf "$work/firefox.tar" "${mine[@]}"
+  fi
   quiet "$work/theme/tweaks.sh" -f || warn "$skipped: its installer failed (see above)."
+  [[ ! -e $work/firefox.tar ]] || tar -xPf "$work/firefox.tar"
 }
 
 follow_style() { # The theme is installed as light or dark; this makes it follow the switch of the desktop.
@@ -340,7 +557,7 @@ Restart=on-failure
 WantedBy=default.target
 UNIT
   { systemctl --user daemon-reload && systemctl --user enable "${style_service##*/}" && systemctl --user restart "${style_service##*/}"; } >/dev/null 2>&1 \
-    || warn "The theme will not follow the light style."
+    || failure "The theme will not follow the light style."
 }
 
 # These values were read from the video, frame by frame, except the ones marked "macOS", which go further than it does.
@@ -365,6 +582,8 @@ font-antialiasing='grayscale'
 font-hinting='none'
 clock-show-weekday=true
 enable-hot-corners=false
+# Windows: the wheel button scrolls instead of pasting.
+gtk-enable-primary-paste=false
 # macOS: blue, where the video has pink and green. GNOME 47 and later take it from here, the rest from the theme.
 gtk-theme='MacTahoe-Dark-solid'
 accent-color='blue'
@@ -374,12 +593,72 @@ accent-color='blue'
 button-layout='close,minimize,maximize:'
 titlebar-font='SF Pro Display Bold 11'
 
-# macOS: a row of applications, where the video has a 3D carousel of windows
+# macOS: a row of applications, where the video has a 3D carousel of windows.
+# From here, the shortcuts of Windows 11. The ones that GNOME already has are not here.
 [org/gnome/desktop/wm/keybindings]
-switch-applications=['<Super>Tab', '<Alt>Tab']
-switch-applications-backward=['<Shift><Super>Tab', '<Shift><Alt>Tab']
+switch-applications=['<Alt>Tab']
+switch-applications-backward=['<Shift><Alt>Tab']
 switch-windows=@as []
 switch-windows-backward=@as []
+panel-run-dialog=['<Alt>F2', '<Super>r']
+show-desktop=['<Super>d', '<Super>m']
+switch-to-workspace-left=['<Super>Page_Up', '<Super>KP_Prior', '<Super><Alt>Left', '<Control><Alt>Left', '<Super><Control>Left']
+switch-to-workspace-right=['<Super>Page_Down', '<Super>KP_Next', '<Super><Alt>Right', '<Control><Alt>Right', '<Super><Control>Right']
+# A new desktop: GNOME always keeps an empty one at the end.
+switch-to-workspace-last=['<Super>End', '<Super><Control>d']
+# Super+Z: the layouts for the window
+activate-window-menu=['<Alt>space', '<Super>z']
+
+[org/gnome/shell/keybindings]
+toggle-overview=['<Super>Tab'$( (( shell >= 45 )) && [[ " ${extensions[*]} " == *' search-light@'* ]] || echo ", '<Super>s'")]
+toggle-message-tray=['<Super>n']
+focus-active-notification=['<Super><Shift>v']
+screenshot=['<Shift>Print', '<Super>Print']
+$(if (( shell >= 45 )); then
+  printf '%s\n' "toggle-quick-settings=['<Super>a']" 'toggle-application-view=@as []'
+  for n in {1..9}; do echo "open-new-window-application-$n=['<Super><Control>$n', '<Super><Shift>$n']"; done
+else echo "show-screenshot-ui=['Print', '<Super><Shift>s']" # the snipping bar, where the own extension is not available
+fi)
+
+[org/gnome/settings-daemon/plugins/media-keys]
+home=['<Super>e']
+control-center=['<Super>i']
+screenreader=['<Alt><Super>s', '<Super><Control>Return']
+
+# enable_extensions adds these to the list, next to the ones of the user.
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/bonpland-monitor]
+name='System Monitor'
+command='sh -c "gnome-system-monitor || resources"'
+binding='<Control><Shift>Escape'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/bonpland-emoji]
+name='Emoji'
+command='gnome-characters'
+binding='<Super>period'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/bonpland-accessibility]
+name='Accessibility'
+command='gnome-control-center universal-access'
+binding='<Super>u'
+
+# Super+V, the clipboard. The rest of its shortcuts are Ctrl+F8 to Ctrl+F12, which belong to the applications.
+[org/gnome/shell/extensions/clipboard-indicator]
+toggle-menu=['<Super>v']
+clear-history=@as []
+prev-entry=@as []
+next-entry=@as []
+history-size=25
+cache-only-favorites=true
+$( (( shell < 45 )) || printf '%s\n' 'private-mode-binding=@as []' display-mode=3 open-at-cursor=true paste-on-select=true {paste,show-tag,show-edit}-button=false)
+
+[org/gnome/shell/extensions/tilingshell]
+layouts-json='$(layouts)'
+inner-gaps=uint32 0
+outer-gaps=uint32 0
+top-edge-maximize=true
+quarter-tiling-threshold=uint32 15
+show-indicator=false
+override-alt-tab=false
 
 # macOS: no Home folder on the desktop, and icons from the right
 [org/gnome/shell/extensions/ding]
@@ -447,6 +726,8 @@ unblur-in-overview=true
 apply-custom-theme=true
 dock-position='BOTTOM'
 extend-height=false
+# Its own Super+1 to 9 do something else with Shift. Windows, and GNOME, open another window.
+hot-keys=false
 
 [org/gnome/shell/extensions/dash2dock-lite]
 separator-thickness=1
@@ -475,42 +756,74 @@ border-radius=7.0
 border-color=(1.0, 1.0, 1.0, 0.45)
 # macOS
 show-panel-icon=true
+# Windows. The other one stays at Ctrl+Super+Space, and on GNOME 42 it is the only one.
+$( (( shell < 45 )) || echo "secondary-shortcut-search=['<Super>s']")
 INI
 }
 
+layouts() { # As in Windows 11. Each tile is x, y, width, height and the lines it shares with others, which move together.
+  python3 - <<'PY'
+import json
+third = 1 / 3
+print(json.dumps([{'id': name, 'tiles': [dict(zip(('x', 'y', 'width', 'height', 'groups'), tile)) for tile in tiles]} for name, *tiles in (
+    ('Halves', (0, 0, .5, 1, [1]), (.5, 0, .5, 1, [1])),
+    ('Two thirds', (0, 0, 2 * third, 1, [1]), (2 * third, 0, third, 1, [1])),
+    ('Thirds', (0, 0, third, 1, [1]), (third, 0, third, 1, [1, 2]), (2 * third, 0, third, 1, [2])),
+    ('Half and quarters', (0, 0, .5, 1, [1]), (.5, 0, .5, .5, [1, 2]), (.5, .5, .5, .5, [1, 2])),
+    ('Quarters', *((x, y, .5, .5, [1, 2]) for x in (0, .5) for y in (0, .5))),
+    ('Centre', (0, 0, .25, 1, [1]), (.25, 0, .5, 1, [1, 2]), (.75, 0, .25, 1, [2])),
+)]))
+PY
+}
+
+remember_last() { # An install older than --update did not write it down: its settings are in the version of that time.
+  mkdir -p "$last"
+  # One that the user removed is still in the list of the desktop.
+  [[ -e $last/extensions ]] || { ls "$data/gnome-shell/extensions"; gsettings get org.gnome.shell enabled-extensions | grep -oE "[^' ]+@[^' ]+"; } | sort -u > "$last/extensions"
+  [[ ! -e $last/settings.ini ]] || return 0
+  curl -fsSL --retry 5 https://raw.githubusercontent.com/eyverop/bonpland/25690e0/install.sh | sed -n '/^settings() {/,/^}/p' > "$work/before.sh"
+  # shellcheck source=/dev/null
+  (source "$work/before.sh"; settings) > "$work/before.ini"
+  mv "$work/before.ini" "$last/settings.ini"
+}
+
+changed_settings() { # What this version sets in another way than the last one, only where the user still has the value of the last one.
+  /usr/bin/python3 - "$last/settings.ini" "$work/settings.ini" <<'PY'
+import subprocess, sys
+from gi.repository import GLib
+
+def read(text):
+    ini, values = GLib.KeyFile(), {}
+    ini.load_from_data(text, len(text.encode()), GLib.KeyFileFlags.NONE)
+    for section in ini.get_groups()[0]:
+        for key in ini.get_keys(section)[0]:
+            values[section, key] = GLib.Variant.parse(None, ini.get_value(section, key), None, None).print_(True)
+    return values
+
+last, new = (read(open(name, encoding='utf-8').read()) for name in sys.argv[1:])
+now = read(subprocess.run(['dconf', 'dump', '/'], check=True, capture_output=True, text=True).stdout)
+for (section, key), value in new.items():
+    if now.get((section, key)) == last.get((section, key)) != value:
+        print(f'[{section}]\n{key}={value}')
+PY
+}
+
 enable_extensions() { # Adds to the user's own extensions, pins the dock apps that exist here and sets what depends on what is installed.
-  /usr/bin/python3 - "$@" <<'PY' # not the one of a virtualenv or conda, which has no gi
-import os, sys, uuid
+  UPDATE=$update LAST=$last/settings.ini /usr/bin/python3 - "$@" <<'PY' # not the one of a virtualenv or conda, which has no gi
+import os, re, sys, uuid
 from gi.repository import Gio
 
 ours = sys.argv[1:]
-other_docks = ['ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com']
+# Two docks, or two that move windows, get in the way of each other.
+others = (['ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com'] if 'dash2dock-lite@icedman.github.com' in ours else [])
+others += (['tiling-assistant@ubuntu.com', 'tiling-assistant@leleat-on-github'] if 'tilingshell@ferrarodomenico.com' in ours else [])
 shell = Gio.Settings.new('org.gnome.shell')
 # Coverflow Alt-Tab is from older versions of this script.
 enabled = [e for e in shell.get_strv('enabled-extensions') if e not in ours + ['CoverflowAltTab@palatis.blogspot.com']]
-disabled = [e for e in shell.get_strv('disabled-extensions') if e not in ours]
-if 'dash2dock-lite@icedman.github.com' in ours:
-    enabled = [e for e in enabled if e not in other_docks]
-    disabled = [e for e in disabled if e not in other_docks] + other_docks
+enabled = [e for e in enabled if e not in others]
+disabled = [e for e in shell.get_strv('disabled-extensions') if e not in ours + others] + others
 shell.set_strv('enabled-extensions', enabled + ours)
 shell.set_strv('disabled-extensions', disabled)
-shell.set_boolean('disable-user-extensions', False)
-
-dirs = [os.path.expanduser('~/.local/share')]
-dirs += os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':') + ['/var/lib/snapd/desktop']
-dock = [  # left to right; the first one installed of each row
-    ['org.gnome.Nautilus'],
-    ['org.gnome.eog', 'org.gnome.Loupe'],
-    ['org.gnome.Totem', 'org.gnome.Showtime'],
-    ['org.gnome.Calendar'],
-    ['firefox_firefox', 'firefox', 'firefox-esr', 'org.mozilla.firefox'],
-    ['org.gnome.Shotwell', 'shotwell'],
-    ['org.gnome.Ptyxis', 'org.gnome.Terminal'],
-    ['org.gnome.SystemMonitor', 'gnome-system-monitor', 'net.nokyan.Resources'],
-]
-exists = lambda app: any(os.path.exists(f'{d}/applications/{app}.desktop') for d in dirs)
-pinned = [next(filter(exists, row), None) for row in dock]
-shell.set_strv('favorite-apps', [f'{app}.desktop' for app in pinned if app])
 
 if 'kiwi@kemma' in ours:
     # Its clock and notifications in the corner, windows that open with a quick fade, the bar at the top edge in full screen
@@ -523,6 +836,49 @@ if 'kiwi@kemma' in ours:
             kiwi.set_boolean(key, key in ('move-calendar-right', 'keep-notification-panel', 'reduce-window-animations', 'panel-hover-fullscreen', 'skip-overview-on-login'))
     if schema.has_key('notification-indicator-style'):
         kiwi.set_string('notification-indicator-style', 'symbolic') # not a red dot
+
+# Our shortcuts go next to the ones that the user made, and where both want the same keys, the user's stay.
+media = Gio.Settings.new('org.gnome.settings-daemon.plugins.media-keys')
+base = '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/'
+def keys(text):
+    *modifiers, key = re.findall('[^<>]+', re.sub('primary|ctrl', 'control', text.lower())) or ['']
+    return frozenset(modifiers), key
+binding = lambda path: keys(Gio.Settings.new_with_path('org.gnome.settings-daemon.plugins.media-keys.custom-keybinding', path).get_string('binding'))
+own = [f'{base}bonpland-{name}/' for name in ('monitor', 'emoji', 'accessibility')]
+theirs = [path for path in media.get_strv('custom-keybindings') if path not in own]
+taken = {binding(path) for path in theirs}
+if os.environ['UPDATE']: # only what the last version did not have: the user may have removed the others
+    last = open(os.environ['LAST'], encoding='utf-8').read()
+    theirs, own = media.get_strv('custom-keybindings'), [path for path in own if f'[{path.strip("/")}]' not in last]
+media.set_strv('custom-keybindings', theirs + [path for path in own if binding(path) not in taken])
+for name in 'org.gnome.desktop.wm.keybindings', 'org.gnome.shell.keybindings', 'org.gnome.settings-daemon.plugins.media-keys':
+    settings = Gio.Settings.new(name)
+    for key in settings.props.settings_schema.list_keys():
+        value = settings.get_value(key)
+        if key != 'custom-keybindings' and value.get_type_string() == 'as' and any(keys(one) in taken for one in value.unpack()):
+            settings.set_strv(key, [one for one in value.unpack() if keys(one) not in taken])
+
+if os.environ['UPDATE']: # the rest belongs to the user since the first install
+    Gio.Settings.sync()
+    sys.exit()
+shell.set_boolean('disable-user-extensions', False)
+
+dirs = [os.path.expanduser('~/.local/share')]
+dirs += os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':') + ['/var/lib/snapd/desktop']
+dock = [  # left to right; the first one installed of each row
+    ['org.gnome.Nautilus'],
+    ['org.gnome.eog', 'org.gnome.Loupe'],
+    ['org.gnome.Totem', 'org.gnome.Showtime'],
+    ['org.gnome.Calendar'],
+    ['top.eyver.bonpland.Notes'],
+    ['firefox_firefox', 'firefox', 'firefox-esr', 'org.mozilla.firefox'],
+    ['org.gnome.Shotwell', 'shotwell'],
+    ['org.gnome.Ptyxis', 'org.gnome.Terminal'],
+    ['org.gnome.SystemMonitor', 'gnome-system-monitor', 'net.nokyan.Resources'],
+]
+exists = lambda app: any(os.path.exists(f'{d}/applications/{app}.desktop') for d in dirs)
+pinned = [next(filter(exists, row), None) for row in dock]
+shell.set_strv('favorite-apps', [f'{app}.desktop' for app in pinned if app])
 
 # Terminal: the colours of the theme and a slightly clear background, instead of Ubuntu's purple.
 installed = lambda name: Gio.SettingsSchemaSource.get_default().lookup(name, True)

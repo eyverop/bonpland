@@ -4,17 +4,18 @@
 set -Eeuo pipefail
 export DEBIAN_FRONTEND=noninteractive
 here=$(cd "$(dirname "$0")" && pwd)
+export BONPLAND_SOURCE=$here/..
 
 if [[ ${1:-} == setup ]]; then
   apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
   apt-get install -y -qq --no-install-recommends sudo ca-certificates curl dconf-cli systemd-sysv libpam-systemd dbus-user-session gnome-shell \
-    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell librsvg2-common fontconfig nautilus ubuntu-settings gir1.2-gtk-4.0 >/dev/null
+    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell librsvg2-common fontconfig nautilus xdg-user-dirs ubuntu-settings gir1.2-gtk-4.0 >/dev/null
   curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/mozilla.asc
   echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
   printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
   apt-get update -qq
-  apt-get install -y -qq --no-install-recommends firefox eog totem gnome-calendar shotwell gnome-terminal gnome-system-monitor gdm3 flatpak >/dev/null
-  systemctl mask gdm gdm3 # there is no screen to start it on
+  apt-get install -y -qq --no-install-recommends firefox eog totem gnome-calendar shotwell gnome-terminal gnome-system-monitor gdm3 ubuntu-session flatpak >/dev/null
+  systemctl mask gdm gdm3 # there is no screen to start it on. Without the sessions of ubuntu-session, GDM 42 sometimes aborts: "no session desktop files installed"
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
   exit
 fi
@@ -31,9 +32,21 @@ fi
 fail() { echo "FAIL: $*" >&2; exit 1; }
 # The user's own things must survive.
 gsettings set org.gnome.shell enabled-extensions "['mine@example.com']"
+mine=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/ # their own shortcut, on keys that we want too
+gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "['$mine']"
+for pair in "name mine" "command mine" "binding <Shift><Super>9"; do gsettings set "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$mine" "${pair%% *}" "${pair#* }"; done
+xdg-user-dirs-update # as the first login does
 # Someone who already used Blur my Shell must get the values too.
 dconf write /org/gnome/shell/extensions/blur-my-shell/settings-version 15
+tiling=$(gsettings get org.gnome.mutter edge-tiling)$(gsettings get org.gnome.desktop.wm.keybindings maximize)
 mkdir -p ~/.mozilla/firefox/abc.default/chrome; echo 'user_pref("mine", 1);' > ~/.mozilla/firefox/abc.default/user.js
+
+# Launchers of browsers: from their packages, and one that the user already changed.
+mkdir -p ~/.local/share/applications; echo mine > ~/.local/share/applications/chromium.desktop
+launcher() { printf '%s\n' '[Desktop Entry]' Type=Application "Name=$1" "${@:2}" | sudo tee "/usr/share/applications/$1.desktop" >/dev/null; }
+launcher google-chrome 'Exec=/usr/bin/google-chrome-stable %U' '[Desktop Action new-private-window]' 'Exec=/usr/bin/google-chrome-stable --incognito'
+launcher com.brave.Browser 'Exec=/usr/bin/flatpak run --command=brave com.brave.Browser --enable-features=Mine @@u %U @@'
+launcher chromium 'Exec=/usr/bin/chromium %U'
 
 dock=~/.local/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com # what matters here is its style file
 mkdir -p "$dock"; echo mine > "$dock/stylesheet.css"
@@ -42,6 +55,24 @@ cp "$login" /tmp/login.gresource
 flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install --user -y --noninteractive flathub org.gtk.Gtk3theme.Adwaita-dark >/dev/null # any runtime tells the architecture
 flatpak override --user --env=MINE=1
+
+# It restarts at the end only on a terminal, when nothing failed and nobody presses Ctrl+C.
+restarts() { # FAILED INTERRUPT: runs that part of the script on a terminal, with a computer that only says so
+  sed '$d' "$here/../install.sh" > /tmp/parts.sh
+  cat > /tmp/restarts.sh <<SH
+source /tmp/parts.sh
+warn() { echo "\$*"; }
+sleep() { [[ -z "$2" ]] || kill -INT \$\$; }
+systemctl() { echo "RESTARTED \$*"; }
+failed=$1
+restart_computer
+SH
+  script -qec 'bash /tmp/restarts.sh' /dev/null </dev/null
+}
+[[ $(restarts '' '') == *"RESTARTED reboot"* ]] || fail "it does not restart: $(restarts '' '')"
+[[ $(restarts 1 '') != *RESTARTED* ]] || fail "it restarts after a failure"
+[[ $(BONPLAND_NO_RESTART=1 restarts '' '') != *RESTARTED* ]] || fail "it restarts in the middle of debian-gnome.py"
+[[ $(restarts '' 1) == *"Not restarting"* && $(restarts '' 1) != *RESTARTED* ]] || fail "Ctrl+C does not stop the restart"
 
 SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"
 
@@ -63,21 +94,26 @@ if refused=$(bash "$here/../install.sh" --nope 2>&1); then fail "a wrong option 
 
 grep -q mine ~/.local/share/bonpland/backup-*/firefox/.mozilla/firefox/abc.default/user.js || fail "user.js was not backed up"
 grep -q legacyUserProfileCustomizations ~/.mozilla/firefox/abc.default/user.js || fail "Firefox theme missing"
+grep -q '^user_pref("general.autoScroll", true);' ~/.mozilla/firefox/abc.default/user.js || fail "Firefox does not scroll with the wheel button"
+launchers=~/.local/share/applications flag=--enable-features=MiddleClickAutoscroll
+[[ $(grep -h ^Exec "$launchers/google-chrome.desktop") == "Exec=/usr/bin/google-chrome-stable $flag %U"$'\n'"Exec=/usr/bin/google-chrome-stable --incognito $flag" ]] || fail "Chrome: $(<"$launchers/google-chrome.desktop")"
+[[ $(grep -h ^Exec "$launchers/com.brave.Browser.desktop") == "Exec=/usr/bin/flatpak run --command=brave com.brave.Browser --enable-features=Mine,MiddleClickAutoscroll @@u %U @@" ]] || fail "Brave: $(<"$launchers/com.brave.Browser.desktop")"
+[[ $(<"$launchers/chromium.desktop") == mine && ! -e $launchers/firefox.desktop ]] || fail "launchers of the user changed"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == *mine@example.com* ]] || fail "user extensions lost"
 for f in ~/.themes/MacTahoe-{Light/gnome-shell,Dark-solid/gtk-3.0,Light-solid/gtk-3.0} ~/.config/gtk-4.0/gtk.css \
   ~/.local/share/icons/MacTahoe{-dark/index.theme,-light/index.theme,/cursors} ~/.local/share/backgrounds/MacTahoe/MacTahoe-{day,night}.jpeg; do
   [[ -e $f ]] || fail "$f missing"
 done
 cmp ~/.config/gtk-4.0/windows-assets/titlebutton-close.png ~/.themes/MacTahoe-Dark/gtk-4.0/windows-assets/titlebutton-close.png || fail "GTK 4 has the window buttons of another variant"
-[[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 8 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
+[[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 9 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
 [[ $(fc-list : family style | grep -cE '^SF (Pro Display|Mono)') == 6 ]] || fail "fonts: $(fc-list : family style | grep '^SF')"
 # Every key we write must exist in the installed extension with a value it accepts.
-for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu global-menu@unmade.space:global-menu; do
+for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu global-menu@unmade.space:global-menu clipboard-indicator@tudmotu.com:clipboard-indicator tilingshell@ferrarodomenico.com:tilingshell; do
   dir=~/.local/share/gnome-shell/extensions/${name%:*}/schemas id=org.gnome.shell.extensions.${name#*:}
   [[ -d $dir ]] || continue
   while IFS='=' read -r key value; do
     got=$(gsettings --schemadir "$dir" get "$id" "$key") || fail "$id has no $key"
-    python3 -c 'import sys; a,b=map(lambda s: eval(s.replace("true","True").replace("false","False")),sys.argv[1:]); sys.exit(a!=b)' "$value" "$got" || fail "$id $key: $value became $got"
+    python3 -c 'import sys; a,b=map(lambda s: eval(s.replace("true","True").replace("false","False").replace("@as ","").replace("uint32 ","")),sys.argv[1:]); sys.exit(a!=b)' "$value" "$got" || fail "$id $key: $value became $got"
   done < <(dconf dump "/org/gnome/shell/extensions/${name#*:}/" | grep '=')
 done
 
@@ -119,6 +155,9 @@ boot() { # NAME [VARIABLE=VALUE...]
   for _ in $(seq 40); do [[ $(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.layoutManager._startingUp' 2>/dev/null) != *false* ]] || break; sleep 1; done
 }
 stop() { kill "$shell"; wait "$shell" || true; }
+scroll=/etc/systemd/system/bonpland-scroll.service
+if [[ $(gnome-shell --version) == *' 42.'* ]]; then [[ ! -e $scroll ]] || fail "a scrolling service without its extension"
+else python3 "$here/wheel.py" service || fail "the scrolling service"; fi # before the desktop, whose extension would take the place of the test
 boot shell
 call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.hide()' || { grep -m4 -A14 -E 'JS ERROR|-ERROR' /out/shell.log; tail -5 /out/shell.log; fail "GNOME Shell did not start"; }
 sleep 6
@@ -126,12 +165,12 @@ call /org/gnome/Shell org.gnome.Shell.Eval 'Main.messageTray.getSources().forEac
 sleep 1
 call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/desktop.png || true
 
-bad=0
+bad=0 gnome=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
 case $(gnome-shell --version) in
-  *' 42.'*) want=5 ;; # no clock on the right, menus or own extension
-  *' 46.'*) want=8 ;; # no application menu
-  *' 51.'*) want=7 ;; # no Search Light or Dash2Dock yet
-  *) want=9 ;;
+  *' 42.'*) want=8 ;; # no clock on the right, menus or own extension
+  *' 46.'*) want=11 ;; # no application menu
+  *' 51.'*) want=10 ;; # no Search Light or Dash2Dock yet
+  *) want=12 ;;
 esac
 (( $(ls ~/.local/share/gnome-shell/extensions | wc -l) == want )) || fail "expected $want extensions: $(ls ~/.local/share/gnome-shell/extensions)"
 for dir in ~/.local/share/gnome-shell/extensions/*/; do
@@ -141,11 +180,11 @@ done
 bar=$(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.panel.get_theme_node().get_background_color().alpha')
 [[ $bar == "(true, '0')" ]] || fail "the top bar is not transparent: $bar"
 where() { call /org/gnome/Shell org.gnome.Shell.Eval "['left','center','right'].find(b => Main.panel['_'+b+'Box'].get_children().some(c => c.visible && $1))"; }
-if (( want > 6 )); then
+if (( gnome >= 45 )); then
   [[ $(where 'c === Main.panel.statusArea.dateMenu.container') == *right* ]] || fail "the clock is not on the right"
   [[ $(where 'c === Main.panel.statusArea.activities?.container') != *left* ]] || fail "Activities is still in the bar"
 fi
-if (( want > 5 )); then # the volume in the top right corner, the overview without a smaller copy of the wallpaper
+if (( gnome >= 45 )); then # the volume in the top right corner, the overview without a smaller copy of the wallpaper
   call /org/gnome/Shell org.gnome.Shell.Eval "const i = new imports.gi.Gio.ThemedIcon({name: 'audio-volume-high-symbolic'}); Main.osdWindowManager.showAll ? Main.osdWindowManager.showAll(i, null, 0.6, 1) : Main.osdWindowManager.show(-1, i, null, 0.6, 1)" >/dev/null; sleep 1
   osd=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => { const b = Main.osdWindowManager._osdWindows[0]._hbox, [x, y] = b.get_transformed_position(); return [x + b.width > 1800 && y > 20 && y < 150, x, y, b.width].join(' '); })()")
   echo "volume in the corner: $osd"; [[ $osd == *'"true '* ]] || fail "the volume is not in the top right corner"
@@ -184,11 +223,14 @@ if [[ -d ~/.local/share/gnome-shell/extensions/global-menu@unmade.space ]]; then
   [[ $menu == *'"true true true true '* ]] || fail "the menu of the application does not look like macOS"
   call /org/gnome/Shell org.gnome.Shell.Eval 'global.B.menu.close(false)' >/dev/null
 fi
-if (( want == 7 )); then # Ubuntu Dock stays: as wide as its icons, at the bottom
+if (( gnome == 51 )); then # Ubuntu Dock stays: as wide as its icons, at the bottom
   dock_box=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => { const find = a => a.name === 'dashtodockContainer' ? a : a.get_children().map(find).find(Boolean); const d = find(Main.uiGroup), b = d.get_children()[0]; return [d._position ?? d.position, Math.round(b.width), Math.round(b.height)].join(' '); })()")
   echo "Ubuntu Dock: $dock_box"
   read -r _ _ width height <<<"$(tr -d "',\")" <<<"$dock_box")"
   (( width > height && width < 1900 )) || fail "Ubuntu Dock is not a dock at the bottom: $dock_box"
+fi
+if (( gnome >= 45 )); then
+  python3 "$here/wheel.py" shell || fail "scrolling with the wheel button"
 fi
 follows # again, now that Kiwi has rewritten gtk.css
 [[ $(grep -c Kiwi ~/.config/gtk-4.0/gtk.css) == 0 && ! -e ~/.config/gtk-3.0/gtk.css ]] || fail "Kiwi changed the GTK theme"
@@ -222,7 +264,17 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
     [[ $(call /org/gnome/Shell org.gnome.Shell.Eval "$search._visible") == *false* ]] || fail "the search does not close with $close"
   done
 fi
+timeout 300 python3 "$here/notes.py" outside || bad=1
+timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
+timeout 300 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
+interface set color-scheme default
 stop
+bash "$here/snip.sh" || bad=1
+bash "$here/templates.sh" || bad=1
+[[ -e "$(xdg-user-dir TEMPLATES)/Word Document.docx" ]] || fail "no templates"
+bash "$here/keys.sh" || bad=1
+bash "$here/windows.sh" || bad=1
+bash "$here/phone.sh" || bad=1
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
 boot other GSETTINGS_BACKEND=memory
@@ -259,10 +311,19 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(flatpak override --user --show) == *MINE=1* && $(flatpak override --user --show) != *gtk-4.0* ]] || fail "Flatpak not restored: $(flatpak override --user --show)"
 [[ $(flatpak list --user) != *MacTahoe* ]] || fail "Flatpak theme left behind"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == "['mine@example.com']" ]] || fail "extensions not restored"
+[[ $(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings) == "['$mine']" && -z $(ls "$(xdg-user-dir TEMPLATES)") ]] || fail "shortcuts or templates not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 [[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
+[[ -e $launchers/chromium.desktop && ! -e $launchers/google-chrome.desktop && ! -e $launchers/com.brave.Browser.desktop ]] || fail "launchers left behind: $(ls "$launchers")"
+[[ ! -e /etc/systemd/system/bonpland-scroll.service && ! -e /usr/local/libexec/bonpland-scroll && ! -e /run/bonpland-scroll && -z $(ls ~/.local/share/nautilus-python/extensions 2>/dev/null) ]] || fail "the scrolling service is still there"
 [[ $(systemctl --user is-active bonpland-style) != active && ! -e ~/.config/systemd/user/bonpland-style.service ]] || fail "the style service is still there"
 [[ $(gsettings get org.gnome.desktop.wm.preferences button-layout) != *close,* ]] || fail "window buttons not restored"
+[[ $(gsettings get org.gnome.mutter edge-tiling)$(gsettings get org.gnome.desktop.wm.keybindings maximize) == "$tiling" && -z $(dconf read /org/gnome/shell/disabled-extensions) ]] || fail "the tiling of Ubuntu is not restored"
+! pgrep -u "$EUID" -f gsconnect@andyholmes.github.io || fail "GSConnect is still running"
+left=$(find ~/.local/share/{dbus-1,applications,nautilus-python} -iname "*gsconnect*" 2>/dev/null) || true
+[[ -z $left ]] || fail "GSConnect left $left"
+[[ ! -e /usr/local/share/bonpland-notes && ! -e /usr/local/share/applications/top.eyver.bonpland.Notes.desktop && ! -e /etc/apparmor.d/bonpland-notes ]] || fail "Notes is still there"
+[[ -s ~/.local/share/bonpland-notes/notes.db ]] || fail "the notes of the user are gone"
 (( bad == 0 )) || fail "see above"
 echo "OK $(gnome-shell --version)"

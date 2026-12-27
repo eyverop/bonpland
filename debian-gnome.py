@@ -242,7 +242,7 @@ def options(argv):
     parser.add_argument("--grub", action="store_true", help="GRUB a 1 s, quiet splash y 1920×1080 con alternativa automática")
     parser.add_argument("--limpiar", action="store_true", help="pedir a APT que quite las cinco aplicaciones del video")
     parser.add_argument("--virtualbox", type=Path, metavar="CD", help="montaje del CD oficial de Guest Additions")
-    parser.add_argument("--extras", action="store_true", help="añadir indicadores, historial del portapapeles y archivos en el escritorio")
+    parser.add_argument("--extras", action="store_true", help="añadir indicadores y archivos en el escritorio")
     args = parser.parse_args(argv)
     if args.solo_paquetes and (args.sin_bloqueo or args.extras):
         parser.error("--sin-bloqueo y --extras requieren el escritorio de Bonpland.")
@@ -259,7 +259,7 @@ def preview(args):
         print("Ctrl+Alt+T, No molestar, sin ubicación ni notificaciones en el bloqueo.")
     if args.extras:
         print("Dependencias adicionales:", *EXTRA_PACKAGES)
-        print("Extensiones (incluye historial del portapapeles):", *EXTENSIONS)
+        print("Extensiones:", *EXTENSIONS)
     if args.sin_bloqueo:
         print("Desactivar apagado de pantalla y bloqueo automático.")
     if args.grub:
@@ -288,8 +288,6 @@ def main(argv):
         if not INSTALLER.is_file():
             raise SystemExit("Ejecuta el script desde el repositorio de Bonpland junto a install.sh.")
         print("Bonpland aplicará el estilo Mac. Se activará No molestar.")
-    if args.extras:
-        print("Clipboard Indicator guardará el historial del portapapeles.")
     if args.grub and not Path("/usr/sbin/update-grub").is_file():
         raise SystemExit("Este sistema no tiene GRUB.")
     if args.virtualbox:
@@ -311,7 +309,7 @@ def main(argv):
         run("sudo", "apt-get", "remove", *REMOVE)
     if not args.solo_paquetes:
         # La copia de dconf de Bonpland debe preceder a los ajustes del tutorial.
-        run("bash", INSTALLER)
+        run("env", "BONPLAND_NO_RESTART=1", "bash", INSTALLER)
         desktop(args.sin_bloqueo, extensions() if args.extras else None)
     print("Listo. Reinicia cuando quieras para cargar todos los cambios.")
 
