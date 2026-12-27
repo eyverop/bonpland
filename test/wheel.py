@@ -22,12 +22,12 @@ def until(check, what, seconds=8):
 
 
 def node(name):
-    """The event device with that name. A container does not get new devices by itself."""
+    """The event device with that name. A container does not get new devices by itself, and an old file there still leads to the device that went away."""
     def find():
         return next((os.path.dirname(os.path.dirname(p)) for p in glob.glob('/sys/class/input/event*/device/name') if open(p).read().strip() == name), None)
     path = '/dev/input/' + os.path.basename(until(find, f'no device {name}'))
     major, minor = open(f'/sys/class/input/{os.path.basename(path)}/dev').read().strip().split(':')
-    sudo('sh', '-c', f'mkdir -p /dev/input; udevadm settle -t 3; [ -e {path} ] || mknod {path} c {major} {minor}; chmod 666 {path}')
+    sudo('sh', '-c', f'mkdir -p /dev/input; udevadm settle -t 3; [ -n "{os.environ.get("HOTPLUG", "")}" ] || {{ rm -f {path}; mknod {path} c {major} {minor}; }}; chmod 666 {path}')
     return path
 
 

@@ -4,7 +4,7 @@
 It waits for a click of the wheel and asks the extension, which knows the window under the pointer. If it answers
 "start", moving the mouse scrolls until any button is pressed. Until then the kernel only wakes this up for buttons.
 """
-import array, fcntl, glob, math, os, select, socket, struct, time
+import array, fcntl, glob, math, os, select, signal, socket, struct, time
 
 EV_SYN, EV_KEY, EV_REL = 0, 1, 2
 SYN_DROPPED = 3
@@ -256,6 +256,7 @@ class Service:
 
     def run(self):
         while True:
+            signal.alarm(2 if self.scrolling else 0) # if this ever hangs with the mouse in its hands, the kernel ends it and the mouse is back
             for fd, _ in self.poll.poll(TICK * 1000 if self.scrolling else None):
                 if fd in self.mice:
                     try:

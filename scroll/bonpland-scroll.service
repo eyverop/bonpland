@@ -30,6 +30,9 @@ LockPersonality=yes
 MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
+# It answers one socket and never calls another one, such as the ones of the system that trust root.
+SystemCallFilter=~connect @aio @privileged @resources
+SystemCallErrorNumber=EPERM
 UMask=0077
 
 [Install]

@@ -18,28 +18,15 @@ jobs:
           sudo systemctl start bonpland-scroll
           HOTPLUG=1 python3 test/wheel.py service
           systemd-analyze security --no-pager bonpland-scroll | grep ✗
-  browsers:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
+  real:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
-      - run: |
-          pip install -q --break-system-packages selenium; sudo apt-get install -y -qq xdotool xvfb >/dev/null
-          cat > /tmp/b.py <<'P'
-          import subprocess, time
-          from selenium import webdriver
-          PAGE = 'data:text/html,<title>t</title><body style="margin:0;height:9000px"><a href="about:blank" style="position:absolute;left:0;top:0;width:900px;height:100px;background:red">link</a>'
-          def x(*a): subprocess.run(['xdotool', *map(str, a)], check=True)
-          for on in False, True:
-              o = webdriver.FirefoxOptions(); o.set_preference('general.autoScroll', on)
-              d = webdriver.Firefox(options=o); d.set_window_rect(0, 0, 1000, 800); d.get(PAGE); time.sleep(1)
-              x('mousemove', 300, 400); time.sleep(.3); x('click', 2); time.sleep(.4)
-              for y in range(410, 600, 10): x('mousemove', 300, y); time.sleep(.02)
-              time.sleep(1.5); print('firefox', on, d.capabilities['browserVersion'], 'scrolled', d.execute_script('return scrollY'), flush=True)
-              x('click', 1); d.execute_script('scrollTo(0,0)'); time.sleep(.5)
-              x('mousemove', 300, 160); time.sleep(.3); x('click', 2); time.sleep(1)
-              print('firefox', on, 'windows after a wheel click on a link', len(d.window_handles), flush=True); d.quit()
-          P
-          xvfb-run -s '-screen 0 1200x900x24' python3 /tmp/b.py
+      - uses: actions/checkout@v4
+      - run: sudo bash test/real.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: real, path: out }
   ubuntu:
     runs-on: ubuntu-latest
     timeout-minutes: 25
