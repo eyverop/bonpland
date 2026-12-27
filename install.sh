@@ -103,6 +103,27 @@ main() {
   # Its own background is a black layer over the glass; the pill of an open menu covers the whole title.
   # shellcheck disable=SC2016
   patch_extension global-menu@unmade.space appearance.js '/style += ` background-color:/d; s/let style = `-natural-hpadding/let style = `border-left-width: 0; border-right-width: 0; -natural-hpadding/'
+  add_extension clipboard-indicator@tudmotu.com # Super+V
+  # As in Windows, the history survives locking the screen, which turns extensions off, but not a restart: only what is pinned goes to the disk.
+  # Pictures wait in the folder of the session, in memory, and what a password manager copies stays out.
+  patch_extension clipboard-indicator@tudmotu.com extension.js "s/^let PRIVATEMODE .*/&\nlet remembered;/
+    /^    destroy () {/a\        if (this._selectionOwnerChangedId) remembered = this.clipItemsRadioGroup.map(item => item.entry ?? {contents: item.clipContents, favorite: item.clipFavorite});
+    s/return this.registry.read()/return remembered ?? this.registry.read()/; s/return readRegistry(cb)/return remembered ? cb(remembered) : readRegistry(cb)/
+    /^    _favoriteToggle (/a\        if (menuItem.entry?.isImage()) this.registry.deleteEntryFile(menuItem.entry);
+    /^    \(async \)\?_refreshIndicator () {/a\        if (this.selection?.get_mimetypes(Meta.SelectionType.SELECTION_CLIPBOARD).includes('x-kde-passwordManagerHint')) return;"
+  # shellcheck disable=SC2016
+  patch_extension clipboard-indicator@tudmotu.com registry.js 's|`${this.REGISTRY_DIR}/${entry|`${entry.isFavorite() ? `${this.REGISTRY_DIR}/` : `${GLib.get_user_runtime_dir()}/clipboard-`}${entry|; s/await file.delete_async/if (file.query_exists(null)) &/'
+  # Its keyboard, which pastes, waits for the first paste: made while GNOME 46 starts, one start in three never ended, and no shortcut worked.
+  patch_extension clipboard-indicator@tudmotu.com keyboard.js 's/^    #device;/&\n    #create;/; s/this.#device = seat/this.#create = () => seat/
+    s/^    #notify (key, state) {/&\n        this.#device ??= this.#create();/; s/this.#device.run_dispose/this.#device?.run_dispose/'
+  add_extension tilingshell@ferrarodomenico.com # Super+Z and the edges of the screen
+  # GNOME 51 has no such setting: that way of scaling is the only one there.
+  patch_extension tilingshell@ferrarodomenico.com utils/ui.js 's/return mutterSettings.get_strv(/return !mutterSettings.settings_schema.has_key("experimental-features") || mutterSettings.get_strv(/'
+  # Only the layouts in the menu of the window, without three more lines about the current one, and the keyboard reaches them too.
+  patch_extension tilingshell@ferrarodomenico.com components/window_menu/overriddenWindowMenu.js 's/if (vacantTiles.length > [01])/if (false)/
+    s/layoutsPopupMenu = new PopupMenu.PopupBaseMenuItem(/&{ hover: false, activate: false, can_focus: false }/'
+  patch_extension tilingshell@ferrarodomenico.com components/snapassist/snapAssistTileButton.js "s/trackHover: true/&, canFocus: true/
+    /this._btn.set_size(/a\    this._btn.connect('key-focus-in', () => this.set_hover(true)); this._btn.connect('key-focus-out', () => this.set_hover(false));"
   add_own_extension
   add_snip
 
@@ -537,6 +558,8 @@ switch-to-workspace-left=['<Super>Page_Up', '<Super>KP_Prior', '<Super><Alt>Left
 switch-to-workspace-right=['<Super>Page_Down', '<Super>KP_Next', '<Super><Alt>Right', '<Control><Alt>Right', '<Super><Control>Right']
 # A new desktop: GNOME always keeps an empty one at the end.
 switch-to-workspace-last=['<Super>End', '<Super><Control>d']
+# Super+Z: the layouts for the window
+activate-window-menu=['<Alt>space', '<Super>z']
 
 [org/gnome/shell/keybindings]
 toggle-overview=['<Super>Tab'$( (( shell >= 45 )) && [[ " ${extensions[*]} " == *' search-light@'* ]] || echo ", '<Super>s'")]
@@ -569,6 +592,25 @@ binding='<Super>period'
 name='Accessibility'
 command='gnome-control-center universal-access'
 binding='<Super>u'
+
+# Super+V, the clipboard. The rest of its shortcuts are Ctrl+F8 to Ctrl+F12, which belong to the applications.
+[org/gnome/shell/extensions/clipboard-indicator]
+toggle-menu=['<Super>v']
+clear-history=@as []
+prev-entry=@as []
+next-entry=@as []
+history-size=25
+cache-only-favorites=true
+$( (( shell < 45 )) || printf '%s\n' 'private-mode-binding=@as []' display-mode=3 open-at-cursor=true paste-on-select=true {paste,show-tag,show-edit}-button=false)
+
+[org/gnome/shell/extensions/tilingshell]
+layouts-json='$(layouts)'
+inner-gaps=uint32 0
+outer-gaps=uint32 0
+top-edge-maximize=true
+quarter-tiling-threshold=uint32 15
+show-indicator=false
+override-alt-tab=false
 
 # macOS: no Home folder on the desktop, and icons from the right
 [org/gnome/shell/extensions/ding]
@@ -671,6 +713,21 @@ $( (( shell < 45 )) || echo "secondary-shortcut-search=['<Super>s']")
 INI
 }
 
+layouts() { # As in Windows 11. Each tile is x, y, width, height and the lines it shares with others, which move together.
+  python3 - <<'PY'
+import json
+third = 1 / 3
+print(json.dumps([{'id': name, 'tiles': [dict(zip(('x', 'y', 'width', 'height', 'groups'), tile)) for tile in tiles]} for name, *tiles in (
+    ('Halves', (0, 0, .5, 1, [1]), (.5, 0, .5, 1, [1])),
+    ('Two thirds', (0, 0, 2 * third, 1, [1]), (2 * third, 0, third, 1, [1])),
+    ('Thirds', (0, 0, third, 1, [1]), (third, 0, third, 1, [1, 2]), (2 * third, 0, third, 1, [2])),
+    ('Half and quarters', (0, 0, .5, 1, [1]), (.5, 0, .5, .5, [1, 2]), (.5, .5, .5, .5, [1, 2])),
+    ('Quarters', *((x, y, .5, .5, [1, 2]) for x in (0, .5) for y in (0, .5))),
+    ('Centre', (0, 0, .25, 1, [1]), (.25, 0, .5, 1, [1, 2]), (.75, 0, .25, 1, [2])),
+)]))
+PY
+}
+
 remember_last() { # An install older than --update did not write it down: its settings are in the version of that time.
   mkdir -p "$last"
   # One that the user removed is still in the list of the desktop.
@@ -709,14 +766,14 @@ import os, re, sys, uuid
 from gi.repository import Gio
 
 ours = sys.argv[1:]
-other_docks = ['ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com']
+# Two docks, or two that move windows, get in the way of each other.
+others = (['ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com'] if 'dash2dock-lite@icedman.github.com' in ours else [])
+others += (['tiling-assistant@ubuntu.com', 'tiling-assistant@leleat-on-github'] if 'tilingshell@ferrarodomenico.com' in ours else [])
 shell = Gio.Settings.new('org.gnome.shell')
 # Coverflow Alt-Tab is from older versions of this script.
 enabled = [e for e in shell.get_strv('enabled-extensions') if e not in ours + ['CoverflowAltTab@palatis.blogspot.com']]
-disabled = [e for e in shell.get_strv('disabled-extensions') if e not in ours]
-if 'dash2dock-lite@icedman.github.com' in ours:
-    enabled = [e for e in enabled if e not in other_docks]
-    disabled = [e for e in disabled if e not in other_docks] + other_docks
+enabled = [e for e in enabled if e not in others]
+disabled = [e for e in shell.get_strv('disabled-extensions') if e not in ours + others] + others
 shell.set_strv('enabled-extensions', enabled + ours)
 shell.set_strv('disabled-extensions', disabled)
 
