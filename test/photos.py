@@ -236,6 +236,7 @@ def models(language, scheme):
     page.label('Revert'); time.sleep(0.5); page.settle(); page.end()
 
 
+until('GNOME Shell starts', lambda: ev('!Main.layoutManager._startingUp'), 60)
 ev("(() => { const C = imports.gi.Clutter, seat = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat(); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); Main.overview.hide(); return 1; })()")
 key(SHIFT)
 try: {'files': files, 'tools': tools, 'models': models}[sys.argv[1]](*sys.argv[2:])
