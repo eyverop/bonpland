@@ -98,7 +98,7 @@ def outside():
     shutil.rmtree(DATA, ignore_errors=True)
     subprocess.run(['sudo', 'sh', '-c', 'sync; echo 3 > /proc/sys/vm/drop_caches'])
     print('     nothing in memory:'); start()
-    check('the first note says hello', read('SELECT title FROM notes')[0][0] == 'Welcome to Notes', read('SELECT title FROM notes'))
+    until('the first note says hello', lambda: read('SELECT title FROM notes')[0][0] == 'Welcome to Notes')  # the page writes it, a moment after it is drawn
     check('nobody else can read the notes', DATA.stat().st_mode & 0o77 == 0, oct(DATA.stat().st_mode))
     shot('welcome')
     key(CONTROL, 't'); time.sleep(0.4)
