@@ -68,8 +68,9 @@ export class Scroll {
         else if (word === 'stop')
           this._hide();
       }
-    } catch {
-      // The service is not there, or restarts.
+    } catch (error) {
+      if (!(error instanceof GLib.Error)) // otherwise the service is not there, or restarts
+        console.error(error);
     }
     if (cancellable.is_cancelled())
       return;

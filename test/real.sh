@@ -30,7 +30,11 @@ printf '[daemon]\nAutomaticLoginEnable=true\nAutomaticLogin=tester\nWaylandEnabl
 ls /usr/share/wayland-sessions; mkdir -p /var/lib/AccountsService/users; printf '[User]\nSession=gnome\n' > /var/lib/AccountsService/users/tester
 install -D scroll/bonpland-scroll /usr/local/libexec/bonpland-scroll
 install -m 644 scroll/bonpland-scroll.service /etc/systemd/system/
-systemctl daemon-reload; systemctl start bonpland-scroll; systemctl restart gdm3
+systemctl daemon-reload; systemctl start bonpland-scroll
+# DEBUG
+sed -i "s/^  _start() {/  _start() {\n    { const [x, y] = global.get_pointer(); let a = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y); const chain = []; for (; a; a = a.get_parent()) chain.push(String(a)); console.log('bonpland-debug', x, y, Main.actionMode, !!this._indicator, chain.join(' < '), windowAt(x, y)?.get_wm_class(), windowAt(x, y)?.window_type); }/; s/^  _hide() {/  _hide() {\n    console.log('bonpland-debug hide', !!this._indicator, new Error().stack);/" "$dir/$uuid"/scroll.js
+sudo sed -i "s/^    def start(self, factor):/    def start(self, factor):\n        print('debug start', factor, self.asked, self.asked and self.asked.held, flush=True)/; s/^    def tell(self, word):/    def tell(self, word):\n        print('debug tell', word, bool(self.client), flush=True)/" /usr/local/libexec/bonpland-scroll; sudo systemctl restart bonpland-scroll
+systemctl restart gdm3
 cat > /tmp/real.py <<'P'
 import json, os, subprocess, sys, time
 sys.path.insert(0, 'test'); sys.argv = ['x', 'none']
@@ -74,5 +78,5 @@ p = js('global.get_pointer()'); mouse.move(30, 30); time.sleep(.3); print('point
 print('events the shell saw', js('[global.seen.scroll, global.seen.motion, global.seen.press]'))
 P
 python3 /tmp/real.py || { journalctl -b --no-pager | grep -E 'gnome-shell|bonpland|mutter' | grep -v 'sudo\[' | tail -40; exit 1; }
-journalctl -u bonpland-scroll --no-pager | tail
+journalctl -u bonpland-scroll --no-pager | grep debug; journalctl -b --no-pager | grep -A6 bonpland-debug | cut -c1-400 | head -60
 journalctl -b --no-pager | grep -E 'gnome-shell.*(JS ERROR|bonpland)' | head -20 || true

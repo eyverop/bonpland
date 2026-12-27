@@ -18,6 +18,10 @@ sudo install -D /repo/scroll/bonpland-scroll /usr/local/libexec/bonpland-scroll
 sudo install -m 644 /repo/scroll/bonpland-scroll.service /etc/systemd/system/
 sudo systemctl daemon-reload; sudo systemctl start bonpland-scroll
 mkdir -p ~/.local/share/gnome-shell/extensions; cp -r /repo/extension ~/.local/share/gnome-shell/extensions/bonpland@eyverop
+
+# DEBUG
+sed -i "s/^  _start() {/  _start() {\n    { const [x, y] = global.get_pointer(); let a = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y); const chain = []; for (; a; a = a.get_parent()) chain.push(String(a)); console.log('bonpland-debug', x, y, Main.actionMode, !!this._indicator, chain.join(' < '), windowAt(x, y)?.get_wm_class(), windowAt(x, y)?.window_type); }/; s/^  _hide() {/  _hide() {\n    console.log('bonpland-debug hide', !!this._indicator, new Error().stack);/" ~/.local/share/gnome-shell/extensions/bonpland@eyverop/scroll.js
+sudo sed -i "s/^    def start(self, factor):/    def start(self, factor):\n        print('debug start', factor, self.asked, self.asked and self.asked.held, flush=True)/; s/^    def tell(self, word):/    def tell(self, word):\n        print('debug tell', word, bool(self.client), flush=True)/" /usr/local/libexec/bonpland-scroll; sudo systemctl restart bonpland-scroll
 gsettings set org.gnome.shell enabled-extensions "['bonpland@eyverop']"
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/shell.log 2>&1 &
 call() { gdbus call --session --timeout 20 -d org.gnome.Shell -o "$1" -m "$2" "${@:3}"; }
@@ -25,5 +29,6 @@ for _ in $(seq 40); do [[ $(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.lay
 WAYLAND_DISPLAY=wayland-0 nautilus --new-window /usr/share/doc >/dev/null 2>&1 &
 sleep 8
 ok=0; python3 -u /repo/test/wheel.py shell || ok=1
+grep -h -A6 bonpland-debug /out/shell.log | head -60 || true; sudo journalctl -u bonpland-scroll --no-pager | grep debug | head -30 || true
 grep -iE 'JS ERROR|error in extension|bonpland|CRITICAL' -A4 /out/shell.log | head -40 || true
 exit $ok
