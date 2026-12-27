@@ -289,25 +289,26 @@ banner() {
     return 0
   fi
   echo
-  for line in '█▀▀▄ ▄▀▀▄ █▄ █ █▀▀▄ █    ▄▀▀▄ █▄ █ █▀▀▄' \
-    '█▀▀▄ █  █ █ ▀█ █▀▀  █    █▀▀█ █ ▀█ █  █' \
-    '▀▀▀   ▀▀  ▀  ▀ ▀    ▀▀▀▀ ▀  ▀ ▀  ▀ ▀▀▀ '; do
-    printf '    %s\n' "$(gradient "$line" 41)"
+  for line in '██▀▀█▄ ▄█▀▀█▄ ██▄ ██ ██▀▀█▄ ██     ▄█▀▀█▄ ██▄ ██ ██▀█▄ ' \
+    '██▄▄█▀ ██  ██ ███▄██ ██  ██ ██     ██  ██ ███▄██ ██  ██' \
+    '██  ██ ██  ██ ██ ███ ██▀▀▀  ██     ██▀▀██ ██ ███ ██  ██' \
+    '██▄▄█▀ ▀█▄▄█▀ ██  ██ ██     ██▄▄▄▄ ██  ██ ██  ██ ██▄█▀ '; do
+    printf '    %s\n' "$(gradient "$line" 55)"
   done
-  printf '    %s\n' "$(gradient '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')"
+  printf '    %s\n' "$(gradient '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')"
   printf '    \e[1mGolden Gate\e[0m\e[2m · your desktop, with the look of macOS\e[0m\n'
   printf '    \e[2mTheme, dock, menu bar, wallpaper, Notes and Chrome.\e[0m\n'
 }
 
 step() { # A header with how far the installation is.
-  local width=24 done bar
+  local width=24 filled bar
   steps=$(( steps + 1 ))
   if [[ ${ui:-plain} == plain ]]; then printf '\n==> [%d/%d] %s\n' "$steps" "$total" "$*"; return 0; fi
-  done=$(( width * steps / total ))
-  (( done <= width )) || done=$width
-  printf -v bar '%*s' "$done" ''
+  filled=$(( width * steps / total ))
+  (( filled <= width )) || filled=$width
+  printf -v bar '%*s' "$filled" ''
   printf '\n  %s' "$(gradient "${bar// /━}" "$width")"
-  printf -v bar '%*s' $(( width - done )) ''
+  printf -v bar '%*s' $(( width - filled )) ''
   printf '\e[2m%s  %d/%d\e[0m\n  \e[1m%s\e[0m\n' "${bar// /─}" "$steps" "$total" "$*"
 }
 
@@ -321,7 +322,7 @@ finish() { # CHROME (1 when it was installed): what there is now.
   fi
   printf '\n  %s\n' "$(gradient '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')"
   printf '  \e[1mYour desktop is ready.\e[0m\n\n'
-  for item in "${items[@]}"; do printf '  %s %s\n' "$(gradient '✓')" "$item"; done
+  for item in "${items[@]}"; do printf '  %s %s\n' "$(gradient '•')" "$item"; done
 }
 
 add_wallpaper() { # Our own drawing (wallpaper/render.py), light and dark, also listed in Settings.

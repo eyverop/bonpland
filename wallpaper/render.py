@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Draws the two wallpapers of bonpland: sheets of glass that hang like the cables of a suspension bridge, at dusk.
-Our own drawing. python3 render.py [WIDTH] writes bonpland-{light,dark}.jpg next to this file."""
+"""Draws the two wallpapers of bonpland: folds of silk with edges of glass that leave the lower left corner together and
+open towards the upper right, in the colours of the strait: the red of the bridge, the fog and the sea. Our own drawing.
+python3 render.py [WIDTH] writes bonpland-{light,dark}.jpg next to this file."""
 import pathlib, sys
 import numpy as np
 from PIL import Image
 
 W = int(sys.argv[1]) if len(sys.argv) > 1 else 3840
 H = W * 9 // 16
-x = ((np.arange(W) + .5) / W).astype(np.float32)            # 0..1
+x = ((np.arange(W) + .5) / H).astype(np.float32)            # in heights: 0..16/9
 y = ((np.arange(H) + .5) / H).astype(np.float32)[:, None]
-px = 1 / H                                                  # one pixel, in heights
+px = 1 / 2160                                               # one pixel of a 4K screen, in heights
 
 def rgb(code): return np.array([int(code[i:i + 2], 16) / 255 for i in (0, 2, 4)], np.float32)
 def smooth(a, b, v):
@@ -19,65 +20,80 @@ def ramp(stops, t):
     at = [p for p, _ in stops]
     return np.stack([np.interp(t, at, [rgb(c)[i] for _, c in stops]).astype(np.float32) for i in range(3)], -1)
 
-# Each cable: two towers (x0, height0, x1, height1) and how far it sags between them; y grows downwards.
-CABLES = [(-.55, .02, .62, -.10, .46), (-.30, .08, .93, -.02, .66), (-.05, -.30, 1.38, .06, .90),
-          (.10, .42, 1.30, .02, .68), (.30, .78, 1.55, -.05, .50), (-.45, .50, .75, .86, .30)]
+# The edges, from the top one to the bottom one: height (from the top) at some distances from the left. They never cross.
+XS = [-.20, .20, .55, .90, 1.25, 1.55, 2.00]
+EDGES = [[.93, .66, .36, .29, .21, .07, -.20],
+         [.99, .80, .58, .52, .43, .27, -.02],
+         [1.05, .90, .74, .73, .68, .55, .28],
+         [1.10, 1.01, .93, .91, .85, .76, .62]]
 
-def curve(x0, y0, x1, y1, sag):
-    t = (x - x0) / (x1 - x0)
-    k = 2.2  # a true catenary, not a parabola
-    hang = (np.cosh(k / 2) - np.cosh(k * (t - .5))) / (np.cosh(k / 2) - 1)
-    return (y0 + (y1 - y0) * t + sag * hang).astype(np.float32)
+def edge(values):
+    """A smooth curve through the points (Catmull-Rom)."""
+    xs, v = np.array(XS), np.array(values)
+    m = np.gradient(v, xs)
+    i = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
+    h = xs[i + 1] - xs[i]
+    t = (x - xs[i]) / h
+    return ((2*t**3 - 3*t**2 + 1) * v[i] + (t**3 - 2*t**2 + t) * h * m[i] +
+            (-2*t**3 + 3*t**2) * v[i + 1] + (t**3 - t**2) * h * m[i + 1]).astype(np.float32)
 
-def paint(sky, sheets, glow, edge, shade):
-    # sky: a diagonal of colour with two soft lights
-    d = np.clip(.62 * x + .55 * y - .08, 0, 1)
-    img = ramp(sky, d)
-    for cx, cy, r, colour, a in glow:
-        g = np.exp(-(((x - cx) * 16 / 9) ** 2 + (y - cy) ** 2) / r ** 2)[..., None]
-        img += (rgb(colour) - img) * g * a
-    for n, (cable, (near, far, alpha, lit)) in enumerate(zip(CABLES, sheets)):
-        line = curve(*cable)
-        slope = np.gradient(line, x * 16 / 9).astype(np.float32)
-        s = (y - line) / np.sqrt(1 + slope ** 2)            # distance to the cable, positive under it
+def paint(sky, folds, rim, spark, shade):
+    lines = [edge(v) for v in EDGES]
+    # the sky above the first edge, calm, so that the bar reads well
+    img = ramp(sky, np.clip(.50 * x + .35 * y, 0, 1))
+    for n, (line, stops) in enumerate(zip(lines, folds)):
+        slope = np.gradient(line, x).astype(np.float32)
+        norm = np.sqrt(1 + slope ** 2)
+        s = (y - line) / norm                                 # distance to this edge, positive under it
+        below = lines[n + 1] if n + 1 < len(lines) else line + .34
+        v = np.clip((y - line) / np.maximum(below - line, .04), 0, 1)  # 0 at this edge, 1 at the next
+        # the satin of the fold: colour along it, and the light of a rounded surface across it
+        body = ramp(stops, np.clip(x / 1.78 + .16 * (v - .5), 0, 1))
+        turn = .5 + .5 * np.sin(2.6 * x + 1.7 * n + 2.2 * v)
+        wide = .26 + .16 * np.sin(1.9 * x + 2.9 * n + 1)
+        fold = .84 + .30 * np.exp(-((v - .22 - .34 * turn) / wide) ** 2) - .24 * smooth(.3, 1, v) - .10 * np.exp(-((v - .62 + .25 * turn) / .12) ** 2)
+        body = body * fold[..., None]
+        body += (1 - body) * (np.exp(-((v - .16 - .34 * turn) / .11) ** 2) * .14 * turn)[..., None]
         inside = smooth(-px, px, s)
-        # the body of the pane: dense by its edge, melting away below it
-        depth = np.clip(s / .42, 0, 1)
-        along = smooth(.0, 1.0, x + .12 * np.sin(n * 2.1))
-        body = ramp([(0, near), (1, far)], along)
-        a = inside * (alpha * (1 - .86 * smooth(0, 1, depth)))
-        # the shadow the pane drops above itself, on the one behind
-        img *= (1 - shade * np.exp(-np.clip(-s, 0, None) / .045) * (1 - inside))[..., None]
-        img += (body - img) * a[..., None]
-        # light inside the glass, just under the edge
-        rim = inside * np.exp(-np.clip(s, 0, None) / .022) * .30 * lit
-        # the sharp edge, brighter where the light falls on it, and its halo
-        fall = (.30 + .70 * np.exp(-((x - (.28 + .11 * n)) / .34) ** 2)) * lit
-        core = np.exp(-((s - 1.6 * px) / (1.25 * px)) ** 2) * fall
-        halo = np.exp(-np.abs(s) / .0085) * .22 * fall
-        light = np.clip(rim * fall + halo + core * .92, 0, 1)[..., None]
-        img += (rgb(edge) - img) * light
-        # a second, thinner reflection, the thickness of the pane
-        thick = np.exp(-((s - .016 - .004 * np.sin(5 * x + n))  / (1.1 * px)) ** 2) * fall * .34
-        img += (rgb(edge) - img) * thick[..., None]
-    # corners a little darker, then fine grain that also hides the steps of the gradients
-    img *= (1 - .10 * smooth(.45, 1.15, np.sqrt(((x - .5) * 1.25) ** 2 + (y - .46) ** 2)))[..., None]
-    noise = np.random.default_rng(7).standard_normal((H, W), np.float32)
-    img += (noise * (1.25 / 255))[..., None]
+        # the wide soft shadow that this fold drops behind itself
+        img *= (1 - shade * np.exp(-np.clip(-s, 0, None) / .075) * (1 - inside))[..., None]
+        img += (body - img) * inside[..., None]
+        # the sheet of glass along the edge: 18 px thick, thinner where it turns away
+        thick = (18 + 6 * np.sin(3.1 * x + 2.3 * n)).astype(np.float32) * px
+        glass = inside * (1 - smooth(thick - 1.5 * px, thick + 1.5 * px, s))
+        depth = np.clip(s / thick, 0, 1)
+        lit = (.20 + .80 * np.exp(-((x - (.38 + .29 * n)) / .36) ** 2) + .55 * np.exp(-((x - (1.62 - .2 * n)) / .2) ** 2)).astype(np.float32)
+        lit = np.clip(lit, 0, 1)
+        tone = ramp(rim, x / 1.78)
+        img += (tone - img) * (glass * (.16 + .34 * (1 - depth) ** 2 + .22 * depth ** 6) * (.55 + .45 * lit))[..., None]
+        # specular edge, inner reflection and the dim far side of the glass
+        core = np.exp(-((s - 1.4 * px) / (1.5 * px)) ** 2) * lit
+        inner = np.exp(-((s - thick + 3 * px) / (1.3 * px)) ** 2) * np.clip(1.1 - lit, 0, 1) * .55 * (s > 0)
+        inner += np.exp(-((s - .45 * thick) / (2.2 * px)) ** 2) * lit * .28
+        halo = np.exp(-np.abs(s) / (12 * px)) * .30 * lit
+        light = np.clip(core + inner + halo, 0, 1)[..., None]
+        img += (rgb(spark) - img) * light
+        img *= (1 - .16 * np.exp(-((s - thick - 5 * px) / (6 * px)) ** 2) * inside)[..., None]
+    img *= (1 - .09 * smooth(.55, 1.25, np.sqrt((x - .89) ** 2 * .7 + (y - .48) ** 2)))[..., None]
+    rng = np.random.default_rng(7)                            # grain before going down to 8 bits: no bands
+    noise = rng.random((H, W), np.float32) - rng.random((H, W), np.float32)
+    img += (noise * (1.6 / 255))[..., None]
     return Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8))
 
 LIGHT = dict(
-    sky=[(0, '5b6f93'), (.34, 'b9a9b4'), (.62, 'f2cdb0'), (1, 'f6e3cd')],
-    glow=[(.80, .16, .55, 'fff2dc', .85), (.05, .95, .60, '3f6f86', .70), (.62, 1.05, .50, 'd9794f', .45)],
-    sheets=[('6d7fa6', 'e8c3b4', .55, .80), ('a65a4a', 'f0b27a', .62, .95), ('3d5a80', 'd99a86', .50, .85),
-            ('e39a63', 'fbdcae', .60, 1.00), ('2f6074', 'c96f55', .66, .95), ('27415f', '8d6f8c', .60, .75)],
-    edge='fffaf2', shade=.10)
+    sky=[(0, '93a9bd'), (.45, 'cdd5da'), (1, 'f4eee4')],
+    folds=[[(0, '7c2a1c'), (.35, 'd2552f'), (.7, 'f6a878'), (1, 'ffe4cc')],     # the red of the bridge
+           [(0, 'f7ece0'), (.45, 'fff8ee'), (.75, 'e6cbb8'), (1, 'b98a80')],    # fog
+           [(0, '0e3b46'), (.4, '1f6670'), (.7, '82b3b4'), (1, 'dcebe6')],      # sea
+           [(0, '0d1830'), (.45, '23395e'), (.75, '55739b'), (1, 'a9bed3')]],   # ink
+    rim=[(0, 'ffd2b8'), (.5, 'fff4e6'), (1, 'd4ecf4')], spark='fffdf8', shade=.26)
 DARK = dict(
-    sky=[(0, '070b1a'), (.36, '14183a'), (.66, '3a2142'), (1, '1a1024')],
-    glow=[(.78, .20, .52, 'a8552f', .60), (.06, .92, .62, '0f4a5c', .75), (.60, 1.08, .48, '7a2f2a', .55)],
-    sheets=[('1d2750', '6d3b52', .62, .55), ('5a2430', 'b8673a', .66, .80), ('101c3c', '5b2f4e', .58, .60),
-            ('8c4526', 'd8934e', .60, .85), ('0d3644', '6a2a2c', .72, .75), ('081426', '2b1d3d', .72, .50)],
-    edge='ffe3c4', shade=.22)
+    sky=[(0, '05070d'), (.5, '0d111d'), (1, '1d1520')],
+    folds=[[(0, '1c0705'), (.35, '6e2112'), (.7, 'b04c24'), (1, '3a150f')],
+           [(0, '120d10'), (.45, '2c2025'), (.75, '57372c'), (1, '1b1216')],
+           [(0, '020d11'), (.4, '0a2d35'), (.7, '1c565c'), (1, '0a232a')],
+           [(0, '03060e'), (.45, '0b1428'), (.75, '1d2c4a'), (1, '0a1122')]],
+    rim=[(0, 'ff8a4a'), (.5, 'ffc58a'), (1, '6fc8d8')], spark='ffe6c8', shade=.50)
 
 if __name__ == '__main__':
     here = pathlib.Path(__file__).parent
