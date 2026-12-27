@@ -521,10 +521,12 @@ remove_notes() {
 
 connect_flatpak() {
   command -v flatpak >/dev/null || return 0
-  flatpak override --user --filesystem=xdg-config/gtk-3.0 --filesystem=xdg-config/gtk-4.0
+  command flatpak override --user --filesystem=xdg-config/gtk-3.0 --filesystem=xdg-config/gtk-4.0
   # The theme script wants appstream-compose, gone since Ubuntu 26.10. It only writes a catalogue entry, which a theme does not need.
   appstream-compose() { :; }
-  export -f appstream-compose
+  # It takes the architectures from what is installed: with an empty Flatpak there would be none, and no theme.
+  flatpak() { [[ $* != "list --runtime "* ]] || command flatpak --default-arch; command flatpak "$@"; }
+  export -f appstream-compose flatpak
   { sudo apt-get install -y -qq ostree </dev/null >/dev/null && quiet "$work/theme/tweaks.sh" -F -c dark -c light -o solid \
     && flatpak info --user "$flatpak_theme-Dark-solid" >/dev/null && flatpak info --user "$flatpak_theme-Light-solid" >/dev/null; } || failure "Flatpak applications keep their own theme."
 }
