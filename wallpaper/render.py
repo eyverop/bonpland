@@ -20,22 +20,17 @@ def ramp(stops, t):
     at = [p for p, _ in stops]
     return np.stack([np.interp(t, at, [rgb(c)[i] for _, c in stops]).astype(np.float32) for i in range(3)], -1)
 
-# The edges, from the top one to the bottom one: height (from the top) at some distances from the left. They never cross.
-XS = [-.20, .20, .55, .90, 1.25, 1.55, 2.00]
-EDGES = [[.93, .66, .36, .29, .21, .07, -.20],
-         [.99, .80, .58, .52, .43, .27, -.02],
-         [1.05, .90, .74, .73, .68, .55, .28],
-         [1.10, 1.01, .93, .91, .85, .76, .62]]
+# The edges, from the top one to the bottom one: height at the left, rise, swing, waves and phase of an S. Sines, so that the
+# curvature never jumps; each with its own swing and phase, so that they open like a fan instead of running side by side.
+EDGES = [(.99, 1.04, .120, 1.02, .00),
+         (1.04, .84, .112, .96, .62),
+         (1.11, .66, .086, 1.10, 1.22),
+         (1.17, .46, .060, 1.00, 1.95)]
 
 def edge(values):
-    """A smooth curve through the points (Catmull-Rom)."""
-    xs, v = np.array(XS), np.array(values)
-    m = np.gradient(v, xs)
-    i = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
-    h = xs[i + 1] - xs[i]
-    t = (x - xs[i]) / h
-    return ((2*t**3 - 3*t**2 + 1) * v[i] + (t**3 - 2*t**2 + t) * h * m[i] +
-            (-2*t**3 + 3*t**2) * v[i + 1] + (t**3 - t**2) * h * m[i + 1]).astype(np.float32)
+    start, rise, swing, waves, phase = values
+    u = x * (9 / 16)
+    return (start - rise * u + swing * np.sin(2 * np.pi * waves * u + phase)).astype(np.float32)
 
 def paint(sky, folds, rim, spark, shade):
     lines = [edge(v) for v in EDGES]
@@ -81,19 +76,19 @@ def paint(sky, folds, rim, spark, shade):
     return Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8))
 
 LIGHT = dict(
-    sky=[(0, '7f97ae'), (.45, 'a9b6c1'), (1, 'bdb4ab')],
-    folds=[[(0, '7c2a1c'), (.35, 'd2552f'), (.7, 'e98a5c'), (1, 'b4603e')],     # the red of the bridge
-           [(0, 'f7ece0'), (.45, 'fff8ee'), (.75, 'e6cbb8'), (1, 'b98a80')],    # fog
-           [(0, '0e3b46'), (.4, '1f6670'), (.7, '82b3b4'), (1, 'dcebe6')],      # sea
-           [(0, '0d1830'), (.45, '23395e'), (.75, '55739b'), (1, 'a9bed3')]],   # ink
-    rim=[(0, 'ffd2b8'), (.5, 'fff4e6'), (1, 'd4ecf4')], spark='fffdf8', shade=.26)
+    sky=[(0, '8a8079'), (.45, 'ada198'), (1, 'c9bbad')],
+    folds=[[(0, '6e3f2e'), (.35, 'a8674a'), (.7, 'd29a78'), (1, '9a6450')],     # weathered copper, the one accent
+           [(0, 'e9e1d3'), (.45, 'faf6ec'), (.75, 'd9cfbf'), (1, 'a2968a')],    # fog
+           [(0, '34423a'), (.4, '5d6e60'), (.7, '9aa793'), (1, 'd3d8c6')],      # sage on the water
+           [(0, '241a26'), (.45, '453347'), (.75, '6d5568'), (1, 'ab97a0')]],   # plum dusk
+    rim=[(0, 'f4dcc8'), (.5, 'fff7ea'), (1, 'eee6d2')], spark='fffdf6', shade=.26)
 DARK = dict(
-    sky=[(0, '05070d'), (.5, '0d111d'), (1, '1d1520')],
-    folds=[[(0, '1c0705'), (.35, '6e2112'), (.7, 'b04c24'), (1, '3a150f')],
-           [(0, '120d10'), (.45, '2c2025'), (.75, '57372c'), (1, '1b1216')],
-           [(0, '020d11'), (.4, '0a2d35'), (.7, '1c565c'), (1, '0a232a')],
-           [(0, '03060e'), (.45, '0b1428'), (.75, '1d2c4a'), (1, '0a1122')]],
-    rim=[(0, 'ff8a4a'), (.5, 'ffc58a'), (1, '6fc8d8')], spark='ffe6c8', shade=.50)
+    sky=[(0, '0b0908'), (.5, '15110f'), (1, '221a16')],
+    folds=[[(0, '190c08'), (.35, '4a2618'), (.7, '7c4730'), (1, '2a160f')],
+           [(0, '141110'), (.45, '2b2520'), (.75, '4c433a'), (1, '1a1614')],
+           [(0, '0a0e0b'), (.4, '1b251e'), (.7, '35423a'), (1, '151c17')],
+           [(0, '0b070c'), (.45, '1b121d'), (.75, '30222f'), (1, '120c13')]],
+    rim=[(0, 'e0a25e'), (.5, 'ffd590'), (1, 'd8b070')], spark='ffe2ae', shade=.50)
 
 if __name__ == '__main__':
     here = pathlib.Path(__file__).parent
