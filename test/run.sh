@@ -87,7 +87,7 @@ for f in ~/.themes/MacTahoe-{Light/gnome-shell,Dark-solid/gtk-3.0,Light-solid/gt
   [[ -e $f ]] || fail "$f missing"
 done
 cmp ~/.config/gtk-4.0/windows-assets/titlebutton-close.png ~/.themes/MacTahoe-Dark/gtk-4.0/windows-assets/titlebutton-close.png || fail "GTK 4 has the window buttons of another variant"
-[[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 8 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
+[[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 9 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
 [[ $(fc-list : family style | grep -cE '^SF (Pro Display|Mono)') == 6 ]] || fail "fonts: $(fc-list : family style | grep '^SF')"
 # Every key we write must exist in the installed extension with a value it accepts.
 for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu global-menu@unmade.space:global-menu; do
@@ -240,6 +240,10 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
     [[ $(call /org/gnome/Shell org.gnome.Shell.Eval "$search._visible") == *false* ]] || fail "the search does not close with $close"
   done
 fi
+python3 "$here/notes.py" outside || bad=1
+python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
+python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
+interface set color-scheme default
 stop
 bash "$here/snip.sh" || bad=1
 bash "$here/phone.sh" || bad=1
@@ -286,5 +290,7 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(gsettings get org.gnome.desktop.wm.preferences button-layout) != *close,* ]] || fail "window buttons not restored"
 ! pgrep -u "$EUID" -f gsconnect@andyholmes.github.io || fail "GSConnect is still running"
 [[ -z $(find ~/.local/share/{dbus-1,applications,nautilus-python} -iname "*gsconnect*" 2>/dev/null) ]] || fail "GSConnect can still start"
+[[ ! -e /usr/local/share/bonpland-notes && ! -e /usr/local/share/applications/top.eyver.bonpland.Notes.desktop && ! -e /etc/apparmor.d/bonpland-notes ]] || fail "Notes is still there"
+[[ -s ~/.local/share/bonpland-notes/notes.db ]] || fail "the notes of the user are gone"
 (( bad == 0 )) || fail "see above"
 echo "OK $(gnome-shell --version)"

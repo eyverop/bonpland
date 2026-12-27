@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -S warning install.sh test/run.sh
+      - run: shellcheck -S warning install.sh test/*.sh
   ubuntu:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -28,3 +28,26 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'desktop-${{ matrix.version }}', path: out }
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: { version: ['22.04', '24.04', '25.10', '26.04', '26.10'] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo bash test/copy.sh ${{ matrix.version }}
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { version: ['22.04', '26.04'] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run --name setup -v "$PWD:/repo:ro" ubuntu:${{ matrix.version }} bash /repo/test/run.sh setup
+          docker commit setup desktop
+      - run: |
+          docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" desktop /sbin/init
+          docker exec desktop bash /repo/test/update.sh

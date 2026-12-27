@@ -1,0 +1,8 @@
+# Since 24.04 Ubuntu only lets named programs make user namespaces. WebKit shows the page inside one of
+# them, with no access to the files of the user, and without it Notes does not open. Nothing else changes.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bonpland-notes /usr/local/share/bonpland-notes/app.py flags=(unconfined) {
+  userns,
+}
