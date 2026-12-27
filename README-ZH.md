@@ -62,7 +62,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 | 控制中心 | 快速设置按 macOS 控制中心的方式排列 |
 | 程序坞 | 动画效果，包含文件、Notes、Chrome、终端、下载、回收站和应用网格 |
 | 小组件 | 桌面上的日历、时钟、电池和天气；在窗口中工作时变为玻璃效果。在 GNOME 天气中设置城市后才显示天气。右键点击即可移除 |
-| 应用 | “文件”、“设置”、系统监视器和其他 GTK 4 窗口采用 macOS 27 的形状与配色，浅色与深色 |
+| 应用 | “文件”、“设置”、系统监视器和其他 GTK 4 窗口采用 macOS 27 的形状与配色，浅色与深色。同时安装 VLC |
 | 窗口 | 按钮在左侧，所有应用均为圆角窗口，最小化时的神灯效果、调度中心，以及 <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>空格</kbd> 搜索 |
 | 其他 | 剪贴板历史、窗口布局、与手机互联、按下滚轮滚动、在“文件”中新建文档 |
 | 其他主题化部分 | 登录界面、Flatpak 应用、终端和右上角的音量提示；按空格键预览文件。主题的全部变体都在“优化”中 |
@@ -73,7 +73,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 ### Notes
 
-自带的笔记应用，按 macOS 备忘录的样式重新设计。打开时回到上次的状态，即使意外关闭也一样，从不询问是否保存。支持文件夹、标签、清单、表格、图片、用钢笔、铅笔、马克笔和橡皮绘图、搜索以及 `.txt` 文件。所有内容都保存在你的电脑上。
+自带的笔记应用，按 macOS 备忘录的样式重新设计。打开时回到上次的状态，即使意外关闭也一样，从不询问是否保存。支持文件夹、标签、清单、表格、图片、用钢笔、铅笔、马克笔和橡皮绘图、搜索以及 `.txt` 文件，文本文件默认用它打开，不再使用系统自带的编辑器。所有内容都保存在你的电脑上。
 
 <p align="center">
   <img src="./.github/shots/notes.gif" alt="写两条笔记，每条各占一个标签页" width="900">
@@ -200,7 +200,7 @@ Debian 最轻巧，其镜像可在[本仓库的发布页](https://github.com/eyv
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
-之前的默认浏览器会恢复；Chrome 及其数据仍保留。
+之前的默认浏览器和文本编辑器会恢复；Chrome 及其数据和 VLC 仍保留。
 
 它也会恢复 Ubuntu 的登录界面，并移除 Notes（但保留你写下的内容）、仍为空白的模板，以及为手机在防火墙中打开的端口。然后注销并重新登录。扩展、主题、图标和软件包仍留在磁盘上，但不再使用。
 

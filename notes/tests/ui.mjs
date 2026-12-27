@@ -21,17 +21,19 @@ const serve = (language = "en_US", folder = home) =>
     server = spawn(process.env.PYTHON || "python3", [join(here, "server.py"), folder, language], { stdio: ["ignore", "pipe", "inherit"] });
     server.stdout.once("data", resolve);
   });
-const kill = () => new Promise((resolve) => (server.once("exit", resolve), server.kill("SIGKILL")));
+let killed = false; // what the page was asking for at that moment gets no answer
+const kill = () => ((killed = true), new Promise((resolve) => (server.once("exit", resolve), server.kill("SIGKILL"))));
 
 await serve();
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox", "--lang=en-US"] });
 const errors = [];
 let page;
 const open = async () => {
+  killed = false;
   page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 800 });
   page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (line) => line.type() === "error" && !/400|404/.test(line.text()) && errors.push(line.text()));
+  page.on("console", (line) => line.type() === "error" && !/400|404/.test(line.text()) && !(killed && /net::ERR_/.test(line.text())) && errors.push(line.text()));
   await page.goto("http://127.0.0.1:8391/");
   await page.waitForSelector(".strip", { timeout: 8000 });
   await wait(300);
@@ -138,7 +140,7 @@ try {
     await soon(async () => assert.equal((await all(".tab")).length, 3));
     await press("Control", "w");
     await soon(async () => assert.equal((await all(".tab")).length, 2));
-    assert.equal((await call("list", { view: "all" })).total, 2);
+    await soon(async () => assert.equal((await call("list", { view: "all" })).total, 2)); // the page hides the tab first
     await cycle(1);
     assert.equal(await text(".tab.on"), "Welcome to Notes");
     await press("Control", "Shift", "T");
