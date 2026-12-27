@@ -146,10 +146,10 @@ call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false fal
 
 bad=0
 case $(gnome-shell --version) in
-  *' 42.'*) want=5 ;; # no clock on the right, menus or own extension
-  *' 46.'*) want=8 ;; # no application menu
-  *' 51.'*) want=7 ;; # no Search Light or Dash2Dock yet
-  *) want=9 ;;
+  *' 42.'*) want=6 ;; # no clock on the right, menus or own extension
+  *' 46.'*) want=9 ;; # no application menu
+  *' 51.'*) want=8 ;; # no Search Light or Dash2Dock yet
+  *) want=10 ;;
 esac
 (( $(ls ~/.local/share/gnome-shell/extensions | wc -l) == want )) || fail "expected $want extensions: $(ls ~/.local/share/gnome-shell/extensions)"
 for dir in ~/.local/share/gnome-shell/extensions/*/; do
@@ -163,7 +163,7 @@ if (( want > 6 )); then
   [[ $(where 'c === Main.panel.statusArea.dateMenu.container') == *right* ]] || fail "the clock is not on the right"
   [[ $(where 'c === Main.panel.statusArea.activities?.container') != *left* ]] || fail "Activities is still in the bar"
 fi
-if (( want > 5 )); then # the volume in the top right corner, the overview without a smaller copy of the wallpaper
+if (( want > 6 )); then # the volume in the top right corner, the overview without a smaller copy of the wallpaper
   call /org/gnome/Shell org.gnome.Shell.Eval "const i = new imports.gi.Gio.ThemedIcon({name: 'audio-volume-high-symbolic'}); Main.osdWindowManager.showAll ? Main.osdWindowManager.showAll(i, null, 0.6, 1) : Main.osdWindowManager.show(-1, i, null, 0.6, 1)" >/dev/null; sleep 1
   osd=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => { const b = Main.osdWindowManager._osdWindows[0]._hbox, [x, y] = b.get_transformed_position(); return [x + b.width > 1800 && y > 20 && y < 150, x, y, b.width].join(' '); })()")
   echo "volume in the corner: $osd"; [[ $osd == *'"true '* ]] || fail "the volume is not in the top right corner"
@@ -202,7 +202,7 @@ if [[ -d ~/.local/share/gnome-shell/extensions/global-menu@unmade.space ]]; then
   [[ $menu == *'"true true true true '* ]] || fail "the menu of the application does not look like macOS"
   call /org/gnome/Shell org.gnome.Shell.Eval 'global.B.menu.close(false)' >/dev/null
 fi
-if (( want == 7 )); then # Ubuntu Dock stays: as wide as its icons, at the bottom
+if (( want == 8 )); then # Ubuntu Dock stays: as wide as its icons, at the bottom
   dock_box=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => { const find = a => a.name === 'dashtodockContainer' ? a : a.get_children().map(find).find(Boolean); const d = find(Main.uiGroup), b = d.get_children()[0]; return [d._position ?? d.position, Math.round(b.width), Math.round(b.height)].join(' '); })()")
   echo "Ubuntu Dock: $dock_box"
   read -r _ _ width height <<<"$(tr -d "',\")" <<<"$dock_box")"
@@ -242,6 +242,7 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
 fi
 stop
 bash "$here/snip.sh" || bad=1
+bash "$here/phone.sh" || bad=1
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
 boot other GSETTINGS_BACKEND=memory
@@ -283,5 +284,7 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
 [[ $(systemctl --user is-active bonpland-style) != active && ! -e ~/.config/systemd/user/bonpland-style.service ]] || fail "the style service is still there"
 [[ $(gsettings get org.gnome.desktop.wm.preferences button-layout) != *close,* ]] || fail "window buttons not restored"
+! pgrep -u "$EUID" -f gsconnect@andyholmes.github.io || fail "GSConnect is still running"
+[[ -z $(find ~/.local/share/{dbus-1,applications,nautilus-python} -iname "*gsconnect*" 2>/dev/null) ]] || fail "GSConnect can still start"
 (( bad == 0 )) || fail "see above"
 echo "OK $(gnome-shell --version)"

@@ -22,6 +22,8 @@ main() {
   dash_to_dock=dash-to-dock@micxgx.gmail.com
   flatpak_theme=org.gtk.Gtk3theme.MacTahoe
   style_service=$HOME/.config/systemd/user/bonpland-style.service
+  phone=gsconnect@andyholmes.github.io
+  phone_ports=$data/bonpland/phone-ports
   [[ ${1:-} != --restore ]] || { restore; exit; }
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
@@ -84,6 +86,7 @@ main() {
   patch_extension global-menu@unmade.space appearance.js '/style += ` background-color:/d; s/let style = `-natural-hpadding/let style = `border-left-width: 0; border-right-width: 0; -natural-hpadding/'
   add_own_extension
   add_snip
+  add_phone
 
   say "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
@@ -140,6 +143,7 @@ CSS
 
   say "Done. Your old settings: $backup"
   echo "    Search: Ctrl+Super+Space. Snip, record, read text or pick a colour: Super+Shift+S."
+  echo "    Phone: install KDE Connect on it, open it in the same network and pair it with this computer."
   restart_computer
 }
 
@@ -169,6 +173,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   rm -f "$style_service" "$data/bonpland/style.sh"
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
+  remove_phone
   rm -rf "$HOME/.config/gtk-4.0"
   [[ ! -d $backup/gtk-4.0 ]] || cp -a "$backup/gtk-4.0" "$HOME/.config/"
   if [[ -d $backup/firefox ]]; then
@@ -222,6 +227,40 @@ add_snip() { # What the snipping bar needs: a text reader that knows the languag
   [[ $language != zho ]] || { language=chi-sim; [[ ${LC_ALL:-${LANG:-}} != *_@(TW|HK)* ]] || language=chi-tra; }
   ! apt-cache show "tesseract-ocr-${language:-none}" >/dev/null 2>&1 || packages+=("tesseract-ocr-$language")
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${packages[@]}" </dev/null >/dev/null || failure "The snipping bar cannot read text or record."
+}
+
+add_phone() { # GSConnect speaks with the KDE Connect application: files, notifications and clipboard.
+  local dir=$data/gnome-shell/extensions/$phone packages=(openssl openssh-client gvfs-backends gir1.2-gtk-3.0 gir1.2-atspi-2.0)
+  ! command -v kdeconnect-cli >/dev/null || { warn "GSConnect skipped: KDE Connect is installed, and both use the same ports."; return 0; }
+  # "Send to" in the menu of Files. shortcut: not on GNOME 46, where python3-nautilus ends Files (#14), nor on 48, not tested.
+  (( shell != 42 && shell < 49 )) || packages+=(python3-nautilus)
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${packages[@]}" </dev/null >/dev/null || { failure "The phone cannot be connected."; return 0; }
+  add_extension "$phone"
+  [[ -d $dir ]] || return 0
+  # Each phone has its own settings, made when it is paired, so sharing the clipboard has to be the default.
+  patch_extension "$phone" schemas/org.gnome.Shell.Extensions.GSConnect.gschema.xml '/Plugin\.Clipboard"/,/<\/schema>/s/false/true/'
+  glib-compile-schemas "$dir/schemas"
+  open_phone_ports
+}
+
+open_phone_ports() { # Only in a firewall that is on, and only what was closed is written down, to close it again.
+  local protocol
+  [[ -x /usr/sbin/ufw && $(sudo env LC_ALL=C ufw status) == "Status: active"* ]] || return 0
+  for protocol in tcp udp; do
+    [[ $(sudo env LC_ALL=C ufw allow "1714:1764/$protocol") != *"Rule added"* ]] || echo "$protocol" >> "$phone_ports"
+  done
+}
+
+remove_phone() { # After the settings are back: someone who already had GSConnect keeps it.
+  local protocol
+  if [[ -e $phone_ports ]]; then
+    for protocol in $(<"$phone_ports"); do sudo ufw delete allow "1714:1764/$protocol" >/dev/null || warn "Port 1714:1764/$protocol is still open in the firewall."; done
+    rm "$phone_ports"
+  fi
+  [[ $(dconf read /org/gnome/shell/enabled-extensions) != *"$phone"* ]] || return 0
+  # What GSConnect writes outside its folder. Without the first one nothing can start it again.
+  rm -f "$data"/{dbus-1/services/org.gnome.Shell.Extensions.GSConnect.service,applications/org.gnome.Shell.Extensions.GSConnect{,.Preferences}.desktop,nautilus-python/extensions/nautilus-gsconnect.py,nemo-python/extensions/nemo-gsconnect.py}
+  for _ in 1 2 3 4 5 6; do pkill -u "$EUID" -f "$phone/service/daemon.js" || break; sleep 0.5; done
 }
 
 patch_extension() { # UUID FILE SED_SCRIPT: where that extension is not installed, nothing
