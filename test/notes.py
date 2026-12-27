@@ -91,7 +91,7 @@ def close_button():
     screen = GdkPixbuf.Pixbuf.new_from_file('/tmp/screen.png'); data, step, row = screen.get_pixels(), screen.get_n_channels(), screen.get_rowstride()
     red = [(x, y) for y in range(top, top + 40) for x in range(left, left + 60) if (lambda r, g, b: r > 200 and g < 130 and b < 130)(*data[y * row + x * step:y * row + x * step + 3])]
     print('     the close button is', f'red, {len(red)} pixels' if red else 'the one of GTK')
-    return (sum(x for x, _ in red) // len(red), sum(y for _, y in red) // len(red)) if red else (left + 22, top + 19)
+    return (sum(x for x, _ in red) // len(red), sum(y for _, y in red) // len(red)) if red else (left + 22, top + 26)
 
 
 def outside():
