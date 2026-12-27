@@ -1,41 +1,20 @@
 import { useRef, useState, type PointerEvent } from "react";
-import { Check, ChevronDown, Eraser, Highlighter, Pen, Pencil, PenTool, Redo2, Undo2 } from "lucide-react";
+import { Check, ChevronDown, Redo2, Undo2 } from "lucide-react";
+import { paint, tools, type Point, type Stroke } from "./brushes";
 import { call } from "./bridge";
 import { t } from "./i18n";
 import { Sheet } from "./sheets";
 import type { Attachment } from "./types";
 
-const tools = { Pen: PenTool, Monoline: Pen, Marker: Highlighter, Pencil, Eraser };
 const widths = [2, 4, 7, 11, 16];
 const inks = [["Black", "#1d1d1f"], ["Blue", "#007aff"], ["Green", "#28a745"], ["Yellow", "#f5b800"], ["Red", "#ff3b30"], ["Purple", "#a550a7"]];
-type Point = { x: number; y: number; pressure: number };
-type Stroke = { tool: keyof typeof tools; color: string; width: number; points: Point[] };
-
-// Keep the strokes until Done so undoing an eraser stroke restores the ink underneath.
-function paint(ctx: CanvasRenderingContext2D, stroke: Stroke) {
-  const { tool, color, width, points } = stroke;
-  ctx.strokeStyle = tool === "Eraser" ? "#fff" : color;
-  ctx.globalAlpha = tool === "Marker" ? 0.35 : tool === "Pencil" ? 0.68 : 1;
-  ctx.lineCap = tool === "Marker" ? "square" : "round";
-  ctx.lineJoin = "round";
-  const first = points[0];
-  ctx.beginPath();
-  ctx.moveTo(first.x - 0.01, first.y);
-  for (const p of points) {
-    ctx.lineWidth = width * (tool === "Marker" ? 5 : tool === "Eraser" ? 8 : tool === "Pencil" ? 0.55 : tool === "Pen" ? 0.4 + p.pressure * 1.5 : 1);
-    ctx.lineTo(p.x, p.y);
-    if (tool === "Pen") {
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-    }
-  }
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-}
+const ToolIcon = ({ tool }: { tool: Stroke["tool"] }) => (
+  <svg className="tool-icon" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" dangerouslySetInnerHTML={{ __html: tools[tool] }} />
+);
 
 export function Drawing({ onClose, onInsert }: { onClose(): void; onInsert(image: Attachment): void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const picker = useRef<HTMLButtonElement>(null);
   const paper = useRef<HTMLCanvasElement | null>(null);
   const active = useRef<Stroke | null>(null);
   const [ink, setInk] = useState(inks[0][1]);
@@ -85,7 +64,6 @@ export function Drawing({ onClose, onInsert }: { onClose(): void; onInsert(image
     }
   };
   const cancel = () => { if (!busy) strokes.length ? setDiscard(true) : onClose(); };
-  const Current = tools[tool];
   return (
     <Sheet label={t("Drawing")} wide onClose={() => (open ? setOpen("") : cancel())}>
       <div className="sketch" onKeyDown={(e) => {
@@ -100,12 +78,13 @@ export function Drawing({ onClose, onInsert }: { onClose(): void; onInsert(image
             <button className="button primary" disabled={busy || !strokes.length} onClick={insert}>{t("Done")}</button>}
         </header>
         {error && <p className="sheet-error" role="alert">{error}</p>}
-        <canvas ref={canvas} width="1280" height="800" aria-label={t("Drawing")}
+        <canvas ref={canvas} tabIndex={-1} width="1280" height="800" aria-label={t("Drawing")}
           onPointerDown={(e) => {
             if (busy || active.current || e.button !== 0) return;
             setDiscard(false);
             setOpen("");
             const page = e.currentTarget;
+            page.focus({ preventScroll: true });
             page.setPointerCapture(e.pointerId);
             paper.current ??= document.createElement("canvas");
             paper.current.width = page.width;
@@ -114,7 +93,7 @@ export function Drawing({ onClose, onInsert }: { onClose(): void; onInsert(image
             ctx.fillStyle = "#fff";
             ctx.fillRect(0, 0, page.width, page.height);
             ctx.drawImage(page, 0, 0);
-            active.current = { tool, color: ink, width, points: [point(e)] };
+            active.current = { tool, color: ink, width, seed: strokes.length + 1, points: [point(e)] };
             preview();
           }}
           onPointerMove={(e) => {
@@ -140,11 +119,10 @@ export function Drawing({ onClose, onInsert }: { onClose(): void; onInsert(image
               ))}
             </div>
             {(Object.keys(tools) as Stroke["tool"][]).map((key) => {
-              const Icon = tools[key];
               return (
-                <button key={key} role="menuitemradio" aria-checked={tool === key} className="menu-item" onClick={() => (setTool(key), setOpen(""))}>
+                <button key={key} role="menuitemradio" aria-checked={tool === key} className="menu-item" onClick={() => (setTool(key), setOpen(""), picker.current!.focus())}>
                   <span className="tick">{tool === key && <Check size={13} />}</span>
-                  <Icon size={15} />
+                  <ToolIcon tool={key} />
                   {t(key)}
                 </button>
               );
@@ -154,13 +132,13 @@ export function Drawing({ onClose, onInsert }: { onClose(): void; onInsert(image
         {open === "inks" && (
           <div className="menu palette-inks" role="menu" aria-label={t("Ink color")}>
             {inks.map(([name, value]) => (
-              <button key={value} role="menuitemradio" aria-checked={ink === value} className="swatch" title={t(name)} style={{ background: value }} onClick={() => (setInk(value), setOpen(""))} />
+              <button key={value} role="menuitemradio" aria-checked={ink === value} className="swatch" title={t(name)} style={{ background: value }} onClick={() => (setInk(value), setOpen(""), picker.current!.focus())} />
             ))}
           </div>
         )}
         <div className="sketch-bar">
-          <button className="tool-pick" title={t("Drawing tool")} aria-expanded={open === "tools"} onClick={() => setOpen(open === "tools" ? "" : "tools")}>
-            <Current size={17} />
+          <button ref={picker} className="tool-pick" title={t("Drawing tool")} aria-expanded={open === "tools"} onClick={() => setOpen(open === "tools" ? "" : "tools")}>
+            <ToolIcon tool={tool} />
             <ChevronDown size={11} />
           </button>
           <button className="swatch" title={t("Ink color")} aria-expanded={open === "inks"} style={{ background: ink }} onClick={() => setOpen(open === "inks" ? "" : "inks")} />
