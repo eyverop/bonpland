@@ -43,6 +43,7 @@ struct Service {
     wheel: linux::Wheel,
     mice: BTreeMap<RawFd, Mouse>,
     client: Option<UnixStream>,
+    pending: Vec<u8>,
     asked: Option<RawFd>,
     scrolling: Option<Scroll>,
 }
@@ -107,6 +108,7 @@ impl Service {
     fn disconnect(&mut self) {
         self.stop();
         self.client = None;
+        self.pending.clear();
         self.asked = None;
     }
     fn accept(&mut self, connection: UnixStream) -> io::Result<()> {
@@ -127,11 +129,19 @@ impl Service {
             Err(_) | Ok(0) => return self.disconnect(),
             Ok(n) => n,
         };
-        for word in buf[..len].split(|&b| b == b'\n') {
-            if word == b"stop" {
-                self.stop();
-            } else if let Some(scale) = factor(word) {
-                self.start(scale);
+        // Unix streams can split a command anywhere or deliver several at once.
+        for &byte in &buf[..len] {
+            if byte == b'\n' {
+                if self.pending == b"stop" {
+                    self.stop();
+                } else if let Some(scale) = factor(&self.pending) {
+                    self.start(scale);
+                }
+                self.pending.clear();
+            } else if self.pending.len() == buf.len() {
+                return self.disconnect();
+            } else {
+                self.pending.push(byte);
             }
         }
     }
@@ -318,6 +328,7 @@ fn main() -> io::Result<()> {
         wheel: linux::Wheel::new()?,
         mice: BTreeMap::new(),
         client: None,
+        pending: Vec::new(),
         asked: None,
         scrolling: None,
     }
