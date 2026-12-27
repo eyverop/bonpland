@@ -8,7 +8,7 @@ if [[ ${1:-} == setup ]]; then
   for p in ubuntu-wallpapers yaru-theme-icon yaru-theme-gtk fonts-ubuntu fonts-noto-color-emoji ubuntu-settings gnome-text-editor ptyxis gnome-calculator \
     xdg-user-dirs adwaita-icon-theme gnome-shell-ubuntu-extensions mutter-common-bin gnome-control-center gnome-sushi loupe gir1.2-adw-1 lsb-release \
     xdg-desktop-portal-gnome pipewire pipewire-bin wireplumber gstreamer1.0-tools gstreamer1.0-pipewire gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
-    gstreamer1.0-plugins-ugly procps; do
+    gstreamer1.0-plugins-ugly procps gir1.2-atspi-2.0 at-spi2-core curl; do
     apt-get install -y -qq --no-install-recommends "$p" >/dev/null 2>&1 || echo "no $p"
   done
   exit 0

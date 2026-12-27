@@ -436,8 +436,8 @@ def desktop():
 
 
 def notes():
-    sh('pkill -f bonpland-notes/app.py; rm -rf ~/.local/share/bonpland-notes')
-    run('/usr/local/share/bonpland-notes/app.py')
+    sh('pkill -x bonpland-notes; rm -rf ~/.local/share/bonpland-notes')
+    run('/usr/local/share/bonpland-notes/bonpland-notes')
     place('notes', 460, 150, 1000, 700)
     time.sleep(15)
     closeall()
@@ -447,7 +447,7 @@ def notes():
         if icon:
             click(*icon, dur=0.7)
         else:
-            run('/usr/local/share/bonpland-notes/app.py')
+            run('/usr/local/share/bonpland-notes/bonpland-notes')
         place('notes', 460, 150, 1000, 700)
         move(1180, 640, 0.6)
         w(1.2)
@@ -469,7 +469,7 @@ def notes():
         if icon:
             click(*(dock_icon('notes') or icon))
         else:
-            run('/usr/local/share/bonpland-notes/app.py')
+            run('/usr/local/share/bonpland-notes/bonpland-notes')
         place('notes', 460, 150, 1000, 700)
         w(2.5)
 
@@ -653,6 +653,204 @@ def monitor():  # as the Activity Monitor picture: the window alone, large and c
         w(4.2)
 
 
+def tree(node, depth=0):
+    if node is None or depth > 40:
+        return
+    yield node
+    for i in range(min(node.get_child_count(), 200)):
+        yield from tree(node.get_child_at_index(i), depth + 1)
+
+
+def widget(app, name, action=False):  # by accessibility: (node, x, y) on the screen
+    import gi
+    gi.require_version('Atspi', '2.0')
+    from gi.repository import Atspi
+    root = Atspi.get_desktop(0)
+    for i in range(root.get_child_count()):
+        a = root.get_child_at_index(i)
+        if not a or app not in (a.get_name() or '').lower():
+            continue
+        for node in tree(a):
+            try:
+                if node.get_name() != name or not node.get_state_set().contains(Atspi.StateType.SHOWING) or action and node.get_n_actions() < 1:
+                    continue
+                box = node.get_extents(Atspi.CoordType.WINDOW)
+            except GLib.Error:
+                continue
+            left, top = ev('(() => { const r = global.display.focus_window.get_frame_rect(); return [r.x, r.y]; })()')
+            print(name, 'at', box.x, box.y, box.width, box.height)
+            return node, left + box.x + box.width / 2, top + box.y + box.height / 2
+    print('no widget', app, name)
+
+
+def press(app, name, dur=0.7):
+    found = widget(app, name, True)
+    if not found:
+        return
+    node, x, y = found
+    move(x, y, dur)
+    w(0.12)
+    node.do_action(0)
+    w(0.3)
+
+
+def glass():
+    sh('gsettings set org.gnome.desktop.interface color-scheme default; gsettings set org.gnome.desktop.interface toolkit-accessibility true')
+    time.sleep(3)
+    run('gnome-control-center', 'background')
+    place('settings', 460, 60, 1000, 880)
+    time.sleep(10)
+    tidy()
+    point(1600, 900)
+    with Record('glass') as r:
+        w(0.8)
+        r.mark('off')
+        press('control-center', 'Liquid Glass')
+        w(1.2)
+        r.mark('on')
+        press('control-center', 'Liquid Glass')
+        w(1.4)
+        r.mark('icons')
+        press('control-center', 'Tinted')
+        w(1.2)
+        for colour in 'Purple', 'Green', 'Blue':
+            r.mark(colour.lower())
+            press('control-center', colour, 0.5)
+            w(0.9)
+        w(0.8)
+        shot('glass-tinted')
+        press('control-center', 'Default')
+        w(1)
+    sh('gsettings set org.gnome.desktop.interface toolkit-accessibility false')
+
+
+PHOTOS = '/usr/local/share/bonpland-photos/bonpland-photos'
+
+
+def coffee():  # CC0, by Rachel Michetti, from the samples of scikit-image
+    folder = HOME / 'Pictures/Breakfast'
+    if not (folder / 'Coffee.jpg').exists():
+        folder.mkdir(parents=True, exist_ok=True)
+        sh(f'curl -fsSL -o /tmp/coffee.png https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/coffee.png')
+        from gi.repository import GdkPixbuf
+        p = GdkPixbuf.Pixbuf.new_from_file('/tmp/coffee.png')
+        p.scale_simple(p.get_width() * 3, p.get_height() * 3, GdkPixbuf.InterpType.HYPER).savev(str(folder / 'Coffee.jpg'), 'jpeg', ['quality'], ['95'])
+    return folder / 'Coffee.jpg'
+
+
+def edit():
+    sh('gsettings set org.gnome.desktop.interface color-scheme default; gsettings set org.gnome.desktop.interface toolkit-accessibility true')
+    run('nautilus', '--new-window', str(coffee().parent))
+    place('nautilus', 460, 180, 1000, 640)
+    time.sleep(8)
+    tidy()
+    point(1500, 900)
+    found = widget('nautilus', 'Coffee.jpg')
+    with Record('edit') as r:
+        w(0.6)
+        r.mark('menu')
+        move(found[1], found[2], 0.8)
+        button(True, 3)
+        time.sleep(0.08)
+        button(False, 3)
+        w(1.1)
+        r.mark('edit')
+        press('nautilus', 'Edit', 0.5)
+        place('photos', 260, 90, 1400, 860)
+        w(2.5)
+    sh(f'pkill -f {PHOTOS}; gsettings set org.gnome.desktop.interface toolkit-accessibility false')
+
+
+class Page:  # the real page, asked where its buttons are; the pointer does the rest
+    def __init__(self, path):
+        sh(f'sudo install -m 755 {HOME}/src/dist/bonpland-photos-test {PHOTOS}-test')
+        self.app = subprocess.Popen([PHOTOS + '-test', str(path)], env={**os.environ, 'BONPLAND_INSIDE': '1'}, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=open(OUT / 'apps.log', 'a'))
+
+    def js(self, code):
+        print(json.dumps({'name': 'js', 'value': code}), file=self.app.stdin, flush=True)
+        ok, result = json.loads(self.app.stdout.readline())
+        if not ok:
+            raise RuntimeError(result)
+        return result
+
+    def until(self, code, seconds=300):
+        end = time.monotonic() + seconds
+        while not self.js('return ' + code):
+            if time.monotonic() > end:
+                raise RuntimeError(code)
+            time.sleep(0.3)
+
+    def box(self, find):
+        x, y, a, b = self.js(f"const e = {find}; e.scrollIntoView({{block: 'nearest'}}); const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]")
+        left, top, *_ = frame('photos')
+        return left + x, top + y, a, b
+
+    def click(self, find, dur=0.6):
+        x, y, a, b = self.box(find)
+        click(x + a / 2, y + b / 2, dur)
+
+    def tab(self, i):
+        self.click(f"document.querySelectorAll('[role=tab]')[{i}]")
+
+    def label(self, name, dur=0.6):
+        self.click(f"[...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') || b.innerText).trim() === {json.dumps(name)})", dur)
+
+    def on(self, u, v):
+        x, y, a, b = self.box("document.querySelector('.stage > canvas')")
+        return x + a * u, y + b * v
+
+
+def photos():
+    sh('gsettings set org.gnome.desktop.interface color-scheme prefer-dark')
+    page = Page(coffee())
+    place('photos', 260, 90, 1400, 860)
+    page.until("document.querySelector('.stage > canvas')?.dataset.fine === 'true'")
+    # The model is downloaded off camera, and used once so that it is awake.
+    page.tab(2)
+    time.sleep(1)
+    corners = [(.545, .72), (.55, .61), (.62, .47), (.655, .16), (.715, .15), (.715, .30), (.665, .50), (.69, .65), (.68, .78), (.62, .84), (.56, .80), (.545, .73)]  # the spoon
+    ring = [(a + (c - a) * k / 4, b + (d - b) * k / 4) for (a, b), (c, d) in zip(corners, corners[1:]) for k in range(4)]
+    def around(dur):
+        move(*page.on(*ring[0]), dur)
+        button(True)
+        for u, v in ring:
+            move(*page.on(u, v), 0.03)
+        button(False)
+    around(0.3)
+    page.until("!!document.querySelector('.dialog')")
+    page.label('Download')
+    page.until("!document.querySelector('.dialog') && !document.querySelector('.busy')")
+    time.sleep(2)
+    shot('photos-erased')
+    page.label('Undo')
+    page.tab(0)
+    time.sleep(3)
+    tidy()
+    point(1500, 1000)
+    with Record('photos') as r:
+        w(0.6)
+        r.mark('erase')
+        page.tab(2)
+        w(0.4)
+        around(0.6)
+        page.until("!document.querySelector('.busy')")
+        w(1)
+        r.mark('enhance')
+        page.tab(1)
+        w(0.3)
+        page.label('Auto enhance')
+        w(1.2)
+        r.mark('filter')
+        page.tab(3)
+        w(0.5)
+        for name in 'Golden', 'Film':
+            page.click(f"[...document.querySelectorAll('button')].find(b => b.innerText.trim() === '{name}')", 0.5)
+            w(0.9)
+        w(0.8)
+    page.app.kill()
+
+
 try:
     install()  # it boots the shell itself
 except Exception:
@@ -670,7 +868,7 @@ for app in (['nautilus', '--new-window', str(HOME)], ['ptyxis', '--new-window'])
     run(*app)
 time.sleep(30)
 closeall()
-for s in (desktop, notes, chrome, settings, monitor, windows, snip, lamp, style):
+for s in (desktop, notes, chrome, settings, monitor, windows, snip, glass, edit, photos, lamp, style):
     scene(s)
 (OUT / 'journal.log').write_text(sh('journalctl --user --no-pager -n 500 | cut -c1-250'))
 shell.terminate()
