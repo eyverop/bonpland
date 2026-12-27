@@ -33,6 +33,14 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(profile.extra_sources(targets + "\n" + targets.replace(
             "main", "contrib").replace("non-free-firmware", "non-free")), "")
 
+    def test_empty_firmware_index_on_netinst(self):
+        base = "http://deb.debian.org/debian/dists/trixie-updates"
+        targets = f"trixie-updates main Debian {base}/main/binary-amd64/Packages"
+        configured = (f"{base}/non-free-firmware/binary-amd64/Packages\n"
+                      "https://example.org/dists/trixie-updates/contrib/binary-amd64/Packages")
+        sources = profile.extra_sources(targets, configured)
+        self.assertIn("Suites: trixie-updates\nComponents: contrib non-free\n", sources)
+
     def test_installer_order(self):
         events = []
         with (patch.object(profile.sys, "platform", "linux"),
@@ -69,7 +77,9 @@ class ProfileTest(unittest.TestCase):
             # APT sees the container's real .sources and resolves packages without installing them.
             targets = profile.output(*profile.TARGETS)
             self.assertIn("trixie main Debian", targets)
-            extras = profile.extra_sources(targets)
+            configured = profile.output(*profile.CONFIGURED)
+            self.assertIn("/dists/trixie/main/binary-amd64/Packages", configured)
+            extras = profile.extra_sources(targets, configured)
             if extras:
                 profile.new_config(profile.SOURCES, extras, ["apt-get", "update"])
             profile.output("apt-get", "-s", "install", "linux-headers-amd64", "showtime",
