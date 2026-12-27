@@ -60,9 +60,7 @@ pub fn crop(w: usize, h: usize, state: &State) -> Rect {
 /// A straightened picture grows until it fills its frame, so there are never empty corners.
 pub fn matrix(w: usize, h: usize, state: &State, view: Rect, out: (usize, usize)) -> Matrix {
     let (fw, fh) = frame(w, h, state);
-    let (sin, cos) = (state.angle.clamp(-45., 45.) as f64)
-        .to_radians()
-        .sin_cos();
+    let (sin, cos) = (state.angle.clamp(-45., 45.) as f64).to_radians().sin_cos();
     let grow = cos + sin.abs() * (fh / fw).max(fw / fh);
     let to = |x: f64, y: f64| {
         let x = view.x + x * view.w / out.0 as f64 - fw / 2.;
@@ -309,13 +307,7 @@ fn relight(c: Rgb, surface: [f32; 4], (x, y): (f32, f32), dim: f32, bulbs: &[Bul
     })
 }
 
-pub fn draw(
-    scene: &Scene,
-    state: &State,
-    view: Rect,
-    out: (usize, usize),
-    fine: bool,
-) -> Picture {
+pub fn draw(scene: &Scene, state: &State, view: Rect, out: (usize, usize), fine: bool) -> Picture {
     let base = &scene.sizes[0];
     let matrix = matrix(base.w, base.h, state, view, out);
     let level = (matrix.scale().max(1.).log2() as usize).min(scene.sizes.len() - 1);
@@ -418,8 +410,7 @@ fn strokes(picture: &mut Picture, strokes: &[Stroke], to: Matrix) {
             // Ink over the picture, which may be clear there.
             let (top, under) = (ink.alpha() as f32 / 255., p[3] as f32 / 255.);
             let a = top + under * (1. - top);
-            let over =
-                |i: u8, p: u8| ((i as f32 + p as f32 * under * (1. - top)) / a + 0.5) as u8;
+            let over = |i: u8, p: u8| ((i as f32 + p as f32 * under * (1. - top)) / a + 0.5) as u8;
             *p = [
                 over(ink.red(), p[0]),
                 over(ink.green(), p[1]),
@@ -537,12 +528,7 @@ mod tests {
             px: vec![c; w * h],
         }
     }
-    fn show(
-        p: &Picture,
-        state: &State,
-        mask: Option<&Map<1>>,
-        relief: Option<&Map<4>>,
-    ) -> Picture {
+    fn show(p: &Picture, state: &State, mask: Option<&Map<1>>, relief: Option<&Map<4>>) -> Picture {
         let sizes = [p.clone()];
         let auto = Grade::auto(p);
         let blurred = mask.map(|m| blur(p, m, state.background.blur));
@@ -554,7 +540,13 @@ mod tests {
             blurred: blurred.as_ref(),
         };
         let view = crop(p.w, p.h, state);
-        draw(&scene, state, view, (view.w as usize, view.h as usize), true)
+        draw(
+            &scene,
+            state,
+            view,
+            (view.w as usize, view.h as usize),
+            true,
+        )
     }
     fn edit(p: &Picture, state: State) -> Picture {
         show(p, &state, None, None)

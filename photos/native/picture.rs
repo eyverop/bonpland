@@ -109,7 +109,8 @@ impl Picture {
         rows(&mut small.px, w, |y, line| {
             for (x, out) in line.iter_mut().enumerate() {
                 // The far edge takes three, where the side is odd.
-                let end = |n: usize, size: usize, all: usize| if n + 1 == size { all } else { n * 2 + 2 };
+                let end =
+                    |n: usize, size: usize, all: usize| if n + 1 == size { all } else { n * 2 + 2 };
                 let (mut sum, mut n) = ([0.; 4], 0.);
                 for v in y * 2..end(y, h, self.h) {
                     for u in x * 2..end(x, w, self.w) {
