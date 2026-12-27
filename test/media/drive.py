@@ -1,0 +1,483 @@
+"""Drives a headless GNOME Shell like a person and records each scene from Mutter's screen cast.
+
+Without a GPU the compositor cannot keep 60 frames, so its animations run SLOW times slower, the script
+moves and types as slowly, and the edit speeds the clip up by the same number (meta.json).
+"""
+import json, math, os, random, signal, subprocess, sys, time, traceback
+from pathlib import Path
+from gi.repository import Gio, GLib
+
+OUT, HOME = Path('/out'), Path.home()
+SCALE, SLOW = int(os.environ['SCALE']), float(os.environ['SLOW'])
+BUS = Gio.bus_get_sync(Gio.BusType.SESSION)
+META, shell, pace = {}, None, 1.0
+ONLY = os.environ.get('ONLY', '').split()
+random.seed(7)
+
+
+def dbus(name, path, iface, method, args=None, timeout=60000):
+    return BUS.call_sync(name, path, iface, method, args, None, Gio.DBusCallFlags.NONE, timeout, None).unpack()
+
+
+def ev(js):
+    ok, out = dbus('org.gnome.Shell', '/org/gnome/Shell', 'org.gnome.Shell', 'Eval', GLib.Variant('(s)', (js,)))
+    if not ok:
+        print('eval failed:', js[:90], out)
+        return None
+    return json.loads(out) if out else None
+
+
+def w(seconds):  # seconds of the finished film
+    time.sleep(seconds * pace)
+
+
+def sh(command, **kw):
+    return subprocess.run(command, shell=True, capture_output=True, text=True, **kw).stdout.strip()
+
+
+def run(*command):
+    subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=open(OUT / 'apps.log', 'a'), start_new_session=True)
+
+
+def shot(name):
+    dbus('org.gnome.Shell', '/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot', 'Screenshot',
+         GLib.Variant('(bbs)', (False, False, f'/out/{name}.png')))
+
+
+# --- the person at the computer
+at = [960.0, 700.0]
+
+
+def point(x, y):
+    at[:] = x, y
+    ev(f'global.P.notify_absolute_motion(GLib.get_monotonic_time(), {x}, {y})')
+
+
+def move(x, y, dur=0.6):
+    x0, y0 = at
+    bend = min(60, math.hypot(x - x0, y - y0) * 0.08)
+    start = time.monotonic()
+    while (k := (time.monotonic() - start) / (dur * pace)) < 1:
+        e = k * k * k * (k * (6 * k - 15) + 10)  # minimum jerk, as a hand moves
+        point(x0 + (x - x0) * e, y0 + (y - y0) * e - bend * math.sin(math.pi * e))
+        time.sleep(1 / 40)
+    point(x, y)
+
+
+def button(down, which=1):
+    ev(f'global.P.notify_button(GLib.get_monotonic_time(), {which}, {int(down)})')
+
+
+def click(x=None, y=None, dur=0.6):
+    if x is not None:
+        move(x, y, dur)
+    w(0.12)
+    button(True)
+    w(0.08)
+    button(False)
+    w(0.15)
+
+
+def key(value, down):
+    ev(f'global.KB.notify_keyval(GLib.get_monotonic_time(), {value}, {int(down)})')
+
+
+NAMES = {'super': 0xffeb, 'shift': 0xffe1, 'ctrl': 0xffe3, 'alt': 0xffe9, 'tab': 0xff09, 'enter': 0xff0d, 'esc': 0xff1b, 'f4': 0xffc1}
+
+
+def chord(combo):
+    keys = [NAMES.get(k, ord(k[0])) for k in combo.split('+')]
+    for k in keys:
+        key(k, True)
+        time.sleep(0.05)
+    for k in reversed(keys):
+        key(k, False)
+        time.sleep(0.05)
+    w(0.25)
+
+
+def type_(text, cps=16):
+    for c in text:
+        value = 0xff0d if c == '\n' else ord(c) if ord(c) < 256 else 0x1000000 + ord(c)
+        key(value, True)
+        key(value, False)
+        w(random.uniform(0.6, 1.4) / cps)
+
+
+def centre(js_actor):
+    r = ev(f'(() => {{ const a = {js_actor}; if (!a) return null; const [x, y] = a.get_transformed_position(), [w_, h] = a.get_transformed_size(); return [x + w_ / 2, y + h / 2]; }})()')
+    if not r:
+        print('not on screen:', js_actor[:100])
+    return r
+
+
+def labelled(text):  # the centre of a visible label of the shell
+    return centre(f"(() => {{ let found; const walk = a => {{ if (a.mapped && a.text === {json.dumps(text)}) found ??= a; a.get_children().forEach(walk); }}; walk(Main.uiGroup); return found; }})()")
+
+
+def dock_icon(app):
+    return centre(f"(() => {{ let found; const walk = a => {{ if (a.mapped && (a._delegate?.app?.get_id() ?? '').toLowerCase().includes('{app}') && a.get_transformed_size()[0] > 8) found ??= a; a.get_children().forEach(walk); }}; walk(Main.uiGroup); return found; }})()")
+
+
+WIN = "global.get_window_actors().map(a => a.meta_window).filter(w => (w.get_wm_class() || '').toLowerCase().includes('%s')).pop()"
+
+
+def has(app):
+    return ev(f'!!{WIN % app}')
+
+
+def place(app, x, y, width, height, timeout=60):
+    end = time.monotonic() + timeout
+    while not has(app):
+        if time.monotonic() > end:
+            raise RuntimeError(f'{app} did not open')
+        time.sleep(0.3)
+    w(0.4)
+    ev(f'{{ const w_ = {WIN % app}; w_.unmaximize?.(3); w_.move_resize_frame(true, {x}, {y}, {width}, {height}); w_.activate(global.get_current_time()); }}')
+
+
+def frame(app):
+    return ev(f'(() => {{ const r = {WIN % app}.get_frame_rect(); return [r.x, r.y, r.width, r.height]; }})()')
+
+
+def closeall():
+    ev('global.get_window_actors().map(a => a.meta_window).filter(w => w.window_type === 0 && !w.skip_taskbar).forEach(w => w.delete(global.get_current_time()))')
+    time.sleep(3)
+
+
+# --- the camera
+class Record:
+    def __init__(self, name, slow=SLOW):
+        self.name, self.slow = name, slow
+
+    def __enter__(self):
+        global pace
+        pace = self.slow
+        ev(f'St.Settings.get().slow_down_factor = {self.slow}')
+        cast = ('org.gnome.Mutter.ScreenCast', 'org.gnome.Mutter.ScreenCast')
+        self.session = dbus(cast[0], '/org/gnome/Mutter/ScreenCast', cast[1], 'CreateSession', GLib.Variant('(a{sv})', ({},)))[0]
+        stream = dbus(cast[0], self.session, cast[1] + '.Session', 'RecordMonitor',
+                      GLib.Variant('(sa{sv})', ('Meta-0', {'cursor-mode': GLib.Variant('u', 1)})))[0]
+        node = []
+        sub = BUS.signal_subscribe(cast[0], cast[1] + '.Stream', 'PipeWireStreamAdded', stream, None, Gio.DBusSignalFlags.NONE,
+                                   lambda *a: node.append(a[5].unpack()[0]))
+        dbus(cast[0], self.session, cast[1] + '.Session', 'Start')
+        context, end = GLib.MainContext.default(), time.monotonic() + 20
+        while not node and time.monotonic() < end:
+            context.iteration(False)
+            time.sleep(0.02)
+        BUS.signal_unsubscribe(sub)
+        if not node:
+            raise RuntimeError('no PipeWire stream')
+        self.gst = subprocess.Popen(
+            ['gst-launch-1.0', '-q', '-e', 'pipewiresrc', f'path={node[0]}', 'do-timestamp=true', 'keepalive-time=60', '!',
+             'videoconvert', '!', 'videorate', '!', 'video/x-raw,format=I420,framerate=30/1', '!', 'queue', 'max-size-buffers=60', '!',
+             'x264enc', 'speed-preset=ultrafast', 'pass=quant', 'quantizer=15', '!', 'matroskamux', '!', 'filesink',
+             f'location=/out/{self.name}.mkv'], stderr=open(OUT / 'gst.log', 'a'))
+        w(0.4)
+        self.start = time.monotonic()
+        META[self.name] = {'slow': self.slow, 'marks': {}}
+        return self
+
+    def mark(self, label):  # where something happens, in seconds of the film
+        META[self.name]['marks'][label] = round((time.monotonic() - self.start) / self.slow + 0.4, 2)
+
+    def __exit__(self, *error):
+        global pace
+        w(0.5)
+        self.gst.send_signal(signal.SIGINT)
+        try:
+            self.gst.wait(60)
+        except subprocess.TimeoutExpired:
+            self.gst.kill()
+        dbus('org.gnome.Mutter.ScreenCast', self.session, 'org.gnome.Mutter.ScreenCast.Session', 'Stop')
+        ev('St.Settings.get().slow_down_factor = 1')
+        pace = 1.0
+        (OUT / 'meta.json').write_text(json.dumps(META, indent=1))
+        shot(f'end-{self.name}')
+        print('recorded', self.name, META[self.name])
+
+
+# --- the session
+def boot(log):
+    global shell
+    if shell:
+        shell.terminate()
+        shell.wait(60)
+        time.sleep(3)
+    shell = subprocess.Popen(['gnome-shell', '--headless', '--unsafe-mode', '--virtual-monitor', f'{1920 * SCALE}x{1080 * SCALE}'],
+                             stdout=open(OUT / log, 'w'), stderr=subprocess.STDOUT)
+    for _ in range(90):
+        time.sleep(1)
+        try:
+            if ev('Main.layoutManager._startingUp') is False:
+                break
+        except GLib.Error:
+            pass
+    print(sh(f'gdctl set --layout-mode logical --logical-monitor --primary --scale {SCALE} --monitor Meta-0 2>&1'))
+    time.sleep(3)
+    ev("global.C = imports.gi.Clutter; const s = (C.get_default_backend ? C.get_default_backend() : global.stage.get_context().get_backend()).get_default_seat();"
+       "global.P = s.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global.KB = s.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); St.Settings.get().uninhibit_animations()")
+    ev('Main.overview.hide()')
+    sh('systemctl --user daemon-reload; systemctl --user reset-failed; systemctl --user stop "xdg-desktop-portal*"; systemctl --user start capture-session')
+    time.sleep(5)
+    ev('Main.messageTray.getSources().forEach(s => s.destroy())')
+    point(960, 700)
+    print('booted; stage', ev('global.stage.width'), ev('Main.extensionManager.getUuids().map(u => u.split("@")[0] + "=" + Main.extensionManager.lookup(u).state).join(" ")'))
+
+
+def tidy():  # the red icon of --unsafe-mode is ours, not the product's; the clock reads like a launch
+    ev("Main.panel.statusArea.quickSettings._unsafeMode?.hide(); Main.panel.statusArea.quickSettings._unsafeMode?.set({width: 0});"
+       "Main.panel.statusArea.dateMenu._clockDisplay.text = 'Sun Dec 27  9:41'")
+
+
+def terminal():
+    run('ptyxis', '--new-window') if sh('command -v ptyxis') else run('gnome-terminal')
+    term = 'ptyxis' if sh('command -v ptyxis') else 'terminal'
+    place(term, 360, 190, 1200, 720)
+    return term
+
+
+def scene(function):
+    name = function.__name__
+    if ONLY and name not in ONLY:
+        return
+    try:
+        closeall()
+        tidy()
+        function()
+    except Exception:
+        print('SCENE FAILED', name)
+        traceback.print_exc()
+        shot(f'fail-{name}')
+
+
+def install():
+    boot('shell-before.log')
+    ev("Main.panel.statusArea.quickSettings._unsafeMode?.hide()")
+    with Record('before', 1) as r:
+        w(2)
+    term = terminal()
+    w(3)
+    with Record('install', 1) as r:
+        w(0.6)
+        type_('curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash', 34)
+        w(0.5)
+        r.mark('enter')
+        chord('enter')
+        w(7)
+    end = time.monotonic() + 1500
+    while not Path('/tmp/installed').exists() and time.monotonic() < end:
+        time.sleep(5)
+    print('install ended:', sh('cat /tmp/installed'))
+    w(3)
+    with Record('installed', 1):
+        w(3)
+    closeall()
+
+
+def lamp_patch():
+    # A recording paints off screen without clearing the depth, which leaves the deformed window out.
+    # https://github.com/hermes83/compiz-alike-magic-lamp-effect/pull/24  Only in this container.
+    for p in HOME.glob('.local/share/gnome-shell/extensions/compiz-alike-magic-lamp-effect@*/extension.js'):
+        s = p.read_text()
+        mark = '    vfunc_set_actor(actor) {'
+        if s.count(mark) != 1:
+            return print('lamp: the extension changed, not patched')
+        s = s.replace(mark, """    vfunc_paint(node, paintContext, flags) {
+        const fb = paintContext.get_framebuffer(), stage = this.actor?.get_stage();
+        if (fb && stage && !stage.peek_stage_views().some(v => v.get_framebuffer() === fb)) fb.clear4f(Cogl.BufferBit.DEPTH, 0, 0, 0, 0);
+        super.vfunc_paint(node, paintContext, flags);
+    }
+
+""" + mark)
+        p.write_text(s.replace("import Clutter from 'gi://Clutter';", "import Clutter from 'gi://Clutter';\nimport Cogl from 'gi://Cogl';", 1))
+
+
+def desktop():
+    sh('gsettings set org.gnome.desktop.interface color-scheme default')
+    time.sleep(8)
+    tidy()
+    point(960, 560)
+    with Record('desktop') as r:
+        w(0.8)
+        r.mark('dock')
+        move(620, 1045, 0.8)
+        move(1300, 1045, 1.6)
+        w(0.2)
+        r.mark('menu')
+        logo = centre('Main.panel.statusArea.KiwiMenuButton')
+        if logo:
+            click(*logo, dur=0.8)
+            move(logo[0] + 90, 130, 0.8)
+            w(0.5)
+            chord('esc')
+        r.mark('quick')
+        quick = centre('Main.panel.statusArea.quickSettings')
+        click(*quick)
+        w(0.8)
+        dark = labelled('Dark Style') or labelled('Dark Mode')
+        r.mark('dark')
+        if dark:
+            click(*dark)
+        else:
+            sh('gsettings set org.gnome.desktop.interface color-scheme prefer-dark')
+        w(2.2)
+        tidy()
+        chord('esc')
+        move(960, 620, 0.6)
+        w(1)
+
+
+def notes():
+    sh('pkill -f bonpland-notes/app.py; rm -rf ~/.local/share/bonpland-notes')
+    run('gtk-launch', 'top.eyver.bonpland.Notes')
+    place('notes', 460, 150, 1000, 700)
+    time.sleep(15)
+    closeall()
+    with Record('notes') as r:
+        icon = dock_icon('notes')
+        r.mark('open')
+        if icon:
+            click(*icon, dur=0.7)
+        else:
+            run('gtk-launch', 'top.eyver.bonpland.Notes')
+        place('notes', 460, 150, 1000, 700)
+        move(1180, 640, 0.6)
+        w(1.2)
+        r.mark('type')
+        chord('ctrl+t')
+        type_('Golden Gate\nOne line, and the desktop feels new.\nNotes keeps every tab, even unsaved.', 22)
+        w(0.6)
+        r.mark('tab')
+        chord('ctrl+t')
+        w(0.4)
+        type_('Friday\n- Publish bonpland\n- Coffee by the bay', 20)
+        w(0.8)
+        chord('ctrl+shift+tab')
+        w(0.9)
+        r.mark('close')
+        chord('alt+f4')
+        w(1.2)
+        r.mark('reopen')
+        if icon:
+            click(*(dock_icon('notes') or icon))
+        else:
+            run('gtk-launch', 'top.eyver.bonpland.Notes')
+        place('notes', 460, 150, 1000, 700)
+        w(2.5)
+
+
+def chrome():
+    (HOME / '.config/google-chrome').mkdir(parents=True, exist_ok=True)
+    (HOME / '.config/google-chrome/First Run').touch()
+    command = ['google-chrome-stable', '--no-first-run', '--no-default-browser-check', '--password-store=basic', '--hide-crash-restore-bubble', '--ozone-platform=wayland']
+    run(*command, 'about:blank')  # first start of the profile off camera
+    place('chrome', 260, 100, 1400, 840, 120)
+    time.sleep(20)
+    closeall()
+    time.sleep(5)
+    with Record('chrome') as r:
+        icon = dock_icon('chrome')
+        r.mark('open')
+        if icon:
+            click(*icon, dur=0.7)
+        else:
+            run(*command)
+        place('chrome', 260, 100, 1400, 840, 120)
+        w(1.5)
+        r.mark('tab')
+        chord('ctrl+t')
+        w(0.8)
+        type_('github.com/eyverop/bonpland', 18)
+        w(0.4)
+        chord('enter')
+        time.sleep(6)
+        w(0.8)
+        r.mark('page')
+        move(960, 620, 0.6)
+        for _ in range(14):
+            ev('global.P.notify_scroll_continuous(GLib.get_monotonic_time(), 0, 28, C.ScrollSource.FINGER, 0)')
+            w(0.08)
+        w(1.5)
+
+
+def windows():
+    sh('gsettings set org.gnome.desktop.interface color-scheme prefer-dark')
+    run('nautilus', '--new-window', str(HOME))
+    place('nautilus', 200, 130, 1000, 650)
+    term = terminal()
+    ev(f'{WIN % term}.move_resize_frame(true, 880, 330, 820, 500)')
+    run('gnome-text-editor', str(HOME / 'Documents/lake.txt'))
+    place('texteditor', 700, 90, 700, 520)
+    time.sleep(5)
+    tidy()
+    with Record('windows') as r:
+        w(0.6)
+        r.mark('mission')
+        chord('super+tab')
+        w(1.4)
+        files = centre(f"global.get_window_actors().find(a => a.meta_window === {WIN % 'nautilus'})")
+        move(520, 520, 0.7)
+        w(0.4)
+        click()
+        ev('Main.overview.visible && Main.overview.hide()')
+        w(0.9)
+        ev(f'{WIN % "nautilus"}.activate(global.get_current_time())')
+        w(0.8)
+        x, y, width, height = frame('nautilus')
+        r.mark('lamp')
+        move(x + 46, y + 22, 0.7)
+        click()
+        w(0.3)
+        if not ev(f'{WIN % "nautilus"}.minimized'):
+            ev(f'{WIN % "nautilus"}.minimize()')
+        w(1.6)
+        r.mark('restore')
+        icon = dock_icon('nautilus')
+        if icon:
+            click(*icon)
+        w(1.4)
+        r.mark('layouts')
+        chord('super+z')
+        w(1)
+        move(at[0] + 40, at[1] + 40, 0.5)
+        w(0.6)
+        move(at[0] + 60, at[1], 0.5)
+        click()
+        w(1.5)
+        chord('esc')
+
+
+def snip():
+    run('nautilus', '--new-window', str(HOME / 'Pictures'))
+    place('nautilus', 380, 180, 1160, 700)
+    time.sleep(4)
+    point(1400, 900)
+    with Record('snip') as r:
+        w(0.6)
+        r.mark('bar')
+        chord('super+shift+s')
+        w(1.6)
+        move(560, 360, 0.7)
+        r.mark('drag')
+        button(True)
+        w(0.2)
+        move(1260, 760, 1.2)
+        button(False)
+        w(2)
+        chord('esc')
+        w(0.6)
+
+
+scene(install)
+lamp_patch()
+boot('shell.log')
+for app in (['nautilus', '--new-window', str(HOME)], ['ptyxis', '--new-window']):  # the first start of anything is slow
+    run(*app)
+time.sleep(30)
+closeall()
+for s in (desktop, notes, chrome, windows, snip):
+    scene(s)
+(OUT / 'journal.log').write_text(sh('journalctl --user --no-pager -n 500 | cut -c1-250'))
+shell.terminate()
