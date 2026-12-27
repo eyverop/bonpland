@@ -31,9 +31,11 @@ main() {
   notes_menu=$HOME/.config/global-menu/shortcuts/apps/bonpland-notes.json
   # What the last install left, to tell it from what the user changed: its settings, its extensions and the options of the theme.
   last=$data/bonpland/last
+  setup=$data/bonpland/bonpland-setup # stays there for --restore, which has no copy of the sources
   scroll_program=/usr/local/libexec/bonpland-scroll
   scroll_service=/etc/systemd/system/bonpland-scroll.service
-  scroll_files=$data/nautilus-python/extensions/bonpland-files.py
+  scroll_files=$data/bonpland/files-enabled # the module of Files is for every user of the computer, and works for those who have this
+  scroll_files_python=$data/nautilus-python/extensions/bonpland-files.py # of older versions
   scroll_mark=X-Bonpland-Scroll=true
   firefox_scroll='user_pref("general.autoScroll", true); // bonpland'
   chromium='^Exec=.*(google-chrome|com\.google\.Chrome|[Cc]hromium(-browser)?( |$)|brave|microsoft-edge|com\.microsoft\.Edge|vivaldi)' # the browsers made from it
@@ -60,11 +62,14 @@ main() {
 
   step "Installing packages (GNOME $shell)"
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl unzip sassc procps psmisc dconf-cli \
-    libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache python3-gi imagemagick file librsvg2-common \
+    libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache imagemagick file librsvg2-common \
     gnome-tweaks gnome-shell-extension-manager gnome-sushi gnome-characters </dev/null >/dev/null
 
   source=${BONPLAND_SOURCE:-$work/bonpland} # the tests use their own copy
   [[ -d $source ]] || git clone -q --depth 1 https://github.com/eyverop/bonpland.git "$source"
+  native_program bonpland-setup || die "Could not obtain a verified copy of the setup program. Nothing was changed."
+  install -D -m 755 "$work/bonpland-setup" "$setup.new"
+  mv -f "$setup.new" "$setup"
 
   backup=$data/bonpland/backup-$(date +%Y%m%d-%H%M%S)
   step "Saving your current settings in $backup"
@@ -388,10 +393,13 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   rm -rf "$style_service" "$data/bonpland/style.sh" "$data/bonpland/widgets.json" "$last"
   remove_notes
   remove_templates
-  [[ ! -f $data/bonpland/icons.py ]] || python3 "$data/bonpland/icons.py" --remove || warn "The icons of Settings could not be taken out."
+  if [[ -x $setup ]]; then "$setup" icons --remove
+  elif [[ -f $data/bonpland/icons.py ]]; then python3 "$data/bonpland/icons.py" --remove # of older versions
+  fi || warn "The icons of Settings could not be taken out."
   rm -f "$data/bonpland/icons.py"
   rm -rf "$data/backgrounds/bonpland" "$data/gnome-background-properties/bonpland.xml"
   [[ ! -f $data/bonpland/chrome/restore.sh ]] || bash "$data/bonpland/chrome/restore.sh"
+  rm -f "$setup"
   remove_scroll
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
@@ -415,7 +423,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
 }
 
 supports() { # DIR: does the extension declare the running GNOME version?
-  python3 -c 'import json,sys; sys.exit(sys.argv[2] not in json.load(open(sys.argv[1]))["shell-version"])' "$1/metadata.json" "$shell"
+  "$setup" fits "$1/metadata.json" "$shell"
 }
 
 add_extension() { # UUID [GITHUB_REPO used when extensions.gnome.org has no build for this GNOME]
@@ -635,15 +643,21 @@ add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The bro
   [[ -n $known ]] || sudo systemctl enable -q "${scroll_service##*/}"
   ! systemctl is-enabled -q "${scroll_service##*/}" || sudo systemctl restart "${scroll_service##*/}" || warn "Scrolling with the wheel button will only work in the browsers."
   # Files opens what is under a click of the wheel, and there is always something under it.
-  # shortcut: not before GNOME 49. On 24.04 Python crashes inside Files (PyGILState_Ensure) as soon as an extension answers GTK; when its python3-nautilus is fixed (#14).
-  if (( shell >= 49 )) && sudo apt-get install -y -qq python3-nautilus </dev/null >/dev/null; then install -D -m 644 "$source/scroll/bonpland-files.py" "$scroll_files"
+  local modules=(/usr/lib/*/nautilus/extensions-4)
+  if [[ -d ${modules[0]} ]] && native_program bonpland-files; then
+    # Never over the open one: Files has it in memory.
+    sudo install -m 644 "$work/bonpland-files" "${modules[0]}/libbonpland-files.so.new"
+    sudo mv -f "${modules[0]}/libbonpland-files.so.new" "${modules[0]}/libbonpland-files.so"
+    mkdir -p "${scroll_files%/*}"
+    : > "$scroll_files"
+    rm -f "$scroll_files_python" "${scroll_files_python%/*}/__pycache__/bonpland-files."*
   else warn "In Files, a click of the wheel will also open the file under it."; fi
 }
 
 remove_scroll() {
   local profile file
-  rm -f "$scroll_files" "${scroll_files%/*}/__pycache__/bonpland-files."*
-  rmdir "${scroll_files%/*}/__pycache__" 2>/dev/null || true
+  rm -f "$scroll_files" "$scroll_files_python" "${scroll_files_python%/*}/__pycache__/bonpland-files."*
+  rmdir "${scroll_files_python%/*}/__pycache__" 2>/dev/null || true
   grep -ls "^$scroll_mark" "$data"/applications/*.desktop | xargs -r -d '\n' rm -f || true
   while read -r profile; do
     grep -qsxF "$firefox_scroll" "$profile/user.js" || continue
@@ -652,7 +666,7 @@ remove_scroll() {
   done < <(firefox_profiles)
   [[ -e $scroll_service ]] || return 0
   sudo systemctl disable -q --now "${scroll_service##*/}" || true
-  sudo rm -f "$scroll_service" "$scroll_program"
+  sudo rm -f "$scroll_service" "$scroll_program" /usr/lib/*/nautilus/extensions-4/libbonpland-files.so
   sudo systemctl daemon-reload
 }
 
@@ -690,8 +704,8 @@ install_firefox_theme() {
 
 add_window_style() { # Settings, Files and the rest of the GTK 4 windows, as in macOS 27, and the coloured icons of Settings.
   bash "$source/gtk/install.sh" || failure "The Golden Gate style of the windows could not be added."
-  cp "$source/gtk/icons.py" "$data/bonpland/" # --restore has no copy of the sources
-  python3 "$data/bonpland/icons.py" || failure "The icons of Settings could not be drawn."
+  rm -f "$data/bonpland/icons.py"
+  "$setup" icons || failure "The icons of Settings could not be drawn."
 }
 
 follow_style() { # The theme is installed as light or dark; this makes it follow the switch of the desktop.
@@ -937,18 +951,7 @@ INI
 }
 
 layouts() { # As in Windows 11. Each tile is x, y, width, height and the lines it shares with others, which move together.
-  python3 - <<'PY'
-import json
-third = 1 / 3
-print(json.dumps([{'id': name, 'tiles': [dict(zip(('x', 'y', 'width', 'height', 'groups'), tile)) for tile in tiles]} for name, *tiles in (
-    ('Halves', (0, 0, .5, 1, [1]), (.5, 0, .5, 1, [1])),
-    ('Two thirds', (0, 0, 2 * third, 1, [1]), (2 * third, 0, third, 1, [1])),
-    ('Thirds', (0, 0, third, 1, [1]), (third, 0, third, 1, [1, 2]), (2 * third, 0, third, 1, [2])),
-    ('Half and quarters', (0, 0, .5, 1, [1]), (.5, 0, .5, .5, [1, 2]), (.5, .5, .5, .5, [1, 2])),
-    ('Quarters', *((x, y, .5, .5, [1, 2]) for x in (0, .5) for y in (0, .5))),
-    ('Centre', (0, 0, .25, 1, [1]), (.25, 0, .5, 1, [1, 2]), (.75, 0, .25, 1, [2])),
-)]))
-PY
+  printf '%s\n' '[{"id": "Halves", "tiles": [{"x": 0, "y": 0, "width": 0.5, "height": 1, "groups": [1]}, {"x": 0.5, "y": 0, "width": 0.5, "height": 1, "groups": [1]}]}, {"id": "Two thirds", "tiles": [{"x": 0, "y": 0, "width": 0.6666666666666666, "height": 1, "groups": [1]}, {"x": 0.6666666666666666, "y": 0, "width": 0.3333333333333333, "height": 1, "groups": [1]}]}, {"id": "Thirds", "tiles": [{"x": 0, "y": 0, "width": 0.3333333333333333, "height": 1, "groups": [1]}, {"x": 0.3333333333333333, "y": 0, "width": 0.3333333333333333, "height": 1, "groups": [1, 2]}, {"x": 0.6666666666666666, "y": 0, "width": 0.3333333333333333, "height": 1, "groups": [2]}]}, {"id": "Half and quarters", "tiles": [{"x": 0, "y": 0, "width": 0.5, "height": 1, "groups": [1]}, {"x": 0.5, "y": 0, "width": 0.5, "height": 0.5, "groups": [1, 2]}, {"x": 0.5, "y": 0.5, "width": 0.5, "height": 0.5, "groups": [1, 2]}]}, {"id": "Quarters", "tiles": [{"x": 0, "y": 0, "width": 0.5, "height": 0.5, "groups": [1, 2]}, {"x": 0, "y": 0.5, "width": 0.5, "height": 0.5, "groups": [1, 2]}, {"x": 0.5, "y": 0, "width": 0.5, "height": 0.5, "groups": [1, 2]}, {"x": 0.5, "y": 0.5, "width": 0.5, "height": 0.5, "groups": [1, 2]}]}, {"id": "Centre", "tiles": [{"x": 0, "y": 0, "width": 0.25, "height": 1, "groups": [1]}, {"x": 0.25, "y": 0, "width": 0.5, "height": 1, "groups": [1, 2]}, {"x": 0.75, "y": 0, "width": 0.25, "height": 1, "groups": [2]}]}]'
 }
 
 remember_last() { # An install older than --update did not write it down: its settings are in the version of that time.
@@ -963,121 +966,11 @@ remember_last() { # An install older than --update did not write it down: its se
 }
 
 changed_settings() { # What this version sets in another way than the last one, only where the user still has the value of the last one.
-  /usr/bin/python3 - "$last/settings.ini" "$work/settings.ini" <<'PY'
-import subprocess, sys
-from gi.repository import GLib
-
-def read(text):
-    ini, values = GLib.KeyFile(), {}
-    ini.load_from_data(text, len(text.encode()), GLib.KeyFileFlags.NONE)
-    for section in ini.get_groups()[0]:
-        for key in ini.get_keys(section)[0]:
-            values[section, key] = GLib.Variant.parse(None, ini.get_value(section, key), None, None).print_(True)
-    return values
-
-last, new = (read(open(name, encoding='utf-8').read()) for name in sys.argv[1:])
-now = read(subprocess.run(['dconf', 'dump', '/'], check=True, capture_output=True, text=True).stdout)
-for (section, key), value in new.items():
-    if now.get((section, key)) == last.get((section, key)) != value:
-        print(f'[{section}]\n{key}={value}')
-PY
+  "$setup" changed "$last/settings.ini" "$work/settings.ini"
 }
 
 enable_extensions() { # Adds to the user's own extensions, pins the dock apps that exist here and sets what depends on what is installed.
-  UPDATE=$update LAST=$last/settings.ini /usr/bin/python3 - "$@" <<'PY' # not the one of a virtualenv or conda, which has no gi
-import os, re, sys, uuid
-from gi.repository import Gio
-
-ours = sys.argv[1:]
-# Two docks, or two that move windows, get in the way of each other.
-others = (['ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com'] if 'dash2dock-lite@icedman.github.com' in ours else [])
-others += (['tiling-assistant@ubuntu.com', 'tiling-assistant@leleat-on-github'] if 'tilingshell@ferrarodomenico.com' in ours else [])
-shell = Gio.Settings.new('org.gnome.shell')
-# Coverflow Alt-Tab is from older versions of this script.
-enabled = [e for e in shell.get_strv('enabled-extensions') if e not in ours + ['CoverflowAltTab@palatis.blogspot.com']]
-enabled = [e for e in enabled if e not in others]
-disabled = [e for e in shell.get_strv('disabled-extensions') if e not in ours + others] + others
-shell.set_strv('enabled-extensions', enabled + ours)
-shell.set_strv('disabled-extensions', disabled)
-
-if 'kiwi@kemma' in ours:
-    # Its clock and notifications in the corner, windows that open with a quick fade, the bar at the top edge in full screen
-    # and the desktop after the login. Other parts of it rewrite the GTK and Firefox themes.
-    schemas = os.path.expanduser('~/.local/share/gnome-shell/extensions/kiwi@kemma/schemas')
-    schema = Gio.SettingsSchemaSource.new_from_directory(schemas, None, False).lookup('org.gnome.shell.extensions.kiwi', False)
-    kiwi = Gio.Settings.new_full(schema, None, None)
-    for key in schema.list_keys():
-        if schema.get_key(key).get_value_type().dup_string() == 'b':
-            kiwi.set_boolean(key, key in ('move-calendar-right', 'keep-notification-panel', 'reduce-window-animations', 'panel-hover-fullscreen', 'skip-overview-on-login'))
-    if schema.has_key('notification-indicator-style'):
-        kiwi.set_string('notification-indicator-style', 'symbolic') # not a red dot
-
-# Our shortcuts go next to the ones that the user made, and where both want the same keys, the user's stay.
-media = Gio.Settings.new('org.gnome.settings-daemon.plugins.media-keys')
-base = '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/'
-def keys(text):
-    *modifiers, key = re.findall('[^<>]+', re.sub('primary|ctrl', 'control', text.lower())) or ['']
-    return frozenset(modifiers), key
-binding = lambda path: keys(Gio.Settings.new_with_path('org.gnome.settings-daemon.plugins.media-keys.custom-keybinding', path).get_string('binding'))
-own = [f'{base}bonpland-{name}/' for name in ('monitor', 'emoji', 'accessibility')]
-theirs = [path for path in media.get_strv('custom-keybindings') if path not in own]
-taken = {binding(path) for path in theirs}
-if os.environ['UPDATE']: # only what the last version did not have: the user may have removed the others
-    last = open(os.environ['LAST'], encoding='utf-8').read()
-    theirs, own = media.get_strv('custom-keybindings'), [path for path in own if f'[{path.strip("/")}]' not in last]
-media.set_strv('custom-keybindings', theirs + [path for path in own if binding(path) not in taken])
-for name in 'org.gnome.desktop.wm.keybindings', 'org.gnome.shell.keybindings', 'org.gnome.settings-daemon.plugins.media-keys':
-    settings = Gio.Settings.new(name)
-    for key in settings.props.settings_schema.list_keys():
-        value = settings.get_value(key)
-        if key != 'custom-keybindings' and value.get_type_string() == 'as' and any(keys(one) in taken for one in value.unpack()):
-            settings.set_strv(key, [one for one in value.unpack() if keys(one) not in taken])
-
-if os.environ['UPDATE']: # the rest belongs to the user since the first install
-    Gio.Settings.sync()
-    sys.exit()
-shell.set_boolean('disable-user-extensions', False)
-
-dirs = [os.path.expanduser('~/.local/share')]
-dirs += os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':') + ['/var/lib/snapd/desktop']
-dock = [  # left to right; the first one installed of each row
-    ['org.gnome.Nautilus'],
-    ['org.gnome.eog', 'org.gnome.Loupe'],
-    ['org.gnome.Totem', 'org.gnome.Showtime'],
-    ['org.gnome.Calendar'],
-    ['top.eyver.bonpland.Notes'],
-    ['google-chrome', 'firefox_firefox', 'firefox', 'firefox-esr', 'org.mozilla.firefox'],
-    ['org.gnome.Shotwell', 'shotwell'],
-    ['org.gnome.Ptyxis', 'org.gnome.Terminal'],
-    ['org.gnome.SystemMonitor', 'gnome-system-monitor', 'net.nokyan.Resources'],
-]
-exists = lambda app: any(os.path.exists(f'{d}/applications/{app}.desktop') for d in dirs)
-pinned = [next(filter(exists, row), None) for row in dock]
-shell.set_strv('favorite-apps', [f'{app}.desktop' for app in pinned if app])
-
-# Terminal: the colours of the theme and a slightly clear background, instead of Ubuntu's purple.
-installed = lambda name: Gio.SettingsSchemaSource.get_default().lookup(name, True)
-if installed('org.gnome.Terminal.ProfilesList'):
-    profile = Gio.Settings.new('org.gnome.Terminal.ProfilesList').get_string('default')
-    profile = Gio.Settings.new_with_path('org.gnome.Terminal.Legacy.Profile', f'/org/gnome/terminal/legacy/profiles:/:{profile}/')
-    profile.set_boolean('use-theme-colors', True)
-    if 'use-transparent-background' in profile.props.settings_schema.list_keys(): # added by Ubuntu
-        profile.set_boolean('use-transparent-background', True)
-        profile.set_int('background-transparency-percent', 12)
-if installed('org.gnome.Ptyxis'):
-    ptyxis = Gio.Settings.new('org.gnome.Ptyxis')
-    if 'interface-style' in ptyxis.props.settings_schema.list_keys():
-        ptyxis.set_string('interface-style', 'system') # light and dark with the desktop
-    profile = ptyxis.get_string('default-profile-uuid')
-    if not profile: # never opened
-        profile = uuid.uuid4().hex
-        ptyxis.set_strv('profile-uuids', [profile])
-        ptyxis.set_string('default-profile-uuid', profile)
-    profile = Gio.Settings.new_with_path('org.gnome.Ptyxis.Profile', f'/org/gnome/Ptyxis/Profiles/{profile}/')
-    profile.set_string('palette', 'gnome')
-    profile.set_double('opacity', 0.88)
-Gio.Settings.sync()
-PY
+  UPDATE=$update LAST=$last/settings.ini "$setup" enable "$@"
 }
 
 main "$@"

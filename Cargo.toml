@@ -1,5 +1,5 @@
 [workspace]
-members = ["notes/native"]
+members = ["notes/native", "setup", "files"]
 resolver = "2"
 
 [package]

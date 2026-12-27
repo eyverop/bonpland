@@ -5,7 +5,7 @@ set -Eeuo pipefail
 trap 'echo "FAIL: line $LINENO"' ERR
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends sudo curl ca-certificates openssl python3-gi gir1.2-glib-2.0 desktop-file-utils shared-mime-info >/dev/null
+apt-get install -y -qq --no-install-recommends sudo curl ca-certificates openssl python3-gi gir1.2-glib-2.0 libgdk-pixbuf-2.0-0 desktop-file-utils shared-mime-info >/dev/null
 useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
 cat > /usr/share/applications/other.desktop <<'D'
 [Desktop Entry]
@@ -22,11 +22,13 @@ default() { python3 -c "from gi.repository import Gio; a = Gio.AppInfo.get_defau
 choose() { python3 -c "from gi.repository import Gio; Gio.DesktopAppInfo.new('$1').set_as_default_for_type('x-scheme-handler/https')"; }
 theme=~/.themes/MacTahoe-Light/gtk-3.0; mkdir -p "$theme"; echo 'button { color: red; }' > "$theme/gtk.css"; cp "$theme/gtk.css" /tmp/before.css
 choose other.desktop
+install -D -m 755 /repo/dist/bonpland-setup-x86_64 ~/.local/share/bonpland/bonpland-setup
 run() { bash /repo/chrome/install.sh "$1"; }
 run install
 google-chrome-stable --version
 [[ $(default) == google-chrome.desktop ]]; grep -q 'window.chromium' "$theme/gtk.css"
 [[ $(dpkg-query -W -f '${Status}' google-chrome-stable) == 'install ok installed' ]]
+python3 /repo/test/chrome.py
 run install # twice leaves one block
 [[ $(grep -c 'Golden Gate for Chromium' "$theme/gtk.css") == 1 ]]
 choose other.desktop; run update; [[ $(default) == other.desktop ]] # an update respects the choice
@@ -37,5 +39,4 @@ bash ~/.local/share/bonpland/chrome/restore.sh
 sudo apt-get update -qq # what Chrome leaves for its own updates works
 S
 sudo -u tester -H bash /tmp/steps.sh
-python3 /repo/test/chrome.py
 echo "OK chrome on $(. /etc/os-release; echo "$PRETTY_NAME")"

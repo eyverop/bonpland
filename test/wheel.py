@@ -322,10 +322,11 @@ def shell(mouse):
         time.sleep(2)
         return os.path.exists(mark)
 
-    if os.path.exists(os.path.expanduser('~/.local/share/nautilus-python/extensions/bonpland-files.py')): # not on GNOME 46
-        assert not press(2), 'Files opened the file under the wheel'
+    assert not press(2), 'Files opened the file under the wheel'
     assert press(1, 2), 'the test does not open files'
-    print('ok  Files opens files with a double click and, from GNOME 49, not with the wheel')
+    pid = js(f'{files}.get_pid()')
+    assert 'libbonpland-files' in open(f'/proc/{pid}/maps').read()
+    print('ok  Files opens files with a double click and not with the wheel')
     js(f'[{files}.delete(global.get_current_time())]')
     time.sleep(1)
     js(f'[{window}.activate(global.get_current_time())]')

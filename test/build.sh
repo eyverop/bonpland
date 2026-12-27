@@ -7,9 +7,10 @@ apt-get install -y -qq --no-install-recommends build-essential ca-certificates p
 cargo fmt --all --check
 cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
 cargo test --workspace --locked --release
-cargo build --workspace --exclude bonpland-scroll --release --locked
-cargo build --profile compact -p bonpland-scroll --locked
-cp target/compact/bonpland-scroll target/release/
+cargo build --release -p bonpland-notes --locked
+cargo build --profile compact -p bonpland-scroll -p bonpland-setup -p bonpland-files --locked
+cp target/compact/bonpland-{scroll,setup} target/release/
+cp target/compact/libbonpland_files.so target/release/bonpland-files
 mkdir -p dist
 for program in "$@"; do
   asset=$program-$(uname -m)

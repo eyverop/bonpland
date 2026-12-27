@@ -3,7 +3,7 @@ on:
   workflow_call:
   push:
     branches: [rust]
-    paths: ['notes/native/**', 'test/build.sh', '.github/workflows/native.yml']
+    paths: ['Cargo.*', 'files/**', 'notes/native/**', 'scroll/*.rs', 'setup/**', 'test/build.sh', '.github/workflows/native.yml']
 permissions: { contents: read }
 jobs:
   build:
@@ -20,7 +20,7 @@ jobs:
           rustup component add --toolchain stable rustfmt clippy
           docker run --rm -v "$(rustc +stable --print sysroot):/opt/rust:ro" \
             -e PATH=/opt/rust/bin:/usr/bin:/bin:/usr/sbin:/sbin -v "$PWD:/repo" -w /repo \
-            ubuntu:22.04 bash test/build.sh bonpland-scroll bonpland-notes
+            ubuntu:22.04 bash test/build.sh bonpland-scroll bonpland-notes bonpland-setup bonpland-files
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.arch }}

@@ -89,12 +89,15 @@ rm -rf "$extensions/gsconnect@andyholmes.github.io"
 gsettings set org.gnome.shell enabled-extensions "['clipboard-indicator@tudmotu.com', 'tiling-assistant@ubuntu.com']"; gsettings set org.gnome.shell disabled-extensions "['tilingshell@ferrarodomenico.com']"
 dconf write /org/gnome/shell/extensions/clipboard-indicator/history-size 50
 [[ ! -e /etc/systemd/system/$wheel ]] || sudo systemctl disable --now $wheel
+old_files=~/.local/share/nautilus-python/extensions/bonpland-files.py # what the module of Files replaces
+mkdir -p "${old_files%/*}"; touch "$old_files"
 SECONDS=0; BONPLAND_SOURCE=$here/.. bash /tmp/new.sh --update; echo "updated again in ${SECONDS}s"
 same "shortcuts that the user removed" "$(gsettings get $media custom-keybindings)" "['/mine/']"
 same "extensions that the user chose" "$(gsettings get org.gnome.shell enabled-extensions)" "['clipboard-indicator@tudmotu.com', 'tiling-assistant@ubuntu.com']"
 same "the length of the history" "$(dconf read /org/gnome/shell/extensions/clipboard-indicator/history-size)" 50
 [[ ! -e $extensions/gsconnect@andyholmes.github.io ]] || fail "GSConnect is back"
 [[ ! -e "$templates/Text Document.txt" ]] || fail "a template that the user removed is back"
+(( $(gnome-shell --version | grep -oE '[0-9]+' | head -1) < 45 )) || [[ ! -e $old_files && -e ~/.local/share/bonpland/files-enabled ]] || fail "Files keeps the extension in Python"
 ! grep -q autoScroll "$profile/user.js" || fail "the wheel is back in Firefox"
 ! systemctl is-enabled -q $wheel 2>/dev/null && ! systemctl is-active -q $wheel || fail "the service of the wheel is back"
 bash "$here/../install.sh" --restore

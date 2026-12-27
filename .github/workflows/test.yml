@@ -61,6 +61,7 @@ jobs:
           docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" desktop /sbin/init
           docker exec desktop bash /repo/test/update.sh
   chrome:
+    needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -68,4 +69,6 @@ jobs:
       matrix: { image: ['ubuntu:22.04', 'ubuntu:24.04', 'ubuntu:25.10', 'ubuntu:26.04', 'ubuntu:26.10', 'debian:13'] }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: native-x86_64, path: dist }
       - run: docker run --rm -v "$PWD:/repo:ro" ${{ matrix.image }} bash /repo/test/chrome.sh
