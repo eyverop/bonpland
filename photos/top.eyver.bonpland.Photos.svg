@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-274 -274 4388 4388" width="4388" height="4388">
+  <title>Photos</title>
+  <defs>
+    <linearGradient id="sky" x2="0%" y2="100%">
+      <stop stop-color="#fa5971"/><stop offset=".64" stop-color="#ffce68"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2="0%" y2="100%">
+      <stop stop-color="#8567df"/><stop offset="1" stop-color="#283393"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0%" y2="100%">
+      <stop stop-color="#40e1ce"/><stop offset="1" stop-color="#0483ca"/>
+    </linearGradient>
+    <clipPath id="frame">
+      <rect x="320" y="320" width="3200" height="3200" rx="592"/>
+    </clipPath>
+  </defs>
+  <path fill="#fff" d="M0 888C0 405 405 0 888 0H2952C3435 0 3840 405 3840 888V2948C3840 3437 3437 3840 2948 3840H892C403 3840 0 3437 0 2948Z"/>
+  <g clip-path="url(#frame)">
+    <path fill="url(#sky)" d="M320 320H3520V3520H320Z"/>
+    <circle fill="#fffcde" cx="2606" cy="1234" r="510"/>
+    <path fill="url(#ridge)" d="M320 2290L1108 1300Q1230 1148 1352 1300L3060 3300V3520H320Z"/>
+    <path fill="#fff" opacity=".2" d="M1230 1224Q1291 1224 1352 1300L3060 3300H1792Z"/>
+    <path fill="url(#water)" d="M320 3300C1870 3160 2090 1940 3520 1870V3520H320Z"/>
+    <path fill="#fff" opacity=".34" d="M320 3300C1870 3160 2090 1940 3520 1870V1940C2090 2010 1870 3160 320 3300Z"/>
+  </g>
+</svg>

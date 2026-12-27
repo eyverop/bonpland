@@ -1,13 +1,22 @@
 //! GTK owns the frame and WebKit draws the page, as in Notes. The picture lives in the worker.
 use gtk::{gdk, gio, prelude::*};
-use photos::{editor::Editor, Result};
+use photos::{
+    brain::{self, Task},
+    editor::Editor,
+    file::{path_from, path_to},
+    Result,
+};
 use serde_json::{json, Value as V};
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
-    path::{Path, PathBuf},
+    path::PathBuf,
     rc::Rc,
-    sync::mpsc,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc, Arc, Mutex,
+    },
+    time::Duration,
 };
 use webkit6::{self as web, prelude::*};
 
@@ -54,6 +63,8 @@ pub struct Photos {
     handle: gtk::WindowHandle,
     desktop: gio::Settings,
     worker: Worker,
+    /// Stops the download.
+    cancel: Arc<AtomicBool>,
     /// Pixels that the page is about to ask for.
     frames: RefCell<HashMap<u64, Vec<u8>>>,
     waiting: RefCell<Vec<(String, V)>>,
@@ -153,6 +164,7 @@ impl Photos {
             handle,
             desktop: gio::Settings::new("org.gnome.desktop.interface"),
             worker: Worker::new(),
+            cancel: Arc::default(),
             frames: RefCell::default(),
             ready: Cell::new(false),
             waiting: RefCell::default(),
@@ -283,6 +295,7 @@ impl Photos {
             return;
         }
         self.ready.set(false);
+        self.cancel.store(true, Ordering::Relaxed);
         let (w, h) = self.window.default_size();
         let place = json!([w, h, self.window.is_maximized()]).to_string();
         let _ = std::fs::create_dir_all(folder());
@@ -322,6 +335,34 @@ impl Photos {
         request.finish(&stream, size, Some(mime));
         Ok(())
     }
+    /// Apart from the worker: the picture can still be edited.
+    async fn fetch(self: &Rc<Self>, task: Task) -> Result<V> {
+        self.cancel.store(false, Ordering::Relaxed);
+        let (tx, rx) = futures_channel::oneshot::channel();
+        let (cancel, at) = (self.cancel.clone(), Arc::new(Mutex::new((0, 0))));
+        let told = at.clone();
+        std::thread::spawn(move || {
+            let progress = |done, all| *told.lock().unwrap() = (done, all);
+            let _ = tx.send(brain::fetch(
+                &folder().join("models"),
+                task,
+                &progress,
+                &cancel,
+            ));
+        });
+        let host = self.clone();
+        let timer = glib::timeout_add_local(Duration::from_millis(200), move || {
+            let (done, all) = *at.lock().unwrap();
+            if all > 0 {
+                host.tell("progress", json!({"done": done, "all": all}));
+            }
+            glib::ControlFlow::Continue
+        });
+        let answer = rx.await;
+        timer.remove();
+        answer??;
+        Ok(V::Null)
+    }
     async fn choose(&self, a: &V, save: bool) -> V {
         let chooser = gtk::FileChooserNative::builder()
             .transient_for(&self.window)
@@ -335,7 +376,7 @@ impl Photos {
             .build();
         if save {
             chooser.set_current_name(s(&a["name"]));
-            let folder = Path::new(s(&a["path"])).parent().map(gio::File::for_path);
+            let folder = path_from(&a["path"]).parent().map(gio::File::for_path);
             let _ = chooser.set_current_folder(folder.as_ref());
         } else {
             let pictures = gtk::FileFilter::new();
@@ -347,7 +388,7 @@ impl Photos {
             path = chooser.file().and_then(|f| f.path());
         }
         chooser.destroy();
-        json!(path)
+        path.map_or(V::Null, |p| path_to(&p))
     }
     async fn message(self: &Rc<Self>, name: &str, a: V) -> Result<V> {
         match name {
@@ -380,6 +421,11 @@ impl Photos {
                 glib::idle_add_local_once(move || host.leave());
             }
             "stay" => self.stay(),
+            "fetch" => {
+                let task = Task::named(s(&a["task"])).ok_or("Unknown task.")?;
+                return self.fetch(task).await;
+            }
+            "cancel" => self.cancel.store(true, Ordering::Relaxed),
             "choose_open" | "choose_save" => {
                 return Ok(self.choose(&a, name == "choose_save").await)
             }
@@ -440,7 +486,7 @@ pub fn run() -> glib::ExitCode {
                 crate::driver::inside(host.clone());
             }
             if let Some(path) = path {
-                host.tell("open", json!(path));
+                host.tell("open", path_to(&path));
             }
             host.window.present();
             hosts.borrow_mut().push(host);

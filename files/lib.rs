@@ -1,10 +1,8 @@
-//! Nautilus loads the module system-wide. Attach controllers only for users who opted in.
+//! Nautilus loads the module system-wide. Only the wheel gesture is opt-in.
+mod menu;
+use glib::ffi::GList;
 use gtk::{gio, glib, prelude::*};
-use std::{
-    ffi::{c_char, c_int, c_void},
-    ptr,
-    sync::Once,
-};
+use std::{ffi::c_void, sync::Once};
 
 fn opened(windows: &gio::ListModel, at: u32, _: u32, added: u32) {
     for n in at..at + added {
@@ -30,22 +28,16 @@ fn opened(windows: &gio::ListModel, at: u32, _: u32, added: u32) {
     }
 }
 
-#[link(name = "gmodule-2.0")]
-extern "C" {
-    fn g_module_make_resident(module: *mut c_void);
-}
+type GetItems<T> = unsafe extern "C" fn(*mut c_void, *mut T) -> *mut GList;
 
-// Older Nautilus versions close modules without registered types. GTK still owns our callbacks.
-#[no_mangle]
-extern "C" fn g_module_check_init(module: *mut c_void) -> *const c_char {
-    // SAFETY: GModule supplies its own open handle to this hook.
-    unsafe { g_module_make_resident(module) };
-    ptr::null()
+unsafe extern "C" fn get_file_items(_: *mut c_void, files: *mut GList) -> *mut GList {
+    menu::provider::items(files)
 }
 
 #[no_mangle]
 extern "C" fn nautilus_module_initialize(_: *mut c_void) {
     static START: Once = Once::new();
+    menu::provider::register();
     if glib::home_dir()
         .join(".local/share/bonpland/files-enabled")
         .is_file()
@@ -66,15 +58,3 @@ extern "C" fn nautilus_module_initialize(_: *mut c_void) {
         });
     }
 }
-
-#[no_mangle]
-extern "C" fn nautilus_module_list_types(types: *mut *const glib::ffi::GType, count: *mut c_int) {
-    // SAFETY: Nautilus passes two writable out parameters. This module provides no menu types.
-    unsafe {
-        *types = ptr::null();
-        *count = 0;
-    }
-}
-
-#[no_mangle]
-extern "C" fn nautilus_module_shutdown() {}

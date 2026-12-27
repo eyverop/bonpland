@@ -1,9 +1,10 @@
 //! One open picture. The page sends what to do as JSON and gets JSON back, and pixels for its canvas.
 use super::{
+    brain::{self, Brain, Patch, Task},
     file::{self, Loaded, Originals},
     look::{self, Grade, Scene, FILTERS},
-    picture::Picture,
-    state::{Rect, State},
+    picture::{Map, Picture},
+    state::{Kind, Rect, State, Stroke},
     Result,
 };
 use serde_json::{json, Value as V};
@@ -11,9 +12,12 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+use tiny_skia::{FillRule, LineCap, LineJoin, Mask, PathBuilder, Transform};
 
 pub struct Editor {
     originals: Originals,
+    models: PathBuf,
+    brain: Brain,
     open: Option<Open>,
 }
 
@@ -24,58 +28,136 @@ struct Open {
     hash: String,
     file: Loaded,
     original: Option<Loaded>,
+    /// What covers each removed object. `State::erased` says which ones are seen.
+    patches: Vec<Patch>,
     base: Base,
 }
 
-/// What is made once for each source of pixels.
+/// What is made once for each source of pixels: the file or its original, without what was removed.
 struct Base {
     original: bool,
+    erased: Vec<usize>,
     sizes: Vec<Picture>,
     auto: Grade,
+    mask: Option<Map<1>>,
+    relief: Option<Map<4>>,
+    blurred: Option<(f32, Map<3>)>,
 }
 
 impl Base {
-    fn new(original: bool, picture: Picture) -> Self {
+    fn new(original: bool, erased: Vec<usize>, picture: Picture) -> Self {
         let mut sizes = vec![picture];
         while sizes[sizes.len() - 1].w.min(sizes[sizes.len() - 1].h) > 64 {
             sizes.push(sizes[sizes.len() - 1].half());
         }
-        let small = sizes.iter().find(|p| p.w.max(p.h) <= 1024);
-        let auto = Grade::auto(small.unwrap_or(&sizes[0]));
+        let auto = Grade::auto(small(&sizes));
         Self {
             original,
+            erased,
             sizes,
             auto,
+            mask: None,
+            relief: None,
+            blurred: None,
         }
+    }
+    /// What the background and the lamps need. Without their model they do nothing.
+    fn prepare(&mut self, state: &State, brain: &mut Brain, models: &Path) -> Result<()> {
+        let kind = state.background.kind;
+        if kind != Kind::Keep
+            && self.mask.is_none()
+            && brain::missing(models, Task::Background) == 0
+        {
+            self.mask = Some(brain.background(&self.sizes[0])?);
+        }
+        if let (Kind::Blur, Some(mask)) = (kind, &self.mask) {
+            let amount = state.background.blur;
+            if self.blurred.as_ref().map(|b| b.0) != Some(amount) {
+                self.blurred = Some((amount, look::blur(small(&self.sizes), mask, amount)));
+            }
+        }
+        if !state.lamps.is_empty()
+            && self.relief.is_none()
+            && brain::missing(models, Task::Depth) == 0
+        {
+            self.relief = Some(look::relief(brain.depth(&self.sizes[0])?));
+        }
+        Ok(())
     }
 }
 
+/// Enough to look at the whole picture.
+fn small(sizes: &[Picture]) -> &Picture {
+    let found = sizes.iter().find(|p| p.w.max(p.h) <= 1024);
+    found.unwrap_or(&sizes[sizes.len() - 1])
+}
+
+/// Every pixel under the stroke, and what it goes around.
+fn covered(w: usize, h: usize, stroke: &Stroke) -> Option<Vec<u8>> {
+    let (first, rest) = stroke.points.split_first()?;
+    let mut mask = Mask::new(w as u32, h as u32)?;
+    let mut line = PathBuilder::new();
+    line.move_to(first[0], first[1]);
+    // One point alone is still a dot.
+    line.line_to(first[0] + 0.01, first[1]);
+    rest.iter().for_each(|p| line.line_to(p[0], p[1]));
+    let line = line.finish()?;
+    let brush = tiny_skia::Stroke {
+        width: stroke.width.max(1.),
+        line_cap: LineCap::Round,
+        line_join: LineJoin::Round,
+        ..Default::default()
+    };
+    let thick = line.stroke(&brush, 1.)?;
+    mask.fill_path(&thick, FillRule::Winding, true, Transform::identity());
+    let last = rest.last().unwrap_or(first);
+    let gap = (last[0] - first[0]).hypot(last[1] - first[1]);
+    let bounds = line.bounds();
+    let size = bounds.width().hypot(bounds.height());
+    if size > 3. * stroke.width && gap < (0.2 * size).max(1.5 * stroke.width) {
+        mask.fill_path(&line, FillRule::Winding, true, Transform::identity());
+    }
+    Some(
+        mask.data()
+            .iter()
+            .map(|&v| if v > 0 { 255 } else { 0 })
+            .collect(),
+    )
+}
+
 impl Open {
-    fn base(&mut self, state: &State) -> &Base {
+    fn base(&mut self, state: &State) -> &mut Base {
         let original = state.original && self.original.is_some();
-        if self.base.original != original {
+        if self.base.original != original || self.base.erased != state.erased {
             let from = match &self.original {
                 Some(file) if original => file,
                 _ => &self.file,
             };
-            self.base = Base::new(original, from.picture.clone());
+            let mut picture = from.picture.clone();
+            for patch in state.erased.iter().filter_map(|&n| self.patches.get(n)) {
+                for (y, line) in patch.picture.px.chunks_exact(patch.picture.w).enumerate() {
+                    let at = (patch.y + y) * picture.w + patch.x;
+                    picture.px[at..at + line.len()].copy_from_slice(line);
+                }
+            }
+            self.base = Base::new(original, state.erased.clone(), picture);
         }
-        &self.base
+        &mut self.base
     }
-    fn draw(&mut self, state: &State, view: Rect, out: (usize, usize), fine: bool) -> Picture {
-        let base = self.base(state);
+    fn draw(&self, state: &State, view: Rect, out: (usize, usize), fine: bool) -> Picture {
+        let base = &self.base;
         let scene = Scene {
             sizes: &base.sizes,
             auto: &base.auto,
-            mask: None,
-            relief: None,
-            blurred: None,
+            mask: base.mask.as_ref(),
+            relief: base.relief.as_ref(),
+            blurred: base.blurred.as_ref().map(|b| &b.1),
         };
         look::draw(&scene, state, view, out, fine)
     }
     fn info(&self, originals: &Originals) -> V {
         json!({
-            "path": self.path,
+            "path": file::path_to(&self.path),
             "name": self.path.file_name().unwrap_or_default().to_string_lossy(),
             "width": self.file.picture.w,
             "height": self.file.picture.h,
@@ -94,6 +176,11 @@ fn moves(data: &[u8]) -> bool {
     (data.starts_with(b"\x89PNG") && has(b"acTL")) || (data.starts_with(b"RIFF") && has(b"ANIM"))
 }
 
+fn task(a: &V) -> Result<Task> {
+    let name = a["task"].as_str().unwrap_or_default();
+    Task::named(name).ok_or_else(|| "Unknown task.".into())
+}
+
 fn state(a: &V) -> Result<State> {
     Ok(serde_json::from_value(a["state"].clone())?)
 }
@@ -102,13 +189,17 @@ impl Editor {
     pub fn new(folder: &Path) -> Self {
         Self {
             originals: Originals(folder.join("originals")),
+            models: folder.join("models"),
+            brain: Brain::new(&folder.join("models")),
             open: None,
         }
     }
-    fn opened(&mut self) -> Result<&mut Open> {
-        self.open
-            .as_mut()
-            .ok_or_else(|| "There is no picture open.".into())
+    /// The open picture, with all that `state` needs to be drawn.
+    fn ready(&mut self, state: &State) -> Result<&mut Open> {
+        let open = self.open.as_mut().ok_or("There is no picture open.")?;
+        open.base(state)
+            .prepare(state, &mut self.brain, &self.models)?;
+        Ok(open)
     }
     fn open(&mut self, path: PathBuf) -> Result<V> {
         let data = fs::read(&path)?;
@@ -118,13 +209,14 @@ impl Editor {
             .originals
             .of(&hash)
             .and_then(|data| file::load(&data).ok());
-        let base = Base::new(false, loaded.picture.clone());
+        let base = Base::new(false, Vec::new(), loaded.picture.clone());
         let open = Open {
             path,
             data,
             hash,
             file: loaded,
             original,
+            patches: Vec::new(),
             base,
         };
         let info = open.info(&self.originals);
@@ -134,16 +226,13 @@ impl Editor {
     /// An answer, and pixels if they were asked for.
     pub fn call(&mut self, name: &str, a: &V) -> Result<(V, Option<Vec<u8>>)> {
         match name {
-            "open" => {
-                let path = a["path"].as_str().unwrap_or_default();
-                Ok((self.open(path.into())?, None))
-            }
+            "open" => Ok((self.open(file::path_from(&a["path"]))?, None)),
             "frame" => {
                 let state = state(a)?;
                 let view: Rect = serde_json::from_value(a["view"].clone())?;
                 let side = |v: &V| v.as_u64().unwrap_or(1).clamp(1, 8192) as usize;
                 let out = (side(&a["width"]), side(&a["height"]));
-                let open = self.opened()?;
+                let open = self.ready(&state)?;
                 let picture = open.draw(&state, view, out, a["fine"] == true);
                 let base = &open.base.sizes[0];
                 let to = look::matrix(base.w, base.h, &state, view, out).0;
@@ -156,8 +245,8 @@ impl Editor {
             "filters" => {
                 let mut state = state(a)?;
                 let side = a["side"].as_u64().unwrap_or(64).clamp(16, 256) as usize;
-                let open = self.opened()?;
-                let base = &open.base(&state).sizes[0];
+                let open = self.ready(&state)?;
+                let base = &open.base.sizes[0];
                 let c = look::crop(base.w, base.h, &state);
                 let size = c.w.min(c.h);
                 let view = Rect {
@@ -179,15 +268,53 @@ impl Editor {
                     Some(all.into_flattened()),
                 ))
             }
-            "save" => Ok((self.save(&state(a)?, a["path"].as_str())?, None)),
+            "save" => Ok((
+                self.save(&state(a)?, Some(&a["path"]).filter(|p| !p.is_null()))?,
+                None,
+            )),
+            "need" => {
+                let bytes = brain::missing(&self.models, task(a)?);
+                Ok((json!({"bytes": bytes}), None))
+            }
+            // The slow part, apart from the frames.
+            "prepare" => {
+                let mut state = state(a)?;
+                match task(a)? {
+                    Task::Background if state.background.kind == Kind::Keep => {
+                        state.background.kind = Kind::Remove;
+                    }
+                    Task::Depth if state.lamps.is_empty() => {
+                        let lamp = json!({"x": 0, "y": 0, "color": [0, 0, 0], "intensity": 0, "softness": 0});
+                        state.lamps.push(serde_json::from_value(lamp)?);
+                    }
+                    _ => {}
+                }
+                self.ready(&state)?;
+                Ok((V::Null, None))
+            }
+            "erase" => {
+                let state = state(a)?;
+                let stroke: Stroke = serde_json::from_value(a["stroke"].clone())?;
+                let open = self.open.as_mut().ok_or("There is no picture open.")?;
+                let picture = &open.base(&state).sizes[0];
+                let mask = covered(picture.w, picture.h, &stroke);
+                let mask = mask.filter(|m| m.contains(&255)).ok_or("cancelled")?;
+                let patch = self.brain.erase(picture, &mask)?;
+                open.patches.push(patch);
+                Ok((json!({"patch": open.patches.len() - 1}), None))
+            }
+            "rest" => {
+                self.brain.rest();
+                Ok((V::Null, None))
+            }
             _ => Err(format!("Unknown request: {name}").into()),
         }
     }
     /// Over the open file, or in another one. It goes on with what was written.
-    fn save(&mut self, state: &State, to: Option<&str>) -> Result<V> {
+    fn save(&mut self, state: &State, to: Option<&V>) -> Result<V> {
         let originals = &self.originals;
         let open = self.open.as_mut().ok_or("There is no picture open.")?;
-        let to = to.map_or_else(|| open.path.clone(), PathBuf::from);
+        let to = to.map_or_else(|| open.path.clone(), file::path_from);
         let same = fs::canonicalize(&to).ok() == fs::canonicalize(&open.path).ok();
         let format = if same {
             Some(open.file.format).filter(|f| file::writable(*f) && !moves(&open.data))
@@ -203,7 +330,9 @@ impl Editor {
         if same && before.as_ref().is_some_and(|d| *d != open.data) {
             return Err("changed".into());
         }
-        let base = &open.base(state).sizes[0];
+        open.base(state)
+            .prepare(state, &mut self.brain, &self.models)?;
+        let base = &open.base.sizes[0];
         let view = look::crop(base.w, base.h, state);
         let picture = open.draw(state, view, (view.w as usize, view.h as usize), true);
         let from = match &open.original {
@@ -327,6 +456,39 @@ mod tests {
         let error = editor.call("save", &json!({"state": {"turn": 1}}));
         assert_eq!(error.unwrap_err().to_string(), "changed");
         assert_eq!(fs::read(&path).unwrap(), b"newer");
+    }
+
+    #[test]
+    fn a_lasso_covers_what_it_goes_around() {
+        let stroke = |points: &[[f32; 2]]| Stroke {
+            width: 4.,
+            points: points.to_vec(),
+            ..Stroke::default()
+        };
+        let at = |points: &[[f32; 2]], x: usize, y: usize| {
+            covered(100, 80, &stroke(points)).unwrap()[y * 100 + x] == 255
+        };
+        let ring = [[20., 20.], [60., 20.], [60., 60.], [20., 60.], [21., 24.]];
+        assert!(at(&ring, 40, 40) && at(&ring, 20, 40) && !at(&ring, 80, 40));
+        let line = [[20., 20.], [60., 20.], [60., 60.]];
+        assert!(at(&line, 40, 20) && !at(&line, 50, 30));
+        assert!(at(&[[50., 50.]], 50, 50) && !at(&[[50., 50.]], 55, 50));
+        assert!(covered(100, 80, &stroke(&[])).is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_name_that_is_not_text() {
+        use std::os::unix::ffi::OsStrExt;
+        let folder = Folder::new("name");
+        let path = folder.0.join(std::ffi::OsStr::from_bytes(b"\xffa.png"));
+        fs::rename(folder.picture("a.png"), &path).unwrap();
+        let mut editor = Editor::new(&folder.0.join("data"));
+        let info = editor.call("open", &json!({"path": file::path_to(&path)}));
+        let info = info.unwrap().0;
+        assert_eq!(file::path_from(&info["path"]), path);
+        editor.call("save", &json!({"state": {"turn": 1}})).unwrap();
+        assert_eq!(size(&path), (100, 200));
     }
 
     #[test]

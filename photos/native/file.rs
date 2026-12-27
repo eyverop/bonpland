@@ -302,6 +302,23 @@ impl Originals {
     }
 }
 
+/// Names of files are bytes, and not all of them are text. The page only gives back what it got.
+pub fn path_to(path: &Path) -> serde_json::Value {
+    path.to_str().map_or_else(
+        || path.as_os_str().as_encoded_bytes().into(),
+        serde_json::Value::from,
+    )
+}
+pub fn path_from(value: &serde_json::Value) -> std::path::PathBuf {
+    #[cfg(unix)]
+    if let Some(bytes) = value.as_array() {
+        use std::os::unix::ffi::OsStringExt;
+        let bytes = bytes.iter().map(|b| b.as_u64().unwrap_or(0) as u8);
+        return std::ffi::OsString::from_vec(bytes.collect()).into();
+    }
+    value.as_str().unwrap_or_default().into()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

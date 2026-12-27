@@ -17,13 +17,13 @@ jobs:
         id: built
         with:
           path: dist
-          key: native-${{ matrix.arch }}-${{ hashFiles('Cargo.*', 'files/**', 'notes/native/**', 'scroll/*.rs', 'setup/**', 'test/build.sh') }}
+          key: native-${{ matrix.arch }}-${{ hashFiles('Cargo.*', 'files/**', 'notes/native/**', 'photos/native/**', 'scroll/*.rs', 'setup/**', 'test/build.sh') }}
       - if: steps.built.outputs.cache-hit != 'true'
         run: |
           rustup component add --toolchain stable rustfmt clippy
           docker run --rm -v "$(rustc +stable --print sysroot):/opt/rust:ro" \
             -e PATH=/opt/rust/bin:/usr/bin:/bin:/usr/sbin:/sbin -v "$PWD:/repo" -w /repo \
-            ubuntu:22.04 bash test/build.sh bonpland-scroll bonpland-notes bonpland-setup bonpland-files
+            ubuntu:22.04 bash test/build.sh bonpland-scroll bonpland-notes bonpland-photos bonpland-setup bonpland-files bonpland-files-old
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.arch }}
