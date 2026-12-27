@@ -47,7 +47,7 @@ def wheel(program):
                 try:
                     client.connect('/run/bonpland-scroll/socket')
                     break
-                except (FileNotFoundError, ConnectionRefusedError):
+                except (FileNotFoundError, ConnectionRefusedError, PermissionError): # its mode comes just after the socket
                     if time.monotonic() - start > 5:
                         raise
                     time.sleep(.001)
