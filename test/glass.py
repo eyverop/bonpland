@@ -246,7 +246,7 @@ if os.path.exists('/usr/local/bin/gnome-control-center'):
     def switch():
         for node in seen():
             try:
-                if node.get_name() == 'Liquid Glass' and node.get_n_actions() > 0: return node
+                if node.get_name() == 'Liquid Glass' and node.get_role_name() in ('switch', 'toggle button', 'check box', 'list item'): return node # its title has the same name
             except GLib.Error: pass
 
     def close():
@@ -267,10 +267,15 @@ if os.path.exists('/usr/local/bin/gnome-control-center'):
         found = until(f'Settings, {name}, has the switch', switch, 15)
         shown = page(name.split()[-1])
         if name == 'from a terminal': first = shown
+    def click(node):
+        box = node.get_extents(Atspi.CoordType.WINDOW); left, top = ev('(() => { const r = global.display.focus_window.get_frame_rect(); return [r.x, r.y]; })()')
+        point(left + box.x + box.width / 2, top + box.y + box.height / 2); time.sleep(0.3)
+        for down in (1, 0): ev(f'global.P.notify_button({now}, 1, {down})'); time.sleep(0.1)
+        time.sleep(1.5)
     if found:
-        found.do_action(0); time.sleep(1.5)
+        click(found)
         check('it turns the glass off', not ours['liquid-glass'] and not surfaces())
-        found.do_action(0); time.sleep(1.5); check('and on', ours['liquid-glass'])
+        click(found); check('and on', ours['liquid-glass'])
     close(); subprocess.Popen(['/usr/bin/gnome-control-center', 'background']); time.sleep(6)
     check('without our module Settings opens too', any(True for _ in seen()) and not switch()); plain = differ(page('plain'), first); check('and it looks different', plain > 0.03, round(plain, 3)); close()
 
