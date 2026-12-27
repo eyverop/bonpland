@@ -33,7 +33,7 @@ mkdir src && (cd "$here/../.." && tar c --exclude=.git --exclude=out .) | tar x 
 cat >> .bashrc <<'B'
 PS1='\[\e[1;32m\]~\[\e[0m\] $ '
 export BONPLAND_SOURCE=$HOME/src BONPLAND_NO_RESTART=1
-curl() { if [[ $* == *eyverop/bonpland/main/install.sh ]]; then cat "$HOME/src/install.sh"; echo; echo 'echo $? > /tmp/installed'; else command curl "$@"; fi; }
+curl() { if [[ $* == *eyverop/bonpland/main/install.sh ]]; then sed 's|^main "$@"$|main "$@"; touch /tmp/installed|' "$HOME/src/install.sh"; else command curl "$@"; fi; }
 B
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
 export WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=ubuntu:GNOME

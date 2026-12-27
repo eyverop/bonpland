@@ -272,7 +272,7 @@ def install():
     end = time.monotonic() + 1500
     while not Path('/tmp/installed').exists() and time.monotonic() < end:
         time.sleep(5)
-    print('install ended:', sh('cat /tmp/installed'))
+    print('install ended:', Path('/tmp/installed').exists())
     w(3)
     with Record('installed', 1):
         w(3)
