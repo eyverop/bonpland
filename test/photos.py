@@ -21,7 +21,6 @@ def astronaut():
     return urllib.request.urlopen('https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png', timeout=60).read()
 
 
-
 def call(path, method, args):
     interface, _, member = method.rpartition('.')
     return bus.call_sync('org.gnome.Shell', path, interface, member, args, None, Gio.DBusCallFlags.NONE, 20000, None).unpack()
@@ -218,7 +217,7 @@ def tools(language, scheme):
     check('it gets brighter', sum(look(path)[1](1100, 700)) > 0x40 + 0x60 + 0xa0 + 60, look(path)[1](1100, 700))
     page.label('Revert', 'Volver al original'); page.settle(); page.save(path)
 
-    page.tab(3); time.sleep(1); shot(f'{name}-stylize'); page.label('More', 'MÃ¡s'); page.label('Mono'); page.settle(); shot(f'{name}-filters'); page.save(path)
+    page.tab(3); time.sleep(1); shot(f'{name}-stylize'); page.label('More', 'Más'); page.label('Mono'); page.settle(); shot(f'{name}-filters'); page.save(path)
     r, g, b = look(path)[1](1100, 700)[:3]; check('a filter without colour', max(r, g, b) - min(r, g, b) < 4, (r, g, b))
     page.label('Revert', 'Volver al original'); page.settle(); page.save(path)
 
@@ -241,7 +240,7 @@ def tools(language, scheme):
     page.label('Flip vertically', 'Voltear en vertical'); page.settle(); page.command('close')
     until('it asks before it loses a change', lambda: page.js("return !!document.querySelector('.dialog')")); shot(f'{name}-close'); time.sleep(6); check('and waits', windows()); key(ESCAPE); time.sleep(0.3)
     check('it can stay', windows()); page.command('close'); time.sleep(0.5); before = copy.read_bytes()
-    page.label('Donâ€™t Save', 'No guardar'); check('it ends', page.app.wait(timeout=15) == 0 and not windows() and copy.read_bytes() == before)
+    page.label('Don’t Save', 'No guardar'); check('it ends', page.app.wait(timeout=15) == 0 and not windows() and copy.read_bytes() == before)
 
 
 def models(language, scheme):
