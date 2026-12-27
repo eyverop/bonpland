@@ -973,6 +973,8 @@ function App({ start }: { start: Start }) {
                 <div
                   key={list.key}
                   className="list-scroll"
+                  onFocus={(event) => event.currentTarget.classList.add("focused")}
+                  onBlur={(event) => event.currentTarget.contains(event.relatedTarget) || event.currentTarget.classList.remove("focused")}
                   onScroll={(event) => {
                     const box = event.currentTarget;
                     if (list.next !== null && box.scrollTop + box.clientHeight > box.scrollHeight - 900) void loadList(true);

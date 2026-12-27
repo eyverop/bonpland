@@ -284,7 +284,7 @@
 }
 
 /* The field comes when it is asked for: Ctrl+F or the magnifier. */
-.list-head .search:not(:focus-within) {
+.list-head .search:not(.focused) {
   height: 0;
   margin-top: -8px;
   overflow: hidden;
@@ -360,23 +360,24 @@
   background: var(--selected);
 }
 
-.list-scroll:focus-within .row.current,
-.list-scroll:focus-within .row.selected {
+/* A class and not :focus-within, which froze WebKitGTK for 25 s a frame with a very long note open. */
+.list-scroll.focused .row.current,
+.list-scroll.focused .row.selected {
   background: var(--selected-focus);
   color: var(--selected-ink);
 }
 
-.list-scroll:focus-within .row:is(.current, .selected) :is(.row-date, .row-preview, .row-foot, .row-tag, .gold) {
+.list-scroll.focused .row:is(.current, .selected) :is(.row-date, .row-preview, .row-foot, .row-tag, .gold) {
   color: var(--selected-ink-2);
 }
 
 .rows.gallery .row,
-.list-scroll:focus-within .rows.gallery .row {
+.list-scroll.focused .rows.gallery .row {
   background: none;
   color: var(--ink);
 }
 
-.list-scroll:focus-within .rows.gallery .row :is(.card-date, .row-preview) {
+.list-scroll.focused .rows.gallery .row :is(.card-date, .row-preview) {
   color: var(--ink-3);
 }
 
