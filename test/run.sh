@@ -10,7 +10,7 @@ export BONPLAND_SKIP_CHROME=1 # This fixture supplies its own Chrome launcher. T
 if [[ ${1:-} == setup ]]; then
   apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
   apt-get install -y -qq --no-install-recommends sudo ca-certificates curl dconf-cli systemd-sysv libpam-systemd dbus-user-session gnome-shell \
-    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell librsvg2-common fontconfig nautilus xdg-user-dirs ubuntu-settings gir1.2-gtk-4.0 >/dev/null
+    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell librsvg2-common fontconfig nautilus xdg-user-dirs ubuntu-settings gir1.2-gtk-4.0 gnome-control-center >/dev/null
   curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/mozilla.asc
   echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
   printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
@@ -84,6 +84,9 @@ done
 mv "$dock" ~/dock # not a real extension: out of the way of the shell
 flatpak info --user org.gtk.Gtk3theme.MacTahoe-Dark-solid >/dev/null || fail "Flatpak theme missing"
 [[ $(flatpak override --user --show) == *xdg-config/gtk-4.0* ]] || fail "Flatpak cannot read the GTK 4 theme"
+grep -q '^Icon=bonpland-settings-sound$' ~/.local/share/applications/gnome-sound-panel.desktop || fail "Settings keeps its plain icons"
+[[ -s ~/.local/share/icons/hicolor/128x128/apps/bonpland-settings-sound-symbolic.png ]] || fail "the icon of Sound was not drawn"
+grep -q '^/\* bonpland golden \*/$' ~/.config/gtk-4.0/gtk.css || fail "the GTK 4 windows do not have our style"
 # The login screen reads the same names as before, now with the new style.
 [[ $(readlink -f /usr/share/gnome-shell/gdm-theme.gresource) == "$login" ]] || fail "GDM reads $(readlink -f /usr/share/gnome-shell/gdm-theme.gresource)"
 echo "login theme, files that are gone:"; comm -23 <(gresource list /tmp/login.gresource | sort) <(gresource list "$login" | sort)
@@ -102,10 +105,11 @@ launchers=~/.local/share/applications flag=--enable-features=MiddleClickAutoscro
 [[ $(<"$launchers/chromium.desktop") == mine && ! -e $launchers/firefox.desktop ]] || fail "launchers of the user changed"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == *mine@example.com* ]] || fail "user extensions lost"
 for f in ~/.themes/MacTahoe-{Light/gnome-shell,Dark-solid/gtk-3.0,Light-solid/gtk-3.0} ~/.config/gtk-4.0/gtk.css \
-  ~/.local/share/icons/MacTahoe{-dark/index.theme,-light/index.theme,/cursors} ~/.local/share/backgrounds/MacTahoe/MacTahoe-{day,night}.jpeg; do
+  ~/.local/share/icons/MacTahoe{-dark/index.theme,-light/index.theme,/cursors} ~/.local/share/backgrounds/{MacTahoe/MacTahoe-{day,night}.jpeg,bonpland/bonpland-{light,dark}.jpg} ~/.local/share/gnome-background-properties/bonpland.xml; do
   [[ -e $f ]] || fail "$f missing"
 done
 cmp ~/.config/gtk-4.0/windows-assets/titlebutton-close.png ~/.themes/MacTahoe-Dark/gtk-4.0/windows-assets/titlebutton-close.png || fail "GTK 4 has the window buttons of another variant"
+[[ $(gsettings get org.gnome.desktop.background picture-uri-dark) == *bonpland-dark.jpg* ]] || fail "wallpaper: $(gsettings get org.gnome.desktop.background picture-uri-dark)"
 [[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 9 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
 [[ $(fc-list : family style | grep -cE '^SF (Pro Display|Mono)') == 6 ]] || fail "fonts: $(fc-list : family style | grep '^SF')"
 # Every key we write must exist in the installed extension with a value it accepts.
@@ -265,6 +269,7 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
     [[ $(call /org/gnome/Shell org.gnome.Shell.Eval "$search._visible") == *false* ]] || fail "the search does not close with $close"
   done
 fi
+bash "$here/gtk.sh" || bad=1
 timeout 300 python3 "$here/notes.py" outside || bad=1
 timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
 timeout 300 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
@@ -276,6 +281,7 @@ bash "$here/templates.sh" || bad=1
 bash "$here/keys.sh" || bad=1
 bash "$here/windows.sh" || bad=1
 bash "$here/phone.sh" || bad=1
+bash "$here/widgets.sh" || bad=1
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
 boot other GSETTINGS_BACKEND=memory
@@ -316,6 +322,8 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 [[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
+[[ ! -e ~/.local/share/applications/gnome-sound-panel.desktop && -z $(ls ~/.local/share/icons/hicolor/128x128/apps/bonpland-settings-* 2>/dev/null) ]] || fail "the icons of Settings are still there"
+[[ ! -e ~/.local/share/backgrounds/bonpland && ! -e ~/.local/share/gnome-background-properties/bonpland.xml ]] || fail "our wallpaper is still there"
 [[ -e $launchers/chromium.desktop && ! -e $launchers/google-chrome.desktop && ! -e $launchers/com.brave.Browser.desktop ]] || fail "launchers left behind: $(ls "$launchers")"
 [[ ! -e /etc/systemd/system/bonpland-scroll.service && ! -e /usr/local/libexec/bonpland-scroll && ! -e /run/bonpland-scroll && -z $(ls ~/.local/share/nautilus-python/extensions 2>/dev/null) ]] || fail "the scrolling service is still there"
 [[ $(systemctl --user is-active bonpland-style) != active && ! -e ~/.config/systemd/user/bonpland-style.service ]] || fail "the style service is still there"

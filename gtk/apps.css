@@ -1,0 +1,51 @@
+/* Golden Gate, application by application. Only classes and names that each program sets itself. */
+
+/* Files, as Finder. The path loses its grey box and reads as the title of the window. */
+window #NautilusPathBar#NautilusPathBar { background: none; border: none; box-shadow: none; }
+/* Finder writes no title over its sidebar. */
+window .sidebar-pane.sidebar-pane headerbar windowtitle > label:first-child:not(:only-child), .nautilus-window .sidebar-pane headerbar windowtitle { opacity: 0; }
+#NautilusPathButton { border-radius: 8px; }
+#NautilusPathButton.current-dir label { font-weight: bold; font-size: 1.1em; }
+.nautilus-grid-view gridview > child, .nautilus-grid-view #NautilusViewCell { border-radius: 10px; background: none; }
+window .nautilus-grid-view.nautilus-grid-view gridview > child.activatable:selected,
+window .nautilus-grid-view.nautilus-grid-view gridview > child.activatable:selected:hover { background: none; border-color: transparent; box-shadow: none; color: @bp_fg; }
+/* The icon gets a grey square and only the name takes the accent. */
+.nautilus-grid-view gridview > child:selected picture { background-color: @bp_fill_hover; border-radius: 8px; }
+.nautilus-grid-view gridview > child:selected .icon-ui-labels-box > label:first-child { background-color: @accent_bg_color; color: @accent_fg_color; border-radius: 5px; padding: 0 4px; }
+.nautilus-grid-view gridview > child:selected:backdrop .icon-ui-labels-box > label:first-child { background-color: @bp_select_gray; color: @bp_fg; }
+.nautilus-list-view columnview > listview { border-spacing: 0; }
+.nautilus-list-view columnview > listview > row { border-radius: 8px; }
+window .nautilus-list-view.nautilus-list-view columnview > listview > row.activatable:selected { background-color: @accent_bg_color; box-shadow: none; border-color: transparent; }
+window .nautilus-list-view.nautilus-list-view columnview > listview > row.activatable:selected label,
+window .nautilus-list-view.nautilus-list-view columnview > listview > row.activatable:selected button.star { color: @accent_fg_color; }
+window .nautilus-list-view.nautilus-list-view columnview > listview > row.activatable:selected:backdrop { background-color: @bp_select_gray; }
+window .nautilus-list-view.nautilus-list-view columnview > listview > row.activatable:selected:backdrop label { color: @bp_fg; }
+#NautilusQueryEditor { border-radius: 999px; min-height: 34px; padding: 0 8px; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
+#NautilusQueryEditor:focus-within { outline: 3px solid alpha(@accent_bg_color, 0.55); outline-offset: 0; }
+#NautilusQueryEditor > text, #NautilusQueryEditor entry, #NautilusQueryEditor text { background: none; box-shadow: none; outline: none; }
+.floating-bar label, .floating-bar:backdrop label { color: @bp_fg; }
+.floating-bar, .floating-bar:backdrop { margin: 8px; color: @bp_fg; border-radius: 999px; padding: 3px 10px; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
+
+/* File chooser of GTK, used by the portal and by programs on their own. */
+filechooser placessidebar, window.filechooser placessidebar, filechooser .sidebar { background-color: @bp_sidebar; border: none; box-shadow: none; }
+filechooser placessidebar list, filechooser placessidebar viewport, filechooser placessidebar scrolledwindow { background: none; }
+filechooser #pathbarbox, filechooser .path-bar-box { background: none; box-shadow: none; border-bottom: 1px solid @bp_line; }
+filechooser pathbar > button, filechooser .path-bar > button { border-radius: 7px; }
+window filechooser pathbar.pathbar > button:checked, window filechooser pathbar > button:checked:checked { background-color: @bp_fill_hover; color: @bp_fg; }
+filechooser placessidebar { min-width: 180px; }
+filechooser actionbar > revealer > box { background: @bp_window; border-top: 1px solid @bp_line; padding: 12px 16px; }
+
+/* Calculator: round keys, orange operators. The class is repeated to outweigh the buttons of base.css. */
+.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button {
+  border-radius: 999px; min-height: 44px; min-width: 44px; border: none; background-image: none; font-weight: normal; font-size: 1.35em;
+  background-color: @bp_calc_digit; color: @bp_fg; box-shadow: inset 0 0 0 1px @bp_rim;
+}
+.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button.function-button, .math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button.clear-button, .math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button.parenthesis-button, .math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button.procent-button { background-color: @bp_calc_function; font-size: 1.15em; }
+.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button.operator-button, .math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button.suggested-action { background-color: #fe9506; color: #ffffff; font-size: 1.5em; }
+.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button:hover { background-image: linear-gradient(@bp_fill_hover, @bp_fill_hover); }
+.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button:active { background-image: linear-gradient(@bp_fill_active, @bp_fill_active); }
+.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button:focus-visible { outline: 3px solid alpha(@accent_bg_color, 0.55); }
+mathdisplay, mathdisplay textview, mathdisplay textview > text, mathdisplay scrolledwindow { background: none; border: none; box-shadow: none; }
+
+/* Calendar: today in red. */
+monthcell.today .day-label, .calendar-view .today .day-label, weekheader .today .day-number { background-color: #ff3b30; color: #ffffff; border-radius: 999px; }
