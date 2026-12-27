@@ -1,0 +1,57 @@
+name: Debian ISO desktop verification
+on:
+  push:
+    branches: [debian-lock]
+  workflow_dispatch:
+    inputs:
+      public:
+        description: Install from the public line instead of this checkout
+        type: boolean
+        default: false
+permissions: { contents: read }
+jobs:
+  native:
+    uses: ./.github/workflows/native.yml
+  vm:
+    needs: native
+    env:
+      INSTALL: public
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: { name: native-x86_64, path: dist }
+      - name: Check KVM and Debian 13.8 ISO
+        run: |
+          mkdir out
+          df -h /
+          ls -l /dev/kvm
+          sudo chown "$USER" /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils seabios socat imagemagick cpio
+          curl -fsSL --retry 4 https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso -o /tmp/debian.iso
+          echo '3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e  /tmp/debian.iso' | sha256sum -c - | tee out/iso.log
+          sha256sum install.sh debian-gnome.py | tee -a out/iso.log
+          git rev-parse HEAD | tee -a out/iso.log
+      - name: Install Debian and GNOME from netinst on a blank disk
+        run: bash test/vm.sh install
+      - name: Boot from disk and enter GNOME
+        run: bash test/vm.sh boot
+      - name: Install bonpland and check the source
+        run: bash test/vm.sh setup
+      - name: Reboot, sign in and check the desktop
+        run: bash test/vm.sh verify
+      - name: Edit in Photos
+        if: success() || failure()
+        run: bash test/vm.sh photos
+      - if: always()
+        run: bash test/vm.sh report
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-iso-results
+          path: out
+          retention-days: 7

@@ -469,7 +469,7 @@ add_own_extension() { # What no other extension does. GNOME 42 loads extensions 
   (( shell >= 45 )) || return 0
   rm -rf "$data/gnome-shell/extensions/bonpland@eyverop"
   mkdir -p "$data/gnome-shell/extensions"
-  cp -r "$source/extension" "$data/gnome-shell/extensions/bonpland@eyverop"
+  cp -R "$source/extension" "$data/gnome-shell/extensions/bonpland@eyverop"
   glib-compile-schemas "$data/gnome-shell/extensions/bonpland@eyverop/schemas"
   extensions+=(bonpland@eyverop)
 }

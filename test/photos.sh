@@ -7,6 +7,20 @@ cmp "$dir/index.html" "$here/../photos/index.html"
 cmp "$dir/bonpland-photos" "$here/../dist/bonpland-photos-x86_64"
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends python3-gi gir1.2-gtk-4.0 gir1.2-gdkpixbuf-2.0 gir1.2-atspi-2.0 at-spi2-core nautilus fonts-dejavu-core </dev/null >/dev/null
 sudo install -m 755 "$here/../dist/bonpland-photos-test" "$dir/bonpland-photos-test"
+if [[ ${1:-} == vm ]]; then
+  gnome-extensions enable photos-test@localhost
+  trap 'gnome-extensions disable photos-test@localhost' EXIT
+  export BONPLAND_VM=1
+  bad=0
+  for scheme in default prefer-dark; do
+    gsettings set org.gnome.desktop.interface color-scheme "$scheme"
+    sleep 5
+    export PHOTO_SCHEME=$scheme
+    timeout 180 python3 -u "$here/photos.py" files || bad=1
+    timeout 540 python3 -u "$here/photos.py" models en_US.UTF-8 "$scheme" || bad=1
+  done
+  exit "$bad"
+fi
 systemctl --user mask --runtime --now xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk 2>/dev/null || true
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/photos-shell.log 2>&1 & pid=$!

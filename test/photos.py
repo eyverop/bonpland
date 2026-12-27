@@ -13,6 +13,13 @@ os.environ['WAYLAND_DISPLAY'] = 'wayland-0'
 os.environ.pop('DISPLAY', None)
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 failed = []
+vm = os.getenv('BONPLAND_VM') == '1'
+
+
+def astronaut():
+    # NASA, public domain, distributed by scikit-image.
+    return urllib.request.urlopen('https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png', timeout=60).read()
+
 
 
 def call(path, method, args):
@@ -44,6 +51,14 @@ def until(what, test, seconds=20):
 
 def shot(name):
     time.sleep(0.4)
+    if vm:
+        flag = Path('/tmp/captured')
+        flag.unlink(missing_ok=True)
+        print(f"SCREEN:{os.environ['PHOTO_SCHEME']}-{name}", flush=True)
+        for _ in range(200):
+            if flag.exists(): return
+            time.sleep(0.1)
+        raise TimeoutError(name)
     call('/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot.Screenshot', GLib.Variant('(bbs)', (False, False, f'/out/photos-{name}.png')))
 
 
@@ -78,6 +93,7 @@ def files():
     from gi.repository import Atspi
     folder = Path('/tmp/pictures'); shutil.rmtree(folder, ignore_errors=True); folder.mkdir()
     paint(folder / 'a b.png', [(100, 100, 400, 300, 0xffe9b0ff)])
+    if vm: (folder / 'a b.png').write_bytes(astronaut())
     (folder / 'text.txt').write_text('x')
 
     def tree(node):
@@ -114,7 +130,7 @@ def files():
         if 'Edit' not in picture: return check('a picture can be edited', False, sorted(filter(None, picture)))
         picture['Edit'].do_action(0)
     until('a picture can be edited', windows)
-    viewer = subprocess.run(['gio', 'mime', 'image/png'], env={**os.environ, 'XDG_CURRENT_DESKTOP': 'ubuntu:GNOME', 'LANG': 'C.UTF-8'}, capture_output=True, text=True).stdout.splitlines()[0]
+    viewer = subprocess.run(['gio', 'mime', 'image/png'], env={**os.environ, 'XDG_CURRENT_DESKTOP': 'GNOME' if vm else 'ubuntu:GNOME', 'LANG': 'C.UTF-8'}, capture_output=True, text=True).stdout.splitlines()[0]
     check('pictures still open where they did', 'bonpland' not in viewer, viewer)
     until('and it opens in Photos', lambda: ev(f'{WINDOW}.meta_window.get_title()') == 'a b.png'); time.sleep(2); shot('files-opened')
     subprocess.run(['pkill', '-f', APP]); subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL)
@@ -231,7 +247,8 @@ def tools(language, scheme):
 def models(language, scheme):
     shutil.rmtree(DATA, ignore_errors=True)
     path = Path('/tmp/person.png') # NASA, public domain
-    path.write_bytes(urllib.request.urlopen('https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png').read())
+    original = astronaut()
+    path.write_bytes(original)
     page = Page(path, language, scheme)
     peak = lambda: int(next(line for line in Path(f'/proc/{page.app.pid}/status').read_text().splitlines() if line.startswith('VmHWM')).split()[1]) // 1024
 
@@ -241,12 +258,31 @@ def models(language, scheme):
     def ready(what, begin):
         time.sleep(0.2); until(f'{what} is done', lambda: page.js("return !document.querySelector('.busy')"), 120); print(f'     {what} in {time.time() - begin:.1f} s, {peak()} MB at most', flush=True); page.settle()
 
-    page.tab(2); ring = [page.on(0.72 + 0.07 * dx, 0.14 + 0.09 * dy) for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -0.9))]
+    if vm:
+        page.drag(page.point("document.querySelector('.grip.se')"), page.on(0.8, 0.8))
+        shot('crop'); page.save(path)
+        check('crop saved', all(abs(side - 410) < 6 for side in look(path)[0]), look(path)[0])
+        page.label('Revert'); page.settle(); page.save(path)
+        check('original restored byte for byte', path.read_bytes() == original)
+        page.tab(1); page.label('Auto enhance'); page.settle(); shot('enhance'); page.save(path)
+        check('enhanced', path.read_bytes() != original)
+        page.label('Revert'); page.settle(); page.save(path)
+        page.tab(3); page.label('More'); page.label('Mono'); page.settle(); shot('filter'); page.save(path)
+        rgb = look(path)[1](225, 120)[:3]
+        check('mono', max(rgb) - min(rgb) < 4, rgb)
+        page.label('Revert'); page.settle(); page.save(path)
+    page.tab(2)
+    if vm: shot('before-erase')
+    ring = [page.on(0.72 + 0.07 * dx, 0.14 + 0.09 * dy) for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -0.9))]
     page.drag(*ring); ready('erase', download('erase')); shot('erased')
     begin = time.time(); page.drag(*ring); ready('erase again', begin)
     old = look(path); page.save(path); new = look(path)
     check('only what was marked changes', all(old[1](x, y) == new[1](x, y) for x, y in ((20, 20), (250, 250), (500, 500))) and old[1](368, 72) != new[1](368, 72), [old[1](368, 72), new[1](368, 72)])
     page.label('Revert'); page.settle(); page.save(path)
+
+    if vm:
+        check('original restored after erase', path.read_bytes() == original)
+        return page.end()
 
     page.tab(1); page.label('Background'); time.sleep(0.5); page.label('Remove'); ready('background', download('background')); shot('background-removed'); page.save(path)
     at = look(path)[1]; check('the person stays and the rest is clear', len(at(5, 5)) == 4 and at(20, 250)[3] < 40 and at(225, 120)[3] > 220, [at(20, 250), at(225, 120)])
