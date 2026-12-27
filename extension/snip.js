@@ -26,7 +26,7 @@ Gio._promisify(Gio.File.prototype, 'replace_contents_bytes_async', 'replace_cont
 const system = text => GLib.dgettext('gnome-shell', text); // the same folders and names as GNOME's own screenshots
 
 async function run(argv, input = null) {
-  const process = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE);
+  const process = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | (input ? Gio.SubprocessFlags.STDIN_PIPE : 0)); // a pipe without input ends GNOME Shell
   const [output] = await process.communicate_async(input, null);
   if (!process.get_successful()) throw new Error(`${argv[0]} failed`);
   return output;

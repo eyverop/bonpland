@@ -48,7 +48,7 @@ export class Overlay {
     this._canvas.connect('motion-event', (_, event) => this._move(...event.get_coords()));
     this._canvas.connect('button-release-event', (_, event) => this._release(...event.get_coords()));
     this._canvas.connect('touch-event', (_, event) => this._touch(event));
-    this.actor.connect('key-press-event', (_, event) => this._key(event.get_key_symbol(), event.get_state()));
+    this.actor.connect('key-press-event', (_, event) => this._key(event));
 
     Main.layoutManager.emit('system-modal-opened'); // open menus are already in the picture
     Main.uiGroup.add_child(this.actor);
@@ -136,7 +136,6 @@ export class Overlay {
     }
     const first = !this._bar;
     this._bar = new St.Widget({style_class: 'bonpland-snip-bar', reactive: true, layout_manager: new Clutter.BinLayout(), accessible_name: 'Tools'});
-    this._bar.connect('button-press-event', () => Clutter.EVENT_STOP);
     const row = new St.BoxLayout({style_class: 'bonpland-snip-row'});
     children.forEach(child => row.add_child(child));
     this._bar.add_child(row);
@@ -181,7 +180,8 @@ export class Overlay {
     if (!text) return this._tip.ease({opacity: 0, duration: 80});
     this._tip.text = text;
     const [, , width] = this._tip.get_preferred_size();
-    const [x] = (button ?? this._bar).get_transformed_position();
+    const [x] = button ? button.get_transformed_position() : [this._bar.x];
+    if (Number.isNaN(x)) return; // a new button under the pointer, which has no place yet
     this._tip.set_position(Math.round(x + ((button ?? this._bar).width - width) / 2), Math.round(this._bar.y + this._bar.height + 8 * this._unit));
     this._tip.ease({opacity: 255, duration: 80});
     if (!button) this._tipTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1600, () => {
@@ -267,7 +267,7 @@ export class Overlay {
     if (this._state === 'choose' && this._mode === 'colour') this._aim(x, y);
     else if (this._state === 'choose' && this._mode === 'window') this._hover(this._windows.find(({rect}) => inside(rect, x, y)));
     if (!drag) return Clutter.EVENT_PROPAGATE;
-    if (this._state === 'mark' && this._tool === 'eraser') this._erase(x - this._rect.x, y - this._rect.y);
+    if (this._state === 'mark' && this._tool === 'eraser') this._eraseTo(x, y);
     else if (this._stroke) this._grow(this._state === 'mark' ? [x - this._rect.x, y - this._rect.y] : [x, y]);
     else if (this._state === 'read') this._selectTo(x, y);
     else if (this._mode === 'rectangle' || this._mode === 'text') this._mark({x: Math.min(x, drag.x), y: Math.min(y, drag.y), width: Math.abs(x - drag.x), height: Math.abs(y - drag.y)});
@@ -407,6 +407,12 @@ export class Overlay {
     this._drawn = true;
     this._layer.get_children().forEach(area => area.visible = strokes.some(stroke => stroke.area === area));
     this._undo.reactive = this._history.length > 0;
+  }
+
+  _eraseTo(x, y) { // everything on the way, also when the pointer jumps
+    const {x: fromX, y: fromY} = this._drag, steps = Math.ceil(Math.hypot(x - fromX, y - fromY) / 4);
+    for (let i = 0; i <= steps; i++) this._erase(fromX + (x - fromX) * i / (steps || 1) - this._rect.x, fromY + (y - fromY) * i / (steps || 1) - this._rect.y);
+    Object.assign(this._drag, {x, y});
   }
 
   _erase(x, y) {
@@ -556,7 +562,8 @@ export class Overlay {
 
   // Keys ------------------------------------------------------------------------------------------------------------
 
-  _key(key, modifiers) {
+  _key(event) {
+    const key = event.get_key_symbol(), modifiers = event.get_state();
     const control = modifiers & Clutter.ModifierType.CONTROL_MASK, letter = key < 0x80 ? String.fromCharCode(key).toLowerCase() : null;
     const enter = key === Clutter.KEY_Return || key === Clutter.KEY_KP_Enter;
     if (key === Clutter.KEY_Escape) {
@@ -564,6 +571,8 @@ export class Overlay {
       else this.close();
     } else if (key === Clutter.KEY_Tab && this.actor.has_key_focus()) {
       this._bar.navigate_focus(null, St.DirectionType.TAB_FORWARD, false);
+    } else if (!this.actor.has_key_focus() && global.focus_manager.navigate_from_event(event)) {
+      return Clutter.EVENT_STOP;
     } else if (this._state === 'mark') {
       if (control && letter === 'z') this._back();
       else if (control && letter === 'c') this._apply('Copied');

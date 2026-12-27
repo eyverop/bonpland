@@ -35,14 +35,15 @@ c = mix(c, vec3(0.11, 0.11, 0.13), tint);
 float light = abs(dot(n, normalize(vec2(-0.45, -0.9))));
 c += smoothstep(-2.0, -0.5, d) * (0.10 + 0.42 * light * light) + bend * 0.05;
 float cover = clamp(0.5 - d, 0.0, 1.0) * cogl_color_in.a;
+cogl_color_out = vec4(c * cover, cover);
 `;
 
-// GNOME 51 changed the class that shaders come from, and with it whether the colour is already multiplied by its alpha.
+// GNOME 51 changed the class that shaders come from.
 const Effect = Shell.GLSLEffect
   ? GObject.registerClass(class BonplandGlass extends Shell.GLSLEffect {
     vfunc_build_pipeline() {
       const hook = (Shell.SnippetHook ?? Cogl.SnippetHook).FRAGMENT;
-      this.add_glsl_snippet(hook, declarations, `${code} cogl_color_out = vec4(c, cover);`, true);
+      this.add_glsl_snippet(hook, declarations, code, true);
     }
 
     put(name, values) {
@@ -52,7 +53,7 @@ const Effect = Shell.GLSLEffect
   : GObject.registerClass(class BonplandGlass extends Clutter.ShaderEffect {
     vfunc_get_static_snippet() {
       const snippet = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, declarations, null);
-      snippet.set_replace(`${code} cogl_color_out = vec4(c * cover, cover);`);
+      snippet.set_replace(code);
       return snippet;
     }
 
