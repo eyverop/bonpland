@@ -33,6 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash test/native.sh
+      - run: bash test/appearance.sh
       - run: shellcheck -S warning install.sh test/*.sh
   ubuntu:
     needs: native

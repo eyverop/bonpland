@@ -95,6 +95,22 @@ On 64-bit PCs (amd64), bonpland installs Google Chrome from Google's signed repo
   <img src="./.github/shots/snip.gif" alt="Snipping a rectangle of the screen, with the drawing tools under it" width="900">
 </p>
 
+### Liquid Glass and icons
+
+On GNOME 46 and later, open *Settings > Appearance* to turn Liquid Glass on or off for the dock, menus and widgets. Choose *Clear* or *Tinted* and adjust the blur (30 by default). Under *Icons and Widgets*, choose *Tinted* to pick a colour or follow the system accent. Ubuntu 22.04 keeps its current look.
+
+You can also try clear glass and blue icons from a terminal. The schema comes with the extension, so `gsettings` needs its folder.
+
+```sh
+dir=~/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas
+schema=org.gnome.shell.extensions.bonpland
+gsettings --schemadir "$dir" set "$schema" liquid-glass true  # true, false
+gsettings --schemadir "$dir" set "$schema" glass-style clear  # clear, tinted
+gsettings --schemadir "$dir" set "$schema" glass-blur 30      # 0–100
+gsettings --schemadir "$dir" set "$schema" icon-style tinted  # default, dark, clear, tinted
+gsettings --schemadir "$dir" set "$schema" icon-tint blue     # accent, blue, teal, green, yellow, orange, red, pink, purple, slate
+```
+
 ### Windows and layouts
 
 <kbd>Super</kbd>+<kbd>Z</kbd> offers halves, thirds, quarters and more; you can also drag a window to a side or a corner. <kbd>Super</kbd>+<kbd>Tab</kbd> spreads all the windows over the wallpaper, and they minimize into their icon in the dock.

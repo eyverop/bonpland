@@ -95,6 +95,22 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
   <img src="./.github/shots/snip.gif" alt="截取屏幕上的一个矩形，下方是绘画工具" width="900">
 </p>
 
+### 液态玻璃与图标
+
+从 GNOME 46 起，你可以在“设置 > 外观”中为程序坞、菜单和小组件开启或关闭液态玻璃。选择“透明”或“色调”，再调整模糊程度（默认为 30）。在“图标与小组件”中选择“色调”，就能指定颜色或跟随系统强调色。Ubuntu 22.04 保留原有外观。
+
+也可以在终端里试试透明玻璃和蓝色图标。扩展的设置定义保存在扩展目录里，运行 `gsettings` 时要用 `--schemadir` 指定位置。
+
+```sh
+dir=~/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas
+schema=org.gnome.shell.extensions.bonpland
+gsettings --schemadir "$dir" set "$schema" liquid-glass true  # true, false
+gsettings --schemadir "$dir" set "$schema" glass-style clear  # clear, tinted
+gsettings --schemadir "$dir" set "$schema" glass-blur 30      # 0–100
+gsettings --schemadir "$dir" set "$schema" icon-style tinted  # default, dark, clear, tinted
+gsettings --schemadir "$dir" set "$schema" icon-tint blue     # accent, blue, teal, green, yellow, orange, red, pink, purple, slate
+```
+
 ### 窗口与布局
 
 <kbd>Super</kbd>+<kbd>Z</kbd> 提供二分、三分、四分等布局，也可以把窗口拖到两侧或角落。<kbd>Super</kbd>+<kbd>Tab</kbd> 把所有窗口铺开在壁纸上，最小化时窗口收进程序坞中的图标。

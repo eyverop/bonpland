@@ -38,6 +38,10 @@ main() {
   scroll_files=$data/bonpland/files-enabled # the module of Files is for every user of the computer, and works for those who have this
   scroll_files_python=$data/nautilus-python/extensions/bonpland-files.py # of older versions
   scroll_mark=X-Bonpland-Scroll=true
+  # Settings with our part of its Appearance page: this one goes before Ubuntu's, which stays as it is.
+  appearance_program=/usr/local/bin/gnome-control-center
+  appearance_module=/usr/local/lib/bonpland/settings/libbonpland-appearance.so
+  appearance_service=/usr/local/share/dbus-1/services/org.gnome.Settings.service
   firefox_scroll='user_pref("general.autoScroll", true); // bonpland'
   chromium='^Exec=.*(google-chrome|com\.google\.Chrome|[Cc]hromium(-browser)?( |$)|brave|microsoft-edge|com\.microsoft\.Edge|vivaldi)' # the browsers made from it
   [[ ${1:-} != --restore ]] || { restore; exit; }
@@ -261,6 +265,7 @@ CSS
   fi
   follow_style
   add_window_style
+  add_appearance
   mkdir -p "$last"
   cp "$work/settings.ini" "$last/"
   { [[ -z $update ]] || cat "$last/extensions"; printf '%s\n' "${extensions[@]}"; } | sort -u > "$work/extensions"
@@ -411,6 +416,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   [[ ! -f $data/bonpland/chrome/restore.sh ]] || bash "$data/bonpland/chrome/restore.sh"
   rm -f "$setup"
   remove_scroll
+  remove_appearance
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
   remove_phone
@@ -695,6 +701,23 @@ add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The bro
     : > "$scroll_files"
     rm -f "$scroll_files_python" "${scroll_files_python%/*}/__pycache__/bonpland-files."*
   else warn "In Files, a click of the wheel will also open the file under it."; fi
+}
+
+add_appearance() { # Liquid Glass and the look of the icons, next to the wallpaper in Settings. Without the extension, which has their settings, it adds nothing.
+  local service=/usr/share/dbus-1/services/org.gnome.Settings.service
+  (( shell >= 46 )) && [[ -x /usr/bin/gnome-control-center ]] || return 0
+  if ! native_program bonpland-appearance; then
+    failure "Settings will not show the switches of Liquid Glass."
+    return 0
+  fi
+  sudo install -D -m 644 "$work/bonpland-appearance" "$appearance_module.new"
+  sudo mv -f "$appearance_module.new" "$appearance_module"
+  sudo install -D -m 755 "$source/appearance/gnome-control-center" "$appearance_program"
+  [[ ! -f $service ]] || sed "s|/usr/bin/gnome-control-center|$appearance_program|" "$service" | sudo install -D -m 644 /dev/stdin "$appearance_service"
+}
+
+remove_appearance() {
+  [[ ! -e $appearance_module ]] || sudo rm -rf "$appearance_program" "$appearance_service" "${appearance_module%/*}"
 }
 
 remove_scroll() {

@@ -95,6 +95,22 @@ En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio fi
   <img src="./.github/shots/snip.gif" alt="Recorte de un rectángulo de la pantalla, con las herramientas de dibujo debajo" width="900">
 </p>
 
+### Liquid Glass e iconos
+
+Desde GNOME 46, en *Configuración > Apariencia* puedes activar o desactivar Liquid Glass para el dock, los menús y los widgets. Elige *Transparente* o *Tintado* y ajusta el desenfoque (30 por defecto). En *Iconos y widgets*, elige *Tintado* para escoger un color o usar el de acento del sistema. Ubuntu 22.04 conserva su aspecto actual.
+
+También puedes probar el vidrio transparente y los iconos azules desde una terminal. El esquema viene con la extensión, así que hay que indicarle su carpeta a `gsettings`.
+
+```sh
+dir=~/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas
+schema=org.gnome.shell.extensions.bonpland
+gsettings --schemadir "$dir" set "$schema" liquid-glass true  # true, false
+gsettings --schemadir "$dir" set "$schema" glass-style clear  # clear, tinted
+gsettings --schemadir "$dir" set "$schema" glass-blur 30      # 0–100
+gsettings --schemadir "$dir" set "$schema" icon-style tinted  # default, dark, clear, tinted
+gsettings --schemadir "$dir" set "$schema" icon-tint blue     # accent, blue, teal, green, yellow, orange, red, pink, purple, slate
+```
+
 ### Ventanas y diseños
 
 <kbd>Super</kbd>+<kbd>Z</kbd> ofrece mitades, tercios, cuartos y más; también puedes arrastrar una ventana a un lado o a una esquina. <kbd>Super</kbd>+<kbd>Tab</kbd> reparte todas las ventanas sobre el fondo, y al minimizar entran en su icono del dock.

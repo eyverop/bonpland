@@ -8,9 +8,10 @@ cargo fmt --all --check
 cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
 cargo test --workspace --locked --release
 cargo build --release -p bonpland-notes --locked
-cargo build --profile compact -p bonpland-scroll -p bonpland-setup -p bonpland-files --locked
+cargo build --profile compact -p bonpland-scroll -p bonpland-setup -p bonpland-files -p bonpland-appearance --locked
 cp target/compact/bonpland-{scroll,setup} target/release/
 cp target/compact/libbonpland_files.so target/release/bonpland-files
+cp target/compact/libbonpland_appearance.so target/release/bonpland-appearance
 mkdir -p dist
 for program in "$@"; do
   asset=$program-$(uname -m)
