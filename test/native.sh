@@ -23,10 +23,10 @@ for pair in amd64:x86_64 arm64:aarch64; do
   cmp "$work/download" "$work/sample"
   echo corrupt > "$source/dist/$asset"
   if BONPLAND_SOURCE=$source native_program sample; then exit 1; fi
-  BONPLAND_SOURCE= native_program sample
+  BONPLAND_SOURCE='' native_program sample
   cmp "$work/download" "$work/sample"
   echo corrupt > "$work/download"
-  if BONPLAND_SOURCE= native_program sample; then exit 1; fi
+  if BONPLAND_SOURCE='' native_program sample; then exit 1; fi
 done
 cpu=unsupported
 if native_program sample; then exit 1; fi

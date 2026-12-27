@@ -102,7 +102,10 @@ pub fn read(device: &mut File, events: &mut [Event; 64]) -> io::Result<usize> {
     if n == 0 {
         return Err(io::ErrorKind::UnexpectedEof.into());
     }
-    for (out, bytes) in events.iter_mut().zip(data[..n].chunks_exact(EVENT_BYTES)) {
+    for (out, bytes) in events
+        .iter_mut()
+        .zip(data[..n].as_chunks::<EVENT_BYTES>().0)
+    {
         // Skip the two 64-bit fields of timeval.
         *out = (
             u16::from_ne_bytes(bytes[16..18].try_into().unwrap()),
