@@ -183,8 +183,27 @@ def inside(language, scheme):
             look = lambda what: print('PROBE', what, json.dumps(js("return [document.querySelector('.tab.on').innerText, document.activeElement.className || document.activeElement.tagName, document.hasFocus(), (document.querySelector('.page')?.innerText ?? '').slice(0, 60), log.splice(0)]")), flush=True)
             write('A'); time.sleep(0.4); look('start')
             Path('/tmp/probe.txt').write_text('file\n'); GLib.idle_add(lambda: notes.tell('open', ['/tmp/probe.txt']) and None); time.sleep(0.8); write('B'); time.sleep(0.4); look('file')
-            for what, keys in ('shift tab', (CONTROL, SHIFT, 0xff09)), ('tab', (CONTROL, 0xff09)), ('shift left tab', (CONTROL, SHIFT, 0xfe20)), ('tab', (CONTROL, 0xff09)), ('page up', (CONTROL, 0xff55)):
-                key(*keys); time.sleep(0.5); look(what); write('c '); time.sleep(0.4); look('typed'); shot('probe-' + what.replace(' ', '-'))
+            from gi.repository import Gtk, Gdk
+            seen = []
+            def watch(widget, name):
+                keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+                keys.connect('key-pressed', lambda _, value, code, state: seen.append((name, 'down', Gdk.keyval_name(value), int(state))) and False)
+                keys.connect('key-released', lambda _, value, code, state: seen.append((name, 'up', Gdk.keyval_name(value), int(state))))
+                widget.add_controller(keys)
+            GLib.idle_add(lambda: (watch(notes.window, 'window'), watch(notes.view, 'view')) and None)
+            def swallow():
+                keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+                def pressed(_, value, code, state):
+                    if not state & Gdk.ModifierType.CONTROL_MASK or value not in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab): return False
+                    notes.tell('command', 'previous-tab' if state & Gdk.ModifierType.SHIFT_MASK else 'next-tab'); return True
+                keys.connect('key-pressed', pressed); notes.window.add_controller(keys)
+            focus = lambda: (type(notes.window.get_focus()).__name__, notes.view.has_focus(), notes.window.is_active())
+            for round_ in 'as it is', 'swallowed':
+                print('PROBE ROUND', round_, flush=True)
+                for what, keys in ('shift tab', (CONTROL, SHIFT, 0xff09)), ('tab', (CONTROL, 0xff09)), ('tab', (CONTROL, 0xff09)), ('shift tab', (CONTROL, SHIFT, 0xff09)), ('page up', (CONTROL, 0xff55)):
+                    seen.clear(); key(*keys); time.sleep(0.4); look(what); print('PROBE   gtk', focus(), seen, flush=True)
+                    seen.clear(); write('c '); time.sleep(0.4); look('typed'); print('PROBE   gtk', focus(), seen, flush=True)
+                GLib.idle_add(lambda: swallow() and None); time.sleep(0.3)
             return
         pictures = []
         for i, color in enumerate((0xe08050ff, 0x5090d0ff, 0x60a070ff)):

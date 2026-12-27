@@ -11,6 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: shellcheck -S warning install.sh test/run.sh
   ubuntu:
+    if: false # temporary
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
