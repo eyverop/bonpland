@@ -20,12 +20,33 @@ check test -s "$HOME/.config/gtk-4.0/gtk.css"
 check systemctl --user is-active bonpland-style.service
 gnome-extensions list --active | sort > /tmp/active
 cat /tmp/active
-check test "$(wc -l < "$HOME/.local/share/bonpland/last/extensions")" -eq 13
-while read -r ext; do check grep -Fx "$ext" /tmp/active; done < "$HOME/.local/share/bonpland/last/extensions"
+check test "$(wc -l < "$HOME/.local/share/bonpland/last/extensions")" -eq 14
+while read -r ext; do
+  if [[ $ext == bonpland-lock@eyverop ]]; then
+    check key org.gnome.shell enabled-extensions "$ext"
+    if grep -Fx "$ext" /tmp/active; then fail=1; fi
+  else
+    check grep -Fx "$ext" /tmp/active
+  fi
+done < "$HOME/.local/share/bonpland/last/extensions"
 check sudo apt-get check
 for app in vlc google-chrome-stable gnome-terminal; do check command -v "$app"; done
 check test -x /usr/local/share/bonpland-photos/bonpland-photos
 check test -x /usr/local/share/bonpland-notes/bonpland-notes
 for mime in image/png image/jpeg image/webp image/bmp image/tiff image/gif; do gio mime "$mime" | head -1; done >/tmp/viewers-after
 check diff -u "$HOME/.viewers" /tmp/viewers-after
+# Check what is actually installed, independent of the installer's exit status.
+sums=dist
+if [[ $1 == public ]]; then sums=native; fi
+asset() {
+  local sum
+  read -r sum _ < "$sums/bonpland-$1-x86_64.sha256" || return 1
+  printf '%s  %s\n' "$sum" "$2" | sha256sum -c -
+}
+check asset notes /usr/local/share/bonpland-notes/bonpland-notes
+check asset photos /usr/local/share/bonpland-photos/bonpland-photos
+check asset setup "$HOME/.local/share/bonpland/bonpland-setup"
+check asset scroll /usr/local/libexec/bonpland-scroll
+check asset files /usr/lib/*/nautilus/extensions-4/libbonpland-files.so
+check asset appearance /usr/local/lib/bonpland/settings/libbonpland-appearance.so
 exit "$fail"

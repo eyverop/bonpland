@@ -1,0 +1,7 @@
+{
+  "uuid": "bonpland-lock@eyverop",
+  "name": "bonpland Lock Screen",
+  "description": "Keep GNOME’s clock and date above the account and password prompt.",
+  "shell-version": ["46", "48", "49", "50", "51"],
+  "session-modes": ["unlock-dialog"]
+}

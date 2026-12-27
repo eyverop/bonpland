@@ -202,13 +202,18 @@ call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false fal
 bad=0 gnome=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
 case $(gnome-shell --version) in
   *' 42.'*) want=8 ;; # no clock on the right, menus or own extension
-  *' 46.'*) want=12 ;; # no application menu
-  *' 51.'*) want=11 ;; # no Search Light or Dash2Dock yet
-  *) want=13 ;;
+  *' 46.'*) want=13 ;; # no application menu
+  *' 51.'*) want=12 ;; # no Search Light or Dash2Dock yet
+  *) want=14 ;;
 esac
 (( $(ls ~/.local/share/gnome-shell/extensions | wc -l) == want )) || fail "expected $want extensions: $(ls ~/.local/share/gnome-shell/extensions)"
 for dir in ~/.local/share/gnome-shell/extensions/*/; do
   uuid=$(basename "$dir"); state=$(call /org/gnome/Shell org.gnome.Shell.Eval "Main.extensionManager.lookup('$uuid')?.state")
+  if [[ $uuid == bonpland-lock@eyverop ]]; then
+    # Enabled in the settings but inactive until GNOME enters unlock-dialog.
+    [[ $state != "(true, '1')" && $(gsettings get org.gnome.shell enabled-extensions) == *"$uuid"* ]] || fail "$uuid: $state"
+    continue
+  fi
   echo "$uuid: $state"; [[ $state == "(true, '1')" ]] || bad=1 # 1 is active
 done
 bar=$(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.panel.get_theme_node().get_background_color().alpha')

@@ -20,6 +20,8 @@ main() {
   shell=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
   data=$HOME/.local/share
   login_theme=/usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource
+  debian_theme=/usr/share/gnome-shell/gnome-shell-theme.gresource
+  debian_stock=$debian_theme.bonpland-stock
   dash_to_dock=dash-to-dock@micxgx.gmail.com
   flatpak_theme=org.gtk.Gtk3theme.MacTahoe
   style_service=$HOME/.config/systemd/user/bonpland-style.service
@@ -95,6 +97,7 @@ main() {
   add_extension blur-my-shell@aunetx
   # macOS: the blue selection under the pointer. It goes here because the style of an extension always wins over the theme.
   patch_extension blur-my-shell@aunetx stylesheet.css '$a\
+.bms-popup-background-dark .kiwi-main-menu .popup-menu-content { background-color: rgba(22, 22, 26, 0.38) !important; }\
 .bms-popup-background-dark .popup-menu-content .popup-menu-item:hover, .bms-popup-background-dark .popup-menu-content .popup-menu-item:focus,\
 .bms-popup-background-light .popup-menu-content .popup-menu-item:hover, .bms-popup-background-light .popup-menu-content .popup-menu-item:focus {\
   color: white !important; background-color: #007aff !important; border-radius: 8px; }\
@@ -407,6 +410,9 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   [[ -n $backup && -f $backup/dconf.ini ]] || die "There is no backup in $data/bonpland."
   [[ ! -d $backup/firefox ]] || ! pidof firefox firefox-bin >/dev/null || die "Close Firefox and run this again."
   say "Restoring $backup"
+  if [[ -e $debian_stock ]]; then
+    restore_debian_login || die "Could not restore the packaged Debian login theme. The active theme is still in place."
+  fi
   # Only if it is not Ubuntu's own file. It comes from the package because Ubuntu may have been updated since.
   [[ $(dpkg --verify yaru-theme-gnome-shell 2>/dev/null) != *"$login_theme"* ]] || restore_login_theme
   systemctl --user disable --now "${style_service##*/}" 2>/dev/null || true
@@ -472,6 +478,14 @@ add_own_extension() { # What no other extension does. GNOME 42 loads extensions 
   cp -R "$source/extension" "$data/gnome-shell/extensions/bonpland@eyverop"
   glib-compile-schemas "$data/gnome-shell/extensions/bonpland@eyverop/schemas"
   extensions+=(bonpland@eyverop)
+
+  # Keep the desktop tools out of the lock screen. Only this style runs there.
+  local lock=bonpland-lock@eyverop
+  supports "$source/lock" || return 0
+  [[ -z $update || -d $data/gnome-shell/extensions/$lock ]] || ! grep -qxF "$lock" "$last/extensions" || return 0
+  mkdir -p "$data/gnome-shell/extensions/$lock"
+  install -m 644 -t "$data/gnome-shell/extensions/$lock" "$source/lock/"{extension.js,metadata.json,stylesheet.css}
+  extensions+=("$lock")
 }
 
 add_snip() { # What the snipping bar needs: a text reader that knows the language of the user, and what GNOME records the screen with.
@@ -647,7 +661,108 @@ connect_flatpak() {
     && flatpak info --user "$flatpak_theme-Dark-solid" >/dev/null && flatpak info --user "$flatpak_theme-Light-solid" >/dev/null; } || failure "Flatpak applications keep their own theme."
 }
 
+# Debian 13 shares one resource between GDM and the desktop. MacTahoe's -g
+# moves it before compiling and replaces both stylesheets. Keep every Debian
+# asset and only append greeter rules. Never edit a resource mapped by Shell.
+build_debian_login() {
+  local original=$1 target=$2 dir=$work/greeter prefix=/org/gnome/shell/theme item name
+  mkdir -p "$dir" || return 1
+  gresource list "$original" > "$dir/list" || return 1
+  printf '<gresources><gresource prefix="%s">\n' "$prefix" > "$dir/theme.xml" || return 1
+  while IFS= read -r item; do
+    name=${item#"$prefix"/}
+    [[ $item == "$prefix/"* && $name =~ ^[a-zA-Z0-9_.-]+$ ]] || return 1
+    gresource extract "$original" "$item" > "$dir/$name" || return 1
+    printf '<file>%s</file>\n' "$name" >> "$dir/theme.xml" || return 1
+  done < "$dir/list"
+  for name in gnome-shell-{dark,light}.css; do
+    [[ -s $dir/$name ]] || return 1
+    cat >> "$dir/$name" <<'CSS' || return 1
+
+#lockDialogGroup {
+  background-color: #171412;
+  background-image: url("resource:///org/gnome/shell/theme/bonpland-login.jpg");
+  background-size: cover;
+}
+#panel.login-screen { background-color: transparent; }
+.login-dialog .login-dialog-user-list-item {
+  background-color: rgba(255,255,255,0.12);
+  border-radius: 14px;
+}
+.login-dialog .login-dialog-user-list-item:focus,
+.login-dialog .login-dialog-user-list-item:hover { background-color: rgba(255,255,255,0.24); }
+.login-dialog StEntry {
+  color: white;
+  background-color: rgba(255,255,255,0.18);
+  border-radius: 24px;
+}
+CSS
+  done
+  cp "$source/wallpaper/bonpland-dark.jpg" "$dir/bonpland-login.jpg" || return 1
+  [[ $(file -b --mime-type "$dir/bonpland-login.jpg") == image/jpeg ]] || return 1
+  echo '<file>bonpland-login.jpg</file></gresource></gresources>' >> "$dir/theme.xml" || return 1
+  glib-compile-resources --sourcedir="$dir" --target="$target" "$dir/theme.xml" || return 1
+  # Read the finished bundle back. Its complete contents must match the inputs.
+  printf '%s/bonpland-login.jpg\n' "$prefix" >> "$dir/list" || return 1
+  while IFS= read -r item; do
+    gresource extract "$target" "$item" | cmp - "$dir/${item##*/}" || return 1
+  done < "$dir/list"
+}
+
+replace_login_file() {
+  local tmp
+  tmp=$(sudo mktemp "$2.XXXXXXXX") || return 1
+  if sudo install -m 644 "$1" "$tmp" && cmp -s "$1" "$tmp" && sudo mv -fT "$tmp" "$2"; then
+    return 0
+  fi
+  sudo rm -f "$tmp"
+  return 1
+}
+
+debian_diversion() {
+  [[ $(dpkg-divert --truename "$debian_theme") == "$debian_stock" &&
+     $(dpkg-divert --listpackage "$debian_theme") == LOCAL ]]
+}
+
+restore_debian_login() {
+  debian_diversion || return 0
+  # This is the package's current version, including updates since installation.
+  [[ $(gresource list "$debian_stock") == */gnome-shell-dark.css* ]] || return 1
+  replace_login_file "$debian_stock" "$debian_theme" || return 1
+  sudo dpkg-divert --quiet --local --no-rename --divert "$debian_stock" --remove "$debian_theme" || return 1
+  sudo rm -f "$debian_stock"
+}
+
+install_debian_login() {
+  local original=$debian_theme
+  [[ -f $debian_theme && ! -L $debian_theme ]] || return 1
+  dpkg-query -L gnome-shell-common | grep -Fx "$debian_theme" >/dev/null || return 1
+  if debian_diversion; then
+    original=$debian_stock
+  else
+    [[ $(dpkg-divert --truename "$debian_theme") == "$debian_theme" &&
+       ! -e $debian_stock && ! -L $debian_stock ]] || return 1
+    # Do not adopt a local customization as Debian's own theme.
+    [[ $(dpkg --verify gnome-shell-common) != *"$debian_theme"* ]] || return 1
+  fi
+  build_debian_login "$original" "$work/login.gresource" || return 1
+  if [[ $original == "$debian_theme" ]]; then
+    replace_login_file "$debian_theme" "$debian_stock" || return 1
+    # With --no-rename the active file never disappears, even on interruption.
+    sudo dpkg-divert --quiet --local --no-rename --divert "$debian_stock" --add "$debian_theme" ||
+      { sudo rm -f "$debian_stock"; return 1; }
+  fi
+  replace_login_file "$work/login.gresource" "$debian_theme"
+}
+
 install_login_theme() {
+  if [[ -x /usr/sbin/gdm3 && $shell == 48 ]] && grep -qx 'ID=debian' /etc/os-release && grep -qx 'VERSION_ID="13"' /etc/os-release; then
+    if ! install_debian_login; then
+      restore_debian_login || die "Could not restore the Debian theme. The existing resource is still in place."
+      failure "Login screen skipped: could not safely install the Debian theme."
+    fi
+    return 0
+  fi
   [[ -e /usr/sbin/gdm3 && -e $login_theme ]] || { warn "Login screen skipped: it is not the standard one of Ubuntu."; return 0; }
   if ! as_root=sudo quiet "$work/theme/tweaks.sh" -g -b "$source/wallpaper/bonpland-dark.jpg" -nb -nd || [[ $(gresource list "$login_theme") != */gdm.css* ]]; then
     warn "Login screen skipped: putting Ubuntu's own back."

@@ -1,7 +1,7 @@
 name: Debian ISO desktop verification
 on:
   push:
-    branches: [debian-lock]
+    branches: [debian-lock, main]
   workflow_dispatch:
     inputs:
       public:
@@ -15,7 +15,7 @@ jobs:
   vm:
     needs: native
     env:
-      INSTALL: ${{ inputs.public && 'public' || 'branch' }}
+      INSTALL: ${{ (inputs.public || (github.event_name == 'push' && github.ref_name == 'main')) && 'public' || 'branch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     steps:
@@ -31,7 +31,7 @@ jobs:
           ls -l /dev/kvm
           sudo chown "$USER" /dev/kvm
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils seabios socat imagemagick cpio
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils seabios socat imagemagick python3-pil cpio
           curl -fsSL --retry 4 https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso -o /tmp/debian.iso
           echo '3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e  /tmp/debian.iso' | sha256sum -c - | tee out/iso.log
           sha256sum install.sh debian-gnome.py | tee -a out/iso.log
@@ -43,10 +43,16 @@ jobs:
       - name: Install bonpland and check the source
         run: bash test/vm.sh setup
       - name: Reboot, sign in and check the desktop
+        id: desktop
         run: bash test/vm.sh verify
+      - name: Check greeter wallpaper and lock layout in the framebuffer
+        run: /usr/bin/python3 test/vm-pixels.py installed
       - name: Edit in Photos
-        if: success() || failure()
+        if: ${{ !cancelled() && steps.desktop.outcome == 'success' }}
         run: bash test/vm.sh photos
+      - name: Reinstall gnome-shell-common, update, restore and sign in after each reboot
+        if: success() && env.INSTALL == 'branch'
+        run: bash test/vm.sh cycle
       - if: always()
         run: bash test/vm.sh report
       - if: always()
@@ -76,8 +82,9 @@ jobs:
           mkdir out
           sudo chown "$USER" /dev/kvm
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils seabios socat imagemagick cloud-image-utils genisoimage
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils seabios socat imagemagick python3-pil cloud-image-utils genisoimage
           bash test/vm.sh ubuntu
+          /usr/bin/python3 test/vm-pixels.py installed
       - if: always()
         run: bash test/vm.sh report
       - if: always()

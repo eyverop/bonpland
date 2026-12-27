@@ -4,7 +4,8 @@ set -Eeuo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 dir=/usr/local/share/bonpland-photos
 cmp "$dir/index.html" "$here/../photos/index.html"
-cmp "$dir/bonpland-photos" "$here/../dist/bonpland-photos-x86_64"
+# vm-check verifies the guest binary against the public or local manifest.
+[[ ${1:-} == vm ]] || cmp "$dir/bonpland-photos" "$here/../dist/bonpland-photos-x86_64"
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends python3-gi gir1.2-gtk-4.0 gir1.2-gdkpixbuf-2.0 gir1.2-atspi-2.0 at-spi2-core nautilus fonts-dejavu-core </dev/null >/dev/null
 sudo install -m 755 "$here/../dist/bonpland-photos-test" "$dir/bonpland-photos-test"
 if [[ ${1:-} == vm ]]; then

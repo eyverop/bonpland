@@ -30,15 +30,22 @@ password() {
   key ret 6
 }
 locked() { gui 'loginctl show-session "$(loginctl show-user tester -p Display --value)" -p LockedHint --value'; }
+failures() {
+  guest 'sudo journalctl -b -q --no-pager -g "pam_unix.*gdm-password.*authentication failure" | wc -l'
+}
 lock() {
+  local previous
+  previous=$(failures)
   key meta_l-l 5
   [[ $(locked) == yes ]] || { echo "Super+L did not lock"; return 1; }
   key shift 2
   shot "$1-clock"
   key ret 3; shot "$1-password"
-  key x 0.3; key ret 6
-  [[ $(locked) == yes ]]
+  key x 0.3; key ret 3
   shot "$1-rejected"
+  sleep 3
+  [[ $(locked) == yes ]]
+  [[ $(failures) -gt $previous ]] || { echo "Missing authentication failure"; return 1; }
   password
   [[ $(locked) == no ]]
   echo "PASS $1 rejects a wrong password and unlocks"
@@ -57,7 +64,7 @@ reboot() {
   done
   sleep 10
   shot "$1-gdm"
-  guest 'loginctl list-sessions; cat /etc/os-release; pgrep -u Debian-gdm -x gnome-shell || pgrep -u gdm -x gnome-shell'
+  guest 'loginctl list-sessions; cat /etc/os-release; pgrep -u Debian-gdm -x gnome-shell 2>/dev/null || pgrep -u gdm -x gnome-shell'
   key ret 3
   shot "$1-gdm-password"
   password
@@ -165,21 +172,25 @@ boot)
   tar --exclude=.git --exclude=out -cf - . | guest 'mkdir .repo && tar -C .repo -xf -'
   ;;
 setup)
+  gui 'cd .repo && bash test/vm-cycle.sh before'
   if [[ $INSTALL == public ]]; then
-    gui 'set -eo pipefail; unset BONPLAND_SOURCE; git ls-remote https://github.com/eyverop/bonpland.git refs/heads/main || true
+    gui 'set -eo pipefail; unset BONPLAND_SOURCE
       curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash
       git ls-remote https://github.com/eyverop/bonpland.git refs/heads/main' 2>&1 | tee out/setup.log
   else
+    gui 'cd .repo && bash test/vm-cycle.sh fault' | tee out/rollback.log
     gui 'cd .repo && sha256sum install.sh && BONPLAND_SOURCE=$PWD bash install.sh' 2>&1 | tee out/setup.log
   fi
+  if grep -F 'Something above failed' out/setup.log; then exit 1; fi
   ;;
 verify)
+  gui 'cd .repo && bash test/vm-cycle.sh installed'
   reboot installed
   first=$(grep -E '^[0-9a-f-]{36}$' out/first-boot.log)
   second=$(grep -E '^[0-9a-f-]{36}$' out/installed-boot.log)
   [[ "$first" != "$second" ]]
   rc=0
-  gui 'bash .repo/test/vm-check.sh' 2>&1 | tee out/check.log || rc=1
+  gui "cd .repo && bash test/vm-check.sh $INSTALL" 2>&1 | tee out/check.log || rc=1
   shot desktop-dark
   lock dark
   gui 'gsettings set org.gnome.desktop.interface color-scheme default'
@@ -209,6 +220,20 @@ photos)
     if [[ $line =~ ^SCREEN:([[:alnum:]_.-]+)$ ]]; then
       shot "photos-${BASH_REMATCH[1]}"
       guest 'touch /tmp/captured' </dev/null
+    fi
+  done
+  ;;
+cycle)
+  gui 'gsettings set org.gnome.desktop.interface color-scheme prefer-dark'
+  for phase in package update restore; do
+    gui "cd .repo && bash test/vm-cycle.sh $phase" 2>&1 | tee "out/$phase.log"
+    reboot "$phase"
+    lock "$phase"
+    if [[ $phase == restore ]]; then
+      gui 'cd .repo && bash test/vm-cycle.sh restored'
+    else
+      gui 'cd .repo && bash test/vm-cycle.sh installed'
+      /usr/bin/python3 test/vm-pixels.py "$phase" dark
     fi
   done
   ;;
