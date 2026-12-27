@@ -1,0 +1,3 @@
+#!/bin/sh
+# bonpland: Settings with Liquid Glass and the look of the icons in its Appearance page. See appearance/lib.rs.
+GIO_EXTRA_MODULES=/usr/local/lib/bonpland/settings${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES} exec /usr/bin/gnome-control-center "$@"

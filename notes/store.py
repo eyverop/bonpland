@@ -451,10 +451,18 @@ class Store:
 
     # Text files, as in Notepad: a tab keeps what was typed until it is saved or thrown away
 
-    def do_file_open(self, tab, path):
+    def do_file_open(self, tab, path, metadataOnly=False):
         path = os.path.realpath(path)
         self.draft(tab, path, None, *self.read(path)[1:])
+        if metadataOnly:
+            return {'path': path, 'name': os.path.basename(path)}
         return self.do_file_load(tab)
+
+    def do_file_reload(self, tab):
+        row = self.db.execute('SELECT path FROM drafts WHERE tab = ?', [tab]).fetchone()
+        if not row:
+            raise NotesError('This file cannot be read.')
+        return self.do_file_open(tab, row['path'])
 
     def read(self, path):
         try:

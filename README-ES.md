@@ -62,7 +62,7 @@ Con un Debian 13 y GNOME recién instalado, la [posinstalación de Debian](DEBIA
 | Centro de control | Los ajustes rápidos ordenados como el Centro de control de macOS |
 | Dock | Animado, con Archivos, Notes, Chrome, Terminal, Descargas, Papelera y la cuadrícula de aplicaciones |
 | Widgets | Calendario, reloj, batería y tiempo en el escritorio, que se vuelven de vidrio mientras trabajas en una ventana. El tiempo aparece cuando GNOME Meteo tiene una ciudad. Con el clic derecho se quitan |
-| Aplicaciones | Archivos, Configuración, Monitor del sistema y las demás ventanas GTK 4 con las formas y los colores de macOS 27, en claro y oscuro |
+| Aplicaciones | Archivos, Configuración, Monitor del sistema y las demás ventanas GTK 4 con las formas y los colores de macOS 27, en claro y oscuro. También se instala VLC |
 | Ventanas | Botones a la izquierda, esquinas redondeadas en todas las aplicaciones, efecto lámpara al minimizar, Mission Control y buscador con <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Espacio</kbd> |
 | Además | Historial del portapapeles, diseños de ventanas, conexión con el teléfono, desplazamiento con la rueda y documentos nuevos desde Archivos |
 | También | Pantalla de inicio de sesión, aplicaciones Flatpak, la terminal y el volumen en la esquina superior derecha; la barra espaciadora previsualiza un archivo. Todas las variantes del tema están en Retoques |
@@ -73,15 +73,23 @@ Con un Debian 13 y GNOME recién instalado, la [posinstalación de Debian](DEBIA
 
 ### Notes
 
-Una aplicación de notas propia, rediseñada al estilo de Notas de macOS. Se abre donde la dejaste, incluso tras un cierre inesperado, y nunca pregunta si quieres guardar. Carpetas, etiquetas, listas de tareas, tablas, imágenes, dibujo con pluma, lápiz, marcador y borrador, búsqueda y archivos `.txt`. Todo se queda en tu equipo.
+Una aplicación de notas propia, rediseñada al estilo de Notas de macOS. Se abre donde la dejaste, incluso tras un cierre inesperado, y nunca pregunta si quieres guardar. Carpetas, etiquetas, listas de tareas, tablas, imágenes, dibujo con pluma, lápiz, marcador y borrador, búsqueda y archivos `.txt`, que se abren en ella y no en el editor de texto del sistema. Todo se queda en tu equipo.
 
 <p align="center">
   <img src="./.github/shots/notes.gif" alt="Dos notas escritas, cada una en su pestaña" width="900">
 </p>
 
+### Photos
+
+En Archivos, haz clic derecho en una imagen y elige *Editar* para recortarla, enderezarla y girarla, ajustar su luz y su color, ponerle un filtro, dibujar encima, quitar objetos, desenfocar o cambiar el fondo o añadir una luz. Quitar objetos, el fondo y las luces usan modelos de IA que funcionan en tu equipo: la primera vez pregunta antes de descargarlos y dice cuánto ocupan, y tus imágenes nunca salen de él. *Volver al original* recupera la imagen de antes, incluso después de guardar.
+
 ### Chrome
 
 En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio firmado de Google, lo deja como navegador predeterminado y le da colores al estilo de Safari a través del tema GTK, en claro y oscuro. No toca tus perfiles de Chrome. Chrome conserva sus formas y botones, así que no es una copia de Safari. En ARM se queda tu navegador.
+
+<p align="center">
+  <img src="./.github/shots/chrome.gif" alt="Chrome con la página de inicio, una pestaña nueva y la página de bonpland" width="900">
+</p>
 
 ### Barra de recorte
 
@@ -91,12 +99,32 @@ En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio fi
   <img src="./.github/shots/snip.gif" alt="Recorte de un rectángulo de la pantalla, con las herramientas de dibujo debajo" width="900">
 </p>
 
+### Liquid Glass e iconos
+
+Desde GNOME 46, en *Configuración > Apariencia* puedes activar o desactivar Liquid Glass para el dock, los menús y los widgets. Elige *Transparente* o *Tintado* y ajusta el desenfoque (30 por defecto). En *Iconos y widgets*, elige *Tintado* para escoger un color o usar el de acento del sistema. Ubuntu 22.04 conserva su aspecto actual.
+
+También puedes probar el vidrio transparente y los iconos azules desde una terminal. El esquema viene con la extensión, así que hay que indicarle su carpeta a `gsettings`.
+
+```sh
+dir=~/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas
+schema=org.gnome.shell.extensions.bonpland
+gsettings --schemadir "$dir" set "$schema" liquid-glass true  # true, false
+gsettings --schemadir "$dir" set "$schema" glass-style clear  # clear, tinted
+gsettings --schemadir "$dir" set "$schema" glass-blur 30      # 0–100
+gsettings --schemadir "$dir" set "$schema" icon-style tinted  # default, dark, clear, tinted
+gsettings --schemadir "$dir" set "$schema" icon-tint blue     # accent, blue, teal, green, yellow, orange, red, pink, purple, slate
+```
+
 ### Ventanas y diseños
 
 <kbd>Super</kbd>+<kbd>Z</kbd> ofrece mitades, tercios, cuartos y más; también puedes arrastrar una ventana a un lado o a una esquina. <kbd>Super</kbd>+<kbd>Tab</kbd> reparte todas las ventanas sobre el fondo, y al minimizar entran en su icono del dock.
 
 <p align="center">
   <img src="./.github/shots/windows.gif" alt="Mission Control: todas las ventanas repartidas sobre el fondo" width="900">
+</p>
+
+<p align="center">
+  <img src="./.github/shots/minimize.gif" alt="Una ventana que se pliega hasta su icono del dock y vuelve" width="900">
 </p>
 
 <details>
@@ -192,7 +220,7 @@ Antes de cambiar un ajuste los guarda todos en `~/.local/share/bonpland/backup-<
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
-Vuelve tu navegador predeterminado anterior; Chrome y sus datos se quedan instalados.
+Vuelven tu navegador y tu editor de texto predeterminados de antes; Chrome, con sus datos, y VLC se quedan instalados.
 
 También devuelve la pantalla de inicio de sesión de Ubuntu y quita Notes, pero no lo que escribiste en ella, las plantillas que sigan vacías y los puertos que abrió en el cortafuegos para el teléfono. Después cierra la sesión y vuelve a entrar. Las extensiones, los temas, los iconos y los paquetes se quedan en el disco, sin usarse.
 

@@ -7,6 +7,7 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {isDesktop} from './widgets.js';
 
 const SOCKET = '/run/bonpland-scroll/socket';
 const SIZE = 40;
@@ -115,7 +116,7 @@ export class Scroll {
     const [x, y] = global.get_pointer();
     const window = Main.actionMode === Shell.ActionMode.NORMAL && !this._indicator ? windowAt(x, y) : null;
     // In full screen there are games, remote desktops and videos, which want the wheel button for themselves.
-    if (!window || window.window_type === Meta.WindowType.DESKTOP || window.is_fullscreen() || scrollsByItself(window))
+    if (!window || isDesktop(window) || window.is_fullscreen() || scrollsByItself(window))
       return;
 
     // The speed of the pointer that the user chose; negative, so that down stays down, with natural scrolling.

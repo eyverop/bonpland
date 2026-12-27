@@ -85,6 +85,12 @@ def painted():  # the gold folders of the sidebar or the mark of a tab, not the 
     call('/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot.ScreenshotWindow', GLib.Variant('(bbbs)', (False, False, False, '/tmp/window.png')))
     small = GdkPixbuf.Pixbuf.new_from_file('/tmp/window.png'); data, step, width = small.get_pixels(), small.get_n_channels(), small.get_width()
     row = small.get_rowstride()
+    # The benchmark always starts on the welcome note. The shadow can shift
+    # the yellow minimize button below row 44 before WebKit is visible.
+    if sys.argv[1] == 'benchmark':
+        icons = sum(1 for y in range(90, 240, 2) for at in range(y * row, y * row + 140 * step, 2 * step)
+                    if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110)
+        if icons <= 8: return False
     return sum(1 for y in range(0, 200, 2) for at in range(y * row + (0 if y > 44 else 130 * step), y * row + width * step, 2 * step) if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110) > 8
 
 
@@ -111,8 +117,25 @@ def benchmark():
         process.wait(timeout=10)
         until('benchmark window closed', lambda: not windows())
 
+    # Compare software GTK with automatic selection on the same warm desktop.
+    # Alternate the order so that the first launch of a pair is not always the same.
+    if 'NOTES_BENCH_APP' not in os.environ:
+        for i in range(5):
+            for renderer in (('', 'cairo') if i % 2 == 0 else ('cairo', '')):
+                os.environ['GSK_RENDERER'] = renderer
+                process, seen, drawn = start()
+                time.sleep(1)
+                measure(process.pid, renderer=renderer or 'auto', run=i,
+                        window_ms=round(seen*1000), page_ms=round(drawn*1000))
+                key(ALT, 0xffc1)
+                process.wait(timeout=10)
+                until('benchmark window closed', lambda: not windows())
+
 
 def outside():
+    cases = Path(__file__).resolve().parents[1] / 'notes/tests'
+    check('native recovery', subprocess.run([sys.executable, '-m', 'unittest', '-v', 'test_store.Recovery'],
+          cwd=cases, env={**os.environ, 'BONPLAND_TEST_NOTES': APP + '-test'}).returncode == 0)
     shutil.rmtree(DATA, ignore_errors=True)
     subprocess.run(['sudo', 'sh', '-c', 'sync; echo 3 > /proc/sys/vm/drop_caches'])
     print('     nothing in memory:'); start()
@@ -160,6 +183,18 @@ def outside():
     start('--new'); until('a new note from the dock', lambda: len(session()[0]) >= 4 and session()[0][-1][2] is None)
     for pid in running(): os.kill(int(pid), signal.SIGTERM)
     until('the end of the session closes it well', lambda: not running())
+
+    start()
+    with sqlite3.connect(DATA / 'notes.db') as lock:
+        lock.execute('BEGIN IMMEDIATE')
+        write('lockededit')
+        key(ALT, 0xffc1)
+        time.sleep(6)
+        check('close waits for a blocked save', windows() and bool(running()))
+    if running():
+        until('the blocked edit is retried', lambda: read("SELECT 1 FROM notes WHERE blocks LIKE '%lockededit%'"))
+        key(ALT, 0xffc1)
+        until('it closes after retry', lambda: not running())
 
 
 def inside(language, scheme):

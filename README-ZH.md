@@ -62,7 +62,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 | 控制中心 | 快速设置按 macOS 控制中心的方式排列 |
 | 程序坞 | 动画效果，包含文件、Notes、Chrome、终端、下载、回收站和应用网格 |
 | 小组件 | 桌面上的日历、时钟、电池和天气；在窗口中工作时变为玻璃效果。在 GNOME 天气中设置城市后才显示天气。右键点击即可移除 |
-| 应用 | “文件”、“设置”、系统监视器和其他 GTK 4 窗口采用 macOS 27 的形状与配色，浅色与深色 |
+| 应用 | “文件”、“设置”、系统监视器和其他 GTK 4 窗口采用 macOS 27 的形状与配色，浅色与深色。同时安装 VLC |
 | 窗口 | 按钮在左侧，所有应用均为圆角窗口，最小化时的神灯效果、调度中心，以及 <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>空格</kbd> 搜索 |
 | 其他 | 剪贴板历史、窗口布局、与手机互联、按下滚轮滚动、在“文件”中新建文档 |
 | 其他主题化部分 | 登录界面、Flatpak 应用、终端和右上角的音量提示；按空格键预览文件。主题的全部变体都在“优化”中 |
@@ -73,15 +73,23 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 ### Notes
 
-自带的笔记应用，按 macOS 备忘录的样式重新设计。打开时回到上次的状态，即使意外关闭也一样，从不询问是否保存。支持文件夹、标签、清单、表格、图片、用钢笔、铅笔、马克笔和橡皮绘图、搜索以及 `.txt` 文件。所有内容都保存在你的电脑上。
+自带的笔记应用，按 macOS 备忘录的样式重新设计。打开时回到上次的状态，即使意外关闭也一样，从不询问是否保存。支持文件夹、标签、清单、表格、图片、用钢笔、铅笔、马克笔和橡皮绘图、搜索以及 `.txt` 文件，文本文件默认用它打开，不再使用系统自带的编辑器。所有内容都保存在你的电脑上。
 
 <p align="center">
   <img src="./.github/shots/notes.gif" alt="写两条笔记，每条各占一个标签页" width="900">
 </p>
 
+### Photos
+
+在“文件”中右键点击图片，选择“编辑”，即可裁剪、拉直和旋转，调整光线和颜色，添加滤镜，在上面绘图，移除物体，模糊或更换背景，以及添加光源。移除物体、背景和光源使用在你电脑上运行的 AI 模型：首次使用时，会先告知大小并询问是否下载，图片不会离开你的电脑。保存之后，仍可用“复原”恢复原图。
+
 ### Chrome
 
 在 64 位 PC（amd64）上，bonpland 从 Google 的签名软件源安装 Google Chrome，设为默认浏览器，并通过 GTK 主题赋予类似 Safari 的浅色与深色配色。它不会改动你的 Chrome 配置文件。Chrome 仍保留自己的形状和按钮，因此并不是 Safari 的复制品。ARM 上保留原有浏览器。
+
+<p align="center">
+  <img src="./.github/shots/chrome.gif" alt="Chrome 的起始页、新标签页和 bonpland 页面" width="900">
+</p>
 
 ### 截图工具栏
 
@@ -91,12 +99,32 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
   <img src="./.github/shots/snip.gif" alt="截取屏幕上的一个矩形，下方是绘画工具" width="900">
 </p>
 
+### 液态玻璃与图标
+
+从 GNOME 46 起，你可以在“设置 > 外观”中为程序坞、菜单和小组件开启或关闭液态玻璃。选择“透明”或“色调”，再调整模糊程度（默认为 30）。在“图标与小组件”中选择“色调”，就能指定颜色或跟随系统强调色。Ubuntu 22.04 保留原有外观。
+
+也可以在终端里试试透明玻璃和蓝色图标。扩展的设置定义保存在扩展目录里，运行 `gsettings` 时要用 `--schemadir` 指定位置。
+
+```sh
+dir=~/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas
+schema=org.gnome.shell.extensions.bonpland
+gsettings --schemadir "$dir" set "$schema" liquid-glass true  # true, false
+gsettings --schemadir "$dir" set "$schema" glass-style clear  # clear, tinted
+gsettings --schemadir "$dir" set "$schema" glass-blur 30      # 0–100
+gsettings --schemadir "$dir" set "$schema" icon-style tinted  # default, dark, clear, tinted
+gsettings --schemadir "$dir" set "$schema" icon-tint blue     # accent, blue, teal, green, yellow, orange, red, pink, purple, slate
+```
+
 ### 窗口与布局
 
 <kbd>Super</kbd>+<kbd>Z</kbd> 提供二分、三分、四分等布局，也可以把窗口拖到两侧或角落。<kbd>Super</kbd>+<kbd>Tab</kbd> 把所有窗口铺开在壁纸上，最小化时窗口收进程序坞中的图标。
 
 <p align="center">
   <img src="./.github/shots/windows.gif" alt="Mission Control：所有窗口铺开在壁纸上" width="900">
+</p>
+
+<p align="center">
+  <img src="./.github/shots/minimize.gif" alt="窗口收进程序坞图标，然后恢复" width="900">
 </p>
 
 <details>
@@ -192,7 +220,7 @@ Debian 最轻巧，其镜像可在[本仓库的发布页](https://github.com/eyv
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
-之前的默认浏览器会恢复；Chrome 及其数据仍保留。
+之前的默认浏览器和文本编辑器会恢复；Chrome 及其数据和 VLC 仍保留。
 
 它也会恢复 Ubuntu 的登录界面，并移除 Notes（但保留你写下的内容）、仍为空白的模板，以及为手机在防火墙中打开的端口。然后注销并重新登录。扩展、主题、图标和软件包仍留在磁盘上，但不再使用。
 

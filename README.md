@@ -62,7 +62,7 @@ On a fresh Debian 13 with GNOME, the [Debian setup guide (Spanish)](DEBIAN-ES.md
 | Control Center | Quick settings arranged like the Control Center of macOS |
 | Dock | Animated, with Files, Notes, Chrome, Terminal, Downloads, Trash and the grid of applications |
 | Widgets | Calendar, clock, battery and weather on the desktop, which turn into glass while you work in a window. The weather appears when GNOME Weather has a city. A right click removes one |
-| Applications | Files, Settings, System Monitor and the other GTK 4 windows with the shapes and colours of macOS 27, light and dark |
+| Applications | Files, Settings, System Monitor and the other GTK 4 windows with the shapes and colours of macOS 27, light and dark. VLC is installed too |
 | Windows | Buttons on the left, rounded corners in every application, lamp effect when minimizing, Mission Control, search with <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Space</kbd> |
 | Extras | Clipboard history, window layouts, a link with your phone, scrolling with the wheel button, new documents from Files |
 | Also themed | Login screen, Flatpak applications, the terminal, volume in the top right corner; the space bar previews a file. Every variant of the theme is in Tweaks |
@@ -73,15 +73,23 @@ On a fresh Debian 13 with GNOME, the [Debian setup guide (Spanish)](DEBIAN-ES.md
 
 ### Notes
 
-A notes app of its own, restyled after the Notes of macOS. It opens where you left it, even after a crash, and never asks to save. Folders, tags, checklists, tables, pictures, drawing with pen, pencil, marker and eraser, search, and `.txt` files. Everything stays on your computer.
+A notes app of its own, restyled after the Notes of macOS. It opens where you left it, even after a crash, and never asks to save. Folders, tags, checklists, tables, pictures, drawing with pen, pencil, marker and eraser, search, and `.txt` files, which open in it instead of the text editor of the system. Everything stays on your computer.
 
 <p align="center">
   <img src="./.github/shots/notes.gif" alt="Writing two notes, each one in its tab" width="900">
 </p>
 
+### Photos
+
+Right-click a picture in Files and choose *Edit* to crop, straighten and rotate it, adjust its light and colour, add a filter, draw on it, remove objects, blur or change the background, or add a light. Removing objects, the background and the lights use AI models that run on your computer: the first time, it asks before downloading them and says how big they are. Your pictures never leave it. *Revert* brings back the original after saving.
+
 ### Chrome
 
 On 64-bit PCs (amd64), bonpland installs Google Chrome from Google's signed repository, makes it the default browser and gives it Safari-like colours through the GTK theme, light and dark. It does not touch your Chrome profiles. Chrome keeps its own shapes and buttons, so it will not be a copy of Safari. On ARM it keeps your browser.
+
+<p align="center">
+  <img src="./.github/shots/chrome.gif" alt="Chrome with the start page, a new tab and the page of bonpland" width="900">
+</p>
 
 ### Snipping bar
 
@@ -91,12 +99,32 @@ On 64-bit PCs (amd64), bonpland installs Google Chrome from Google's signed repo
   <img src="./.github/shots/snip.gif" alt="Snipping a rectangle of the screen, with the drawing tools under it" width="900">
 </p>
 
+### Liquid Glass and icons
+
+On GNOME 46 and later, open *Settings > Appearance* to turn Liquid Glass on or off for the dock, menus and widgets. Choose *Clear* or *Tinted* and adjust the blur (30 by default). Under *Icons and Widgets*, choose *Tinted* to pick a colour or follow the system accent. Ubuntu 22.04 keeps its current look.
+
+You can also try clear glass and blue icons from a terminal. The schema comes with the extension, so `gsettings` needs its folder.
+
+```sh
+dir=~/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas
+schema=org.gnome.shell.extensions.bonpland
+gsettings --schemadir "$dir" set "$schema" liquid-glass true  # true, false
+gsettings --schemadir "$dir" set "$schema" glass-style clear  # clear, tinted
+gsettings --schemadir "$dir" set "$schema" glass-blur 30      # 0–100
+gsettings --schemadir "$dir" set "$schema" icon-style tinted  # default, dark, clear, tinted
+gsettings --schemadir "$dir" set "$schema" icon-tint blue     # accent, blue, teal, green, yellow, orange, red, pink, purple, slate
+```
+
 ### Windows and layouts
 
 <kbd>Super</kbd>+<kbd>Z</kbd> offers halves, thirds, quarters and more; you can also drag a window to a side or a corner. <kbd>Super</kbd>+<kbd>Tab</kbd> spreads all the windows over the wallpaper, and they minimize into their icon in the dock.
 
 <p align="center">
   <img src="./.github/shots/windows.gif" alt="Mission Control: all the windows spread over the wallpaper" width="900">
+</p>
+
+<p align="center">
+  <img src="./.github/shots/minimize.gif" alt="A window folding into its icon in the dock, and coming back" width="900">
 </p>
 
 <details>
@@ -192,7 +220,7 @@ Before it changes a setting, it saves all of them in `~/.local/share/bonpland/ba
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
-Your previous default browser comes back; Chrome and its data stay installed.
+Your previous default browser and text editor come back; Chrome with its data and VLC stay installed.
 
 It also puts back Ubuntu's login screen and removes Notes, but not what you wrote in it, the templates that are still empty and the ports that it opened in the firewall for the phone. Then log out and back in. The extensions, themes, icons and packages stay on the disk, unused.
 

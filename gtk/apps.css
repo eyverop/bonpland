@@ -1,9 +1,31 @@
 /* Golden Gate, application by application. Only classes and names that each program sets itself. */
 
 /* Files, as Finder. The path loses its grey box and reads as the title of the window. */
-window #NautilusPathBar#NautilusPathBar { background: none; border: none; box-shadow: none; }
+window #NautilusPathBar#NautilusPathBar, window.nautilus-window headerbar .nautilus-pathbar.nautilus-pathbar, window.nautilus-window headerbar .nautilus-pathbar.nautilus-pathbar:backdrop { background: none; border: none; box-shadow: none; }
+window.nautilus-window headerbar .nautilus-pathbar.nautilus-pathbar button:not(.close):not(.minimize):not(.maximize) { margin: 0; background-color: transparent; box-shadow: none; }
 /* Finder writes no title over its sidebar. */
 window .sidebar-pane.sidebar-pane headerbar windowtitle > label:first-child:not(:only-child), .nautilus-window .sidebar-pane headerbar windowtitle { opacity: 0; }
+/* Back and forward are one capsule; the theme draws another around their two circles. */
+window.nautilus-window headerbar > windowhandle > box > widget > box.start > stack > widget > box,
+window.nautilus-window headerbar > windowhandle > box > widget > box.start > box > stack > widget > box,
+window.nautilus-file-chooser headerbar > windowhandle > box > widget > box.start > stack > widget > box,
+window.nautilus-file-chooser headerbar > windowhandle > box > widget > box.start > box > stack > widget > box,
+window#NautilusFileChooser headerbar > windowhandle > box > widget > box.start > stack > widget > box,
+window#NautilusFileChooser headerbar > windowhandle > box > widget > box.start > box > stack > widget > box {
+  margin: 8px 4px; padding: 0; border-spacing: 0; background-image: none; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim;
+}
+window.nautilus-window headerbar > windowhandle > box > widget > box.start > stack > widget > box:backdrop,
+window.nautilus-window headerbar > windowhandle > box > widget > box.start > box > stack > widget > box:backdrop,
+window.nautilus-file-chooser headerbar > windowhandle > box > widget > box.start > stack > widget > box:backdrop,
+window.nautilus-file-chooser headerbar > windowhandle > box > widget > box.start > box > stack > widget > box:backdrop,
+window#NautilusFileChooser headerbar > windowhandle > box > widget > box.start > stack > widget > box:backdrop,
+window#NautilusFileChooser headerbar > windowhandle > box > widget > box.start > box > stack > widget > box:backdrop { background-image: none; box-shadow: inset 0 0 0 1px @bp_rim; }
+window.nautilus-window headerbar > windowhandle > box > widget > box.start > stack > widget > box > button:not(.close):not(.minimize):not(.maximize):not(.suggested-action),
+window.nautilus-window headerbar > windowhandle > box > widget > box.start > box > stack > widget > box > button:not(.close):not(.minimize):not(.maximize):not(.suggested-action),
+window.nautilus-file-chooser headerbar > windowhandle > box > widget > box.start > stack > widget > box > button:not(.close):not(.minimize):not(.maximize):not(.suggested-action),
+window.nautilus-file-chooser headerbar > windowhandle > box > widget > box.start > box > stack > widget > box > button:not(.close):not(.minimize):not(.maximize):not(.suggested-action),
+window#NautilusFileChooser headerbar > windowhandle > box > widget > box.start > stack > widget > box > button:not(.close):not(.minimize):not(.maximize):not(.suggested-action),
+window#NautilusFileChooser headerbar > windowhandle > box > widget > box.start > box > stack > widget > box > button:not(.close):not(.minimize):not(.maximize):not(.suggested-action) { margin: 0; padding: 5px 7px; background-color: transparent; box-shadow: none; }
 #NautilusPathButton { border-radius: 8px; }
 #NautilusPathButton.current-dir label { font-weight: bold; font-size: 1.1em; }
 .nautilus-grid-view gridview > child, .nautilus-grid-view #NautilusViewCell { border-radius: 10px; background: none; }
@@ -15,6 +37,10 @@ window .nautilus-grid-view.nautilus-grid-view gridview > child.activatable:selec
 .nautilus-grid-view gridview > child:selected:backdrop .icon-ui-labels-box > label:first-child { background-color: @bp_select_gray; color: @bp_fg; }
 .nautilus-list-view columnview > listview { border-spacing: 0; }
 .nautilus-list-view columnview > listview > row { border-radius: 8px; }
+/* The theme tints the odd rows and base.css the even ones: only every other row, as in Finder. */
+window.nautilus-window .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:nth-child(odd):not(:disabled),
+window.nautilus-file-chooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:nth-child(odd):not(:disabled),
+window#NautilusFileChooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:nth-child(odd):not(:disabled) { background-image: none; }
 /* The theme paints the chosen row grey from four classes up; this has to weigh more. */
 window.nautilus-window .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected,
 window.nautilus-file-chooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected,
@@ -31,9 +57,11 @@ window#NautilusFileChooser .nautilus-list-view.nautilus-list-view listview.view.
 window.nautilus-window .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop label,
 window.nautilus-file-chooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop label,
 window#NautilusFileChooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop label { color: @bp_fg; }
-#NautilusQueryEditor { border-radius: 999px; min-height: 34px; padding: 0 8px; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
+/* Search: an identifier up to Files 49, a class after it. Hidden, it still sets the height of the bar. */
+#NautilusQueryEditor, .nautilus-query-editor.nautilus-query-editor.nautilus-query-editor { border-radius: 999px; min-height: 34px; padding: 0 8px; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
 #NautilusQueryEditor:focus-within { outline: 3px solid alpha(@accent_bg_color, 0.55); outline-offset: 0; }
-#NautilusQueryEditor > text, #NautilusQueryEditor entry, #NautilusQueryEditor text { background: none; box-shadow: none; outline: none; }
+headerbar .nautilus-query-editor > menubutton > button:not(.close):not(.minimize):not(.maximize):not(.suggested-action):not(.destructive-action) { margin: 0; background-color: transparent; box-shadow: none; }
+#NautilusQueryEditor > text, #NautilusQueryEditor entry, #NautilusQueryEditor text, .nautilus-query-editor.nautilus-query-editor > text { background: none; box-shadow: none; outline: none; }
 .floating-bar label, .floating-bar:backdrop label { color: @bp_fg; }
 .floating-bar, .floating-bar:backdrop { margin: 8px; color: @bp_fg; border-radius: 999px; padding: 3px 10px; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
 

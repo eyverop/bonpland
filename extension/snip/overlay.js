@@ -144,16 +144,18 @@ export class Overlay {
     global.focus_manager.add_group(this._bar);
     const [, , width, height] = this._bar.get_preferred_size();
     this._place(this._bar, width, height, near);
-    this._glaze(this._bar, width, height, 0.5);
+    this._glaze(this._bar, width, height);
     if (first) {
       this._bar.set({opacity: 0, translation_y: -10 * this._unit});
       this._bar.ease({opacity: 255, translation_y: 0, duration: 160, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
     }
   }
 
-  _glaze(actor, width, height, tint) {
+  _glaze(actor, width, height) {
+    const look = this._snip.settings;
+    if (!look.get_boolean('liquid-glass')) return; // the plain dark bar
     try {
-      const glass = new Glass(this._shot.content, {blur: 16 * this._unit, tint});
+      const glass = new Glass(this._shot.content, {blur: look.get_int('glass-blur') * 0.5 * this._unit, tint: look.get_string('glass-style') === 'tinted' ? 0.68 : 0.42});
       glass.shape(width, height, Math.min(height / 2, 24 * this._unit));
       glass.aim(actor.x, actor.y);
       actor.insert_child_at_index(glass.actor, 0);
