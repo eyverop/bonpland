@@ -152,11 +152,12 @@ for _ in $(seq 30); do [[ $(call /org/gnome/Shell org.gnome.Shell.Eval "String(!
 lamp=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => {
   const icons = [], walk = a => { if (a.mapped && /nautilus/i.test(a._delegate?.app?.get_id() ?? '') && a.get_transformed_size()[0] > 8) icons.push(a); a.get_children().forEach(walk); };
   walk(Main.uiGroup);
-  const to = Main.extensionManager.lookup('compiz-alike-magic-lamp-effect@hermes83.github.com').stateObj.getIcon($win), x = to.x + to.width / 2;
-  return [icons.some(a => { const [left] = a.get_transformed_position(), [width] = a.get_transformed_size(); return Math.abs(left + width / 2 - x) < width / 3; }), x, ...icons.map(a => [a.get_transformed_position()[0], a.get_transformed_size()[0]].join('+'))].join(' ');
+  const to = Main.extensionManager.lookup('compiz-alike-magic-lamp-effect@hermes83.github.com').stateObj.getIcon($win), x = to.x + to.width / 2, y = Main.layoutManager.primaryMonitor.height - to.height;
+  return [icons.some(a => { const [left, top] = a.get_transformed_position(), [width, height] = a.get_transformed_size(); return Math.abs(left + width / 2 - x) < width / 3 && Math.abs(top + height / 2 - y) < height / 3; }), x, y, ...icons.map(a => [...a.get_transformed_position(), ...a.get_transformed_size()].join('+'))].join(' ');
 })()")
 echo "lamp ends in the icon: $lamp"
 [[ $lamp == *'"true '* ]] || fail "windows do not minimize into their icon"
+grep -q 'toTheBorder = false' ~/.local/share/gnome-shell/extensions/compiz-alike-magic-lamp-effect@hermes83.github.com/extension.js || fail "windows slide past their icon"
 if [[ -d ~/.local/share/gnome-shell/extensions/global-menu@unmade.space ]]; then
   call /org/gnome/Shell org.gnome.Shell.Eval "$win.meta_window.activate(global.get_current_time())" >/dev/null; sleep 2
   menu=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => {
