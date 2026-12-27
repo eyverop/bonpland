@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { include: [ { image: 'ubuntu:26.04', version: '26.04', phase: survey }, { image: 'debian:13', version: 'debian13', phase: survey } ] }
+      matrix: { include: [ { image: 'ubuntu:24.04', version: '24.04', phase: survey }, { image: 'ubuntu:26.04', version: '26.04', phase: survey }, { image: 'debian:13', version: 'debian13', phase: survey } ] }
     steps:
       - uses: actions/checkout@v4
       - run: |
