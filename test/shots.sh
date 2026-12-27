@@ -22,6 +22,9 @@ mkdir -p Documents/{Invoices,Notes,Photos} Downloads Pictures; echo 'Lake Tahoe 
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
 export WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=ubuntu:GNOME
 dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP WAYLAND_DISPLAY
+# Portals only start inside a graphical session, which a real login has and this container does not.
+mkdir -p ~/.config/systemd/user; printf '[Unit]\nBindsTo=graphical-session.target\nBefore=graphical-session.target\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/bin/true\n' > ~/.config/systemd/user/capture-session.service
+session() { systemctl --user daemon-reload; systemctl --user reset-failed; systemctl --user stop 'xdg-desktop-portal*'; systemctl --user start capture-session; systemctl --user is-active graphical-session.target; }
 gsettings set org.gnome.desktop.interface clock-show-weekday true
 call() { gdbus call --session --timeout 30 -d org.gnome.Shell -o "$1" -m "$2" "${@:3}"; }
 ev() { call /org/gnome/Shell org.gnome.Shell.Eval "$1"; }
@@ -92,7 +95,7 @@ fi
 
 if [[ $PHASE == macos ]]; then
   mkdir -p ~/Desktop
-  boot shell; date +%T; scheme; date +%T; ev 'Main.extensionManager.getUuids().map(u => u + "=" + Main.extensionManager.lookup(u).state).join(" ")'
+  boot shell; session; date +%T; scheme; date +%T; ev 'Main.extensionManager.getUuids().map(u => u + "=" + Main.extensionManager.lookup(u).state).join(" ")'
   shot desktop; windows; shot windows
   for a in kiwimenu dateMenu quickSettings; do
     i=$(ev "Object.keys(Main.panel.statusArea).find(k => k.toLowerCase().includes('$a'.toLowerCase()))"); i=$(tr -d "(\"') " <<<"${i#*,}"); echo "menu $a: $i"

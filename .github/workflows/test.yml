@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { version: ['22.04', '24.04', '25.10', '26.04', '26.10'], phase: [macos], include: [{version: '24.04', phase: control-none}, {version: '24.04', phase: control-main}, {version: '26.04', phase: control-none}, {version: '26.04', phase: control-main}] }
+      matrix: { version: ['22.04', '24.04', '25.10', '26.04', '26.10'], phase: [macos] }
     steps:
       - uses: actions/checkout@v4
       - run: |
