@@ -7,6 +7,8 @@ main() {
 
   say()  { printf '\n\033[1;36m==>\033[0m \033[1m%s\033[0m\n' "$*"; }
   warn() { printf '\033[1;33m  ! %s\033[0m\n' "$*" >&2; }
+  failed=
+  failure() { warn "$@"; failed=1; } # something that should have worked: the computer does not restart on its own
   die()  { printf '\033[1;31m  x %s\033[0m\n' "$*" >&2; exit 1; }
 
   (( EUID != 0 )) || die "Run it as your normal user, without sudo. It asks for the password itself."
@@ -32,7 +34,7 @@ main() {
 
   # Runs a noisy upstream script quietly. stdin is closed because it may be this very script;
   # The theme installer aborts on a terminal it cannot animate, and on Ubuntu 25.10 "logname" can give it no user.
-  quiet() { ${as_root:-} env TERM=xterm SUDO_USER="$(id -un)" bash "$@" </dev/null >"$work/log" 2>&1 || { warn "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
+  quiet() { ${as_root:-} env TERM=xterm SUDO_USER="$(id -un)" bash "$@" </dev/null >"$work/log" 2>&1 || { failure "${1##*/} failed (code $?):"; tail -30 "$work/log" >&2; return 1; }; }
 
   say "Installing packages (GNOME $shell)"
   sudo apt-get update -qq </dev/null
@@ -87,6 +89,7 @@ main() {
   # shellcheck disable=SC2016
   patch_extension global-menu@unmade.space appearance.js '/style += ` background-color:/d; s/let style = `-natural-hpadding/let style = `border-left-width: 0; border-right-width: 0; -natural-hpadding/'
   add_own_extension
+  add_snip
 
   say "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
@@ -142,8 +145,23 @@ CSS
   enable_extensions "${extensions[@]}"
   follow_style
 
-  say "Done. Log out and back in to see it."
-  echo "    Search: Ctrl+Super+Space. Your old settings: $backup"
+  say "Done. Your old settings: $backup"
+  echo "    Search: Ctrl+Super+Space. Snip, record, read text or pick a colour: Super+Shift+S."
+  restart_computer
+}
+
+restart_computer() { # Only when everything worked and someone is looking. It is a normal restart: an application with unsaved work can stop it.
+  local left
+  [[ -z $failed ]] || { warn "Something above failed, so the computer does not restart on its own. Restart it to see the rest."; return 0; }
+  [[ -t 1 ]] || { echo "    Restart the computer to see it."; return 0; }
+  trap 'printf "\n    Not restarting. Restart when you want to see it.\n"; exit 0' INT
+  for (( left = 20; left > 0; left-- )); do
+    printf '\r    Restarting in %2d seconds. Save your work, or press Ctrl+C to do it later. ' "$left"
+    sleep 1
+  done
+  trap - INT
+  echo
+  systemctl reboot || warn "The computer did not restart. Do it yourself to see the changes."
 }
 
 restore() { # Leaves everything as the oldest backup, the one from before the first install.
@@ -205,6 +223,15 @@ add_own_extension() { # What no other extension does. GNOME 42 loads extensions 
   extensions+=(bonpland@eyverop)
 }
 
+add_snip() { # What the snipping bar needs: a text reader that knows the language of the user, and what GNOME records the screen with.
+  (( shell >= 45 )) || return 0
+  local language packages=(gjs gstreamer1.0-pipewire gstreamer1.0-plugins-good tesseract-ocr tesseract-ocr-eng)
+  language=$(locale lang_term) # spa, fra... and nothing for C
+  [[ $language != zho ]] || { language=chi-sim; [[ ${LC_ALL:-${LANG:-}} != *_@(TW|HK)* ]] || language=chi-tra; }
+  ! apt-cache show "tesseract-ocr-${language:-none}" >/dev/null 2>&1 || packages+=("tesseract-ocr-$language")
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${packages[@]}" </dev/null >/dev/null || failure "The snipping bar cannot read text or record."
+}
+
 patch_extension() { # UUID FILE SED_SCRIPT: where that extension is not installed, nothing
   local file=$data/gnome-shell/extensions/$1/$2
   [[ ! -e $file ]] || sed -i "$3" "$file"
@@ -217,7 +244,7 @@ connect_flatpak() {
   appstream-compose() { :; }
   export -f appstream-compose
   { sudo apt-get install -y -qq ostree </dev/null >/dev/null && quiet "$work/theme/tweaks.sh" -F -c dark -c light -o solid \
-    && flatpak info --user "$flatpak_theme-Dark-solid" >/dev/null && flatpak info --user "$flatpak_theme-Light-solid" >/dev/null; } || warn "Flatpak applications keep their own theme."
+    && flatpak info --user "$flatpak_theme-Dark-solid" >/dev/null && flatpak info --user "$flatpak_theme-Light-solid" >/dev/null; } || failure "Flatpak applications keep their own theme."
 }
 
 install_login_theme() {
@@ -290,7 +317,7 @@ install_firefox_theme() {
   if pidof firefox firefox-bin >/dev/null; then
     printf '  Close Firefox and press Enter to theme it too... '
     { read -r </dev/tty; } 2>/dev/null || true
-    ! pidof firefox firefox-bin >/dev/null || { warn "$skipped: it is open. Close it and run this again."; return 0; }
+    ! pidof firefox firefox-bin >/dev/null || { failure "$skipped: it is open. Close it and run this again."; return 0; }
   fi
   # A Firefox that was never opened has no profile to theme yet.
   [[ -n $(firefox_profiles) ]] || timeout 20 firefox --headless </dev/null >/dev/null 2>&1 || true
@@ -301,7 +328,7 @@ install_firefox_theme() {
     for item in user.js chrome; do
       [[ ! -e $profile/$item ]] || cp -a "$profile/$item" "$saved/" || {
         rm -rf "$backup/firefox" # restoring half a copy would delete what is missing from it
-        warn "$skipped: could not back up $profile/$item."; return 0
+        failure "$skipped: could not back up $profile/$item."; return 0
       }
     done
   done < <(firefox_profiles)
@@ -344,7 +371,7 @@ Restart=on-failure
 WantedBy=default.target
 UNIT
   { systemctl --user daemon-reload && systemctl --user enable "${style_service##*/}" && systemctl --user restart "${style_service##*/}"; } >/dev/null 2>&1 \
-    || warn "The theme will not follow the light style."
+    || failure "The theme will not follow the light style."
 }
 
 # These values were read from the video, frame by frame, except the ones marked "macOS", which go further than it does.
@@ -399,6 +426,7 @@ activity-menu-visibility=false
 macos-accelerators=true
 app-store-command='$(command -v snap-store >/dev/null && echo snap-store || echo gnome-software)'
 
+$( (( shell >= 45 )) || printf '%s\n' '# The snipping bar, where the own extension is not available' '[org/gnome/shell/keybindings]' "show-screenshot-ui=['Print', '<Super><Shift>s']" '')
 # macOS
 [org/gnome/shell/extensions/global-menu]
 button-spacing=10

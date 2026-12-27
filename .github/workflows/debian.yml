@@ -1,0 +1,34 @@
+# Publishes the Debian image that was tested, exactly as Debian signs it.
+name: debian image
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: 'Debian version', default: '13.8.0', required: true }
+permissions: { contents: write }
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    env: { VERSION: '${{ inputs.version }}', GH_TOKEN: '${{ github.token }}', KEY: DF9B9C49EAA9298432589D76DA87E80D6294BE9B }
+    steps:
+      - run: |
+          [[ $VERSION =~ ^[0-9]+(\.[0-9]+)+$ ]]
+          image=debian-$VERSION-amd64-netinst.iso
+          for from in release/$VERSION archive/$VERSION; do
+            curl -fsSLO "https://cdimage.debian.org/cdimage/$from/amd64/iso-cd/SHA256SUMS" || continue
+            curl -fsSLO "https://cdimage.debian.org/cdimage/$from/amd64/iso-cd/SHA256SUMS.sign"
+            curl -fSLO --no-progress-meter --retry 5 "https://cdimage.debian.org/cdimage/$from/amd64/iso-cd/$image"; break
+          done
+          curl -fsSL "https://www.debian.org/CD/key-${KEY: -16}.txt" | gpg --import
+          gpg --status-fd 1 --verify SHA256SUMS.sign SHA256SUMS | grep "^\[GNUPG:\] VALIDSIG.*$KEY"
+          grep " $image\$" SHA256SUMS | tee "$image.sha256"
+          sha256sum -c "$image.sha256"
+          cat > notes.md <<NOTES
+          The official installer of Debian $VERSION for 64-bit PCs, unchanged. Its signature was checked with the key of Debian before publishing it, and the \`.sha256\` file is the checksum that Debian signs.
+
+          1. Write it to a USB drive with [balenaEtcher](https://etcher.balena.io) or [Rufus](https://rufus.ie), or open it in a virtual machine.
+          2. In the installer, leave the root password empty and choose GNOME.
+          3. In a terminal: \`sudo apt install curl\`, and then the line of the [README](https://github.com/$GITHUB_REPOSITORY#install).
+
+          Debian is a registered trademark of Software in the Public Interest, Inc. The source code of every package is in https://snapshot.debian.org. This project is not affiliated with Debian.
+          NOTES
+          gh release create "debian-$VERSION" "$image" "$image.sha256" -R "$GITHUB_REPOSITORY" --latest=false --title "Debian $VERSION image" --notes-file notes.md

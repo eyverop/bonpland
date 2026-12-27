@@ -14,8 +14,8 @@ if [[ ${1:-} == setup ]]; then
   echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
   printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
   apt-get update -qq
-  apt-get install -y -qq --no-install-recommends firefox eog totem gnome-calendar shotwell gnome-terminal gnome-system-monitor gdm3 flatpak >/dev/null
-  systemctl mask gdm gdm3 # there is no screen to start it on
+  apt-get install -y -qq --no-install-recommends firefox eog totem gnome-calendar shotwell gnome-terminal gnome-system-monitor gdm3 ubuntu-session flatpak >/dev/null
+  systemctl mask gdm gdm3 # there is no screen to start it on. Without the sessions of ubuntu-session, GDM 42 sometimes aborts: "no session desktop files installed"
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
   exit
 fi
@@ -50,6 +50,23 @@ cp "$login" /tmp/login.gresource
 flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install --user -y --noninteractive flathub org.gtk.Gtk3theme.Adwaita-dark >/dev/null # any runtime tells the architecture
 flatpak override --user --env=MINE=1
+
+# It restarts at the end only on a terminal, when nothing failed and nobody presses Ctrl+C.
+restarts() { # FAILED INTERRUPT: runs that part of the script on a terminal, with a computer that only says so
+  sed '$d' "$here/../install.sh" > /tmp/parts.sh
+  cat > /tmp/restarts.sh <<SH
+source /tmp/parts.sh
+warn() { echo "\$*"; }
+sleep() { [[ -z "$2" ]] || kill -INT \$\$; }
+systemctl() { echo "RESTARTED \$*"; }
+failed=$1
+restart_computer
+SH
+  script -qec 'bash /tmp/restarts.sh' /dev/null </dev/null
+}
+[[ $(restarts '' '') == *"RESTARTED reboot"* ]] || fail "it does not restart: $(restarts '' '')"
+[[ $(restarts 1 '') != *RESTARTED* ]] || fail "it restarts after a failure"
+[[ $(restarts '' 1) == *"Not restarting"* && $(restarts '' 1) != *RESTARTED* ]] || fail "Ctrl+C does not stop the restart"
 
 SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"
 
@@ -242,6 +259,7 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
   done
 fi
 stop
+bash "$here/snip.sh" || bad=1
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
 boot other GSETTINGS_BACKEND=memory

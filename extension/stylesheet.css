@@ -1,1 +1,31 @@
 .osd-window { margin: 40px 12px; }
+
+/* The snipping bar. Its glass is drawn in snip/glass.js; these backgrounds are what is left without it, and give the shadow its shape. */
+.bonpland-snip-shade { background-color: rgba(0, 0, 0, 0.42); }
+.bonpland-snip-border { border: 2px solid rgba(255, 255, 255, 0.95); border-radius: 3px; }
+.bonpland-snip-bar { border-radius: 24px; background-color: rgba(38, 38, 42, 0.86); box-shadow: 0 10px 34px 0 rgba(0, 0, 0, 0.42); }
+.bonpland-snip-row { padding: 6px; spacing: 3px; }
+.bonpland-snip-button { min-width: 36px; height: 36px; padding: 0; border: none; border-radius: 18px; color: white; background-color: transparent; font-size: 11pt; font-weight: 500; transition-duration: 120ms; }
+.bonpland-snip-button StIcon { icon-size: 21px; padding: 0 7.5px; }
+.bonpland-snip-button StLabel { padding: 0 12px; }
+.bonpland-snip-button:hover, .bonpland-snip-button:focus { background-color: rgba(255, 255, 255, 0.16); }
+.bonpland-snip-button:focus { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75); }
+.bonpland-snip-button:active { background-color: rgba(255, 255, 255, 0.3); }
+.bonpland-snip-button:checked { background-color: rgba(255, 255, 255, 0.26); }
+.bonpland-snip-done { background-color: #0a84ff; }
+.bonpland-snip-done:hover, .bonpland-snip-done:focus { background-color: #3d9dff; }
+.bonpland-snip-segment { border-radius: 18px; background-color: rgba(0, 0, 0, 0.26); }
+.bonpland-snip-segment .bonpland-snip-button:checked { background-color: #0a84ff; }
+.bonpland-snip-line { width: 1px; height: 20px; margin: 0 5px; background-color: rgba(255, 255, 255, 0.22); }
+.bonpland-snip-swatch { min-width: 30px; }
+.bonpland-snip-colour { width: 18px; height: 18px; border-radius: 9px; margin: 9px 6px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.bonpland-snip-sample { width: 26px; height: 26px; border-radius: 13px; margin: 0 6px 0 5px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.6); }
+.bonpland-snip-note { padding: 0 10px 0 16px; color: white; font-size: 11pt; font-weight: 500; }
+.bonpland-snip-tip, .bonpland-snip-value { padding: 5px 12px; border-radius: 13px; color: white; background-color: rgba(38, 38, 42, 0.92); font-size: 10pt; font-weight: 500; box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.35); }
+.bonpland-snip-word { border-radius: 3px; background-color: rgba(10, 132, 255, 0.16); }
+.bonpland-snip-word:selected { background-color: rgba(10, 132, 255, 0.48); }
+.bonpland-snip-loupe { border-radius: 66px; background-color: rgba(255, 255, 255, 0.95); box-shadow: 0 8px 26px 0 rgba(0, 0, 0, 0.45); }
+.bonpland-snip-frame { border: 3px solid #ff453a; border-radius: 4px; }
+.bonpland-snip-stop { margin: 2px 4px; padding: 0 9px; border-radius: 12px; color: white; background-color: #ff453a; font-weight: 600; font-feature-settings: "tnum"; }
+.bonpland-snip-stop:hover, .bonpland-snip-stop:focus { background-color: #ff6961; }
+.bonpland-snip-stop StIcon { icon-size: 14px; margin-right: 5px; }
