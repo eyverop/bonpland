@@ -87,6 +87,7 @@ main() {
   # shellcheck disable=SC2016
   patch_extension global-menu@unmade.space appearance.js '/style += ` background-color:/d; s/let style = `-natural-hpadding/let style = `border-left-width: 0; border-right-width: 0; -natural-hpadding/'
   add_own_extension
+  add_snip
 
   say "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
@@ -145,7 +146,7 @@ CSS
   follow_style
 
   say "Done. Your old settings: $backup"
-  echo "    Search: Ctrl+Super+Space."
+  echo "    Search: Ctrl+Super+Space. Snip, record, read text or pick a colour: Super+Shift+S."
   restart_computer
 }
 
@@ -220,6 +221,15 @@ add_own_extension() { # What no other extension does. GNOME 42 loads extensions 
   mkdir -p "$data/gnome-shell/extensions"
   cp -r "$source/extension" "$data/gnome-shell/extensions/bonpland@eyverop"
   extensions+=(bonpland@eyverop)
+}
+
+add_snip() { # What the snipping bar needs: a text reader that knows the language of the user, and what GNOME records the screen with.
+  (( shell >= 45 )) || return 0
+  local language packages=(gjs gstreamer1.0-pipewire gstreamer1.0-plugins-good tesseract-ocr tesseract-ocr-eng)
+  language=$(locale lang_term) # spa, fra... and nothing for C
+  [[ $language != zho ]] || { language=chi-sim; [[ ${LC_ALL:-${LANG:-}} != *_@(TW|HK)* ]] || language=chi-tra; }
+  ! apt-cache show "tesseract-ocr-${language:-none}" >/dev/null 2>&1 || packages+=("tesseract-ocr-$language")
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${packages[@]}" </dev/null >/dev/null || failure "The snipping bar cannot read text or record."
 }
 
 patch_extension() { # UUID FILE SED_SCRIPT: where that extension is not installed, nothing
@@ -395,6 +405,7 @@ activity-menu-visibility=false
 macos-accelerators=true
 app-store-command='$(command -v snap-store >/dev/null && echo snap-store || echo gnome-software)'
 
+$( (( shell >= 45 )) || printf '%s\n' '# The snipping bar, where the own extension is not available' '[org/gnome/shell/keybindings]' "show-screenshot-ui=['Print', '<Super><Shift>s']" '')
 # macOS
 [org/gnome/shell/extensions/global-menu]
 button-spacing=10
