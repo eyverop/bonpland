@@ -668,7 +668,7 @@ add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The bro
     grep -qsE "$chromium" "$file" || continue
     [[ ! -e $id ]] || grep -q "^$scroll_mark" "$id" || continue # the user's own launcher stays as it is
     sed -E "s/^\[Desktop Entry\]\$/&\\n$scroll_mark/
-      /^Exec=/{/--enable-features=/{s/--enable-features=[^ ]*/&,MiddleClickAutoscroll/;b};s/ (@@|%[UuFf])/ --enable-features=MiddleClickAutoscroll&/;t;s/\$/ --enable-features=MiddleClickAutoscroll/}" "$file" > "$work/launcher"
+      /^Exec=/{/MiddleClickAutoscroll/b;/--enable-features=/{s/--enable-features=[^ ]*/&,MiddleClickAutoscroll/;b};s/ (@@|%[UuFf])/ --enable-features=MiddleClickAutoscroll&/;t;s/\$/ --enable-features=MiddleClickAutoscroll/}" "$file" > "$work/launcher"
     cp "$work/launcher" "$id"
   done
   (( shell >= 45 )) || return 0 # the rest needs our extension
@@ -701,7 +701,9 @@ remove_scroll() {
   grep -ls "^$scroll_mark" "$data"/applications/*.desktop | xargs -r -d '\n' rm -f || true
   while read -r profile; do
     grep -qsxF "$firefox_scroll" "$profile/user.js" || continue
-    for file in "$profile"/{user,prefs}.js; do [[ ! -e $file ]] || sed -i --follow-symlinks '/"general.autoScroll"/d' "$file"; done
+    sed -i --follow-symlinks '/^user_pref("general.autoScroll", true); \/\/ bonpland$/d' "$profile/user.js"
+    # Firefox keeps its own copy. One that the user wrote stays, in both.
+    grep -q '"general.autoScroll"' "$profile/user.js" || [[ ! -e $profile/prefs.js ]] || sed -i --follow-symlinks '/"general.autoScroll"/d' "$profile/prefs.js"
     [[ -s $profile/user.js ]] || rm -f "$profile/user.js"
   done < <(firefox_profiles)
   [[ -e $scroll_service ]] || return 0
