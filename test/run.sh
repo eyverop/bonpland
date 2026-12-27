@@ -281,6 +281,7 @@ bash "$here/templates.sh" || bad=1
 bash "$here/keys.sh" || bad=1
 bash "$here/windows.sh" || bad=1
 bash "$here/phone.sh" || bad=1
+bash "$here/widgets.sh" || bad=1
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
 boot other GSETTINGS_BACKEND=memory

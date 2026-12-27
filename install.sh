@@ -379,7 +379,7 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   # Only if it is not Ubuntu's own file. It comes from the package because Ubuntu may have been updated since.
   [[ $(dpkg --verify yaru-theme-gnome-shell 2>/dev/null) != *"$login_theme"* ]] || restore_login_theme
   systemctl --user disable --now "${style_service##*/}" 2>/dev/null || true
-  rm -rf "$style_service" "$data/bonpland/style.sh" "$last"
+  rm -rf "$style_service" "$data/bonpland/style.sh" "$data/bonpland/widgets.json" "$last"
   remove_notes
   remove_templates
   [[ ! -f $data/bonpland/icons.py ]] || python3 "$data/bonpland/icons.py" --remove || warn "The icons of Settings could not be taken out."
