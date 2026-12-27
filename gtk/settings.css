@@ -5,6 +5,12 @@
 navigation-split-view > .sidebar-pane {
   background-image: linear-gradient(165deg, alpha(#d99a5b, 0.13), alpha(#d99a5b, 0.03) 30%, transparent 55%);
 }
+/* Flat up to the edges of the window, where the theme floats it as a rounded box, and no title of its own. */
+navigation-split-view .sidebar-pane .content-pane:dir(ltr), navigation-split-view .content-pane .sidebar-pane:dir(ltr),
+navigation-split-view .sidebar-pane .content-pane:dir(rtl), navigation-split-view .content-pane .sidebar-pane:dir(rtl) {
+  margin: 0; border-radius: 0; box-shadow: none;
+}
+navigation-split-view .sidebar-pane headerbar .title:not(#bp) { opacity: 0; }
 navigation-split-view .navigation-sidebar > row { margin-top: 0; margin-bottom: 0; }
 navigation-split-view .navigation-sidebar > separator { min-height: 13px; margin: 0; background: none; }
 
@@ -23,11 +29,6 @@ navigation-split-view list.boxed-list, navigation-split-view list.boxed-list-sep
 }
 navigation-split-view list.boxed-list > row:first-child { border-top-left-radius: 12px; border-top-right-radius: 12px; }
 navigation-split-view list.boxed-list > row:last-child { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
-navigation-split-view list.boxed-list > row:not(:last-child) {
-  border-bottom-color: transparent;
-  background-image: linear-gradient(@bp_line, @bp_line); background-size: calc(100% - 20px) 1px;
-  background-position: bottom center; background-repeat: no-repeat;
-}
 navigation-split-view list.boxed-list > row { min-height: 38px; }
 navigation-split-view preferencesgroup > box > box label.heading { font-size: 1em; }
 
@@ -39,4 +40,13 @@ navigation-split-view image.dropdown-arrow {
   color: transparent; background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgdmlld0JveD0iMCAwIDIwIDIwIj48cGF0aCBkPSJNNi44IDguMiAxMCA1LjJsMy4yIDNNNi44IDExLjhsMy4yIDMgMy4yLTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzdjN2M3YyIgc3Ryb2tlLXdpZHRoPSIxLjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg=="); background-size: 20px 20px; background-position: center; background-repeat: no-repeat;
 }
 navigation-split-view dropdown > button > box > arrow { -gtk-icon-source: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgdmlld0JveD0iMCAwIDIwIDIwIj48cGF0aCBkPSJNNi44IDguMiAxMCA1LjJsMy4yIDNNNi44IDExLjhsMy4yIDMgMy4yLTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzdjN2M3YyIgc3Ryb2tlLXdpZHRoPSIxLjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg=="); -gtk-icon-size: 20px; }
-navigation-split-view list.boxed-list dropdown > button { background: none; }
+/* ":not(#bp)" matches everything and weighs as a name, which is what it takes to win over the theme here. */
+navigation-split-view list dropdown > button:not(#bp), navigation-split-view list dropdown > button:not(#bp):hover {
+  background-color: transparent; background-image: none; border: none; box-shadow: none;
+}
+
+/* A slider with marks has a pointed knob in the theme; macOS keeps the capsule. */
+navigation-split-view scale.horizontal > trough > slider:not(#bp) {
+  min-width: 24px; min-height: 16px; margin: -5px -10px; border: none; border-image: none; border-radius: 999px; background-image: none;
+  background-color: @bp_knob; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.25), inset 0 0 0 1px @bp_rim;
+}

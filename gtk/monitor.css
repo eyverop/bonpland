@@ -1,30 +1,41 @@
-/* Activity Monitor of macOS 27 over GNOME System Monitor, whose window is the only one with the class "view",
+/* Activity Monitor of macOS 27 over GNOME System Monitor, whose window has a name of its own,
    and over Resources, whose tables have a class of their own. */
 
 /* Toolbar: the tabs in one capsule of glass, with a grey pill on the one in view, and only their names. */
-window.view headerbar viewswitcher { padding: 4px; border-spacing: 2px; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
-window.view headerbar viewswitcher > button,
-window.view headerbar viewswitcher > button:hover { margin: 0; padding: 2px 16px; min-height: 26px; background-color: transparent; background-image: none; box-shadow: none; font-weight: normal; }
-window.view headerbar viewswitcher > button:checked { background-color: @bp_fill; box-shadow: none; }
-window.view headerbar viewswitcher > button image { -gtk-icon-size: 1px; opacity: 0; margin: 0 -3px; }
+#gnome-system-monitor headerbar > windowhandle > box viewswitcher { padding: 4px; border-spacing: 2px; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
+#gnome-system-monitor headerbar > windowhandle > box viewswitcher > button,
+#gnome-system-monitor headerbar > windowhandle > box viewswitcher > button:hover { margin: 0; padding: 2px 16px; min-height: 26px; background-color: transparent; background-image: none; box-shadow: none; font-weight: normal; }
+#gnome-system-monitor headerbar > windowhandle > box viewswitcher > button:checked { background-color: @bp_fill; box-shadow: none; }
+#gnome-system-monitor headerbar > windowhandle > box viewswitcher > button image { -gtk-icon-size: 1px; opacity: 0; margin: 0 -3px; }
 
-/* Table: rows of 24 points in two tones, figures of one width, headings divided by short lines. */
-window.view columnview > header, window.view treeview.view > header, columnview.resources-columnview > header {
+/* Table: rows of 24 points in two tones, figures of one width, headings divided by short lines. The list of processes is a
+   GtkTreeView, which has no rows that CSS can see: there the two tones are not possible. */
+#gnome-system-monitor columnview > header, #gnome-system-monitor treeview.view > header, window columnview.resources-columnview > header {
   border-bottom: 1px solid @bp_line; background: @bp_window;
 }
-window.view columnview > header > button, window.view treeview.view > header > button, columnview.resources-columnview > header > button {
+#gnome-system-monitor columnview > header > button, #gnome-system-monitor treeview.view > header > button, window columnview.resources-columnview > header > button {
   min-height: 26px; padding-top: 0; padding-bottom: 0; border: none; border-radius: 0; box-shadow: none; color: @bp_fg; font-weight: normal;
   background-color: transparent; background-image: linear-gradient(@bp_line, @bp_line); background-size: 1px 16px; background-position: right center; background-repeat: no-repeat;
 }
-window.view columnview > header > button:hover, window.view treeview.view > header > button:hover, columnview.resources-columnview > header > button:hover { background-color: @bp_fill; }
-window.view columnview, window.view treeview.view, columnview.resources-columnview, window.view columnview > listview { background-color: @bp_window; }
-window.view columnview > listview > row, columnview.resources-columnview > listview > row { min-height: 24px; }
-window.view columnview > listview > row > cell, columnview.resources-columnview > listview > row > cell { padding-top: 2px; padding-bottom: 2px; min-height: 20px; }
-window.view columnview > listview > row:nth-child(even):not(:selected), columnview.resources-columnview > listview > row:nth-child(even):not(:selected) {
+#gnome-system-monitor columnview > header > button:hover, #gnome-system-monitor treeview.view > header > button:hover, window columnview.resources-columnview > header > button:hover { background-color: @bp_fill; }
+#gnome-system-monitor columnview, #gnome-system-monitor treeview.view, window columnview.resources-columnview, #gnome-system-monitor columnview > listview { background-color: @bp_window; }
+#gnome-system-monitor columnview > listview > row, window columnview.resources-columnview > listview > row { min-height: 24px; }
+#gnome-system-monitor columnview > listview > row > cell, window columnview.resources-columnview > listview > row > cell { padding-top: 2px; padding-bottom: 2px; min-height: 20px; }
+#gnome-system-monitor columnview > listview > row:nth-child(even):not(:selected), window columnview.resources-columnview > listview > row:nth-child(even):not(:selected) {
   background-color: alpha(@bp_fg, 0.05);
 }
-window.view columnview, window.view treeview.view, columnview.resources-columnview { font-feature-settings: "tnum"; }
+#gnome-system-monitor columnview, #gnome-system-monitor treeview.view, window columnview.resources-columnview { font-feature-settings: "tnum"; }
+
+/* Air at both ends, as the names of macOS have. */
+#gnome-system-monitor columnview > listview > row > cell:first-child, #gnome-system-monitor columnview > header > button:first-child,
+window columnview.resources-columnview > listview > row > cell:first-child, window columnview.resources-columnview > header > button:first-child { padding-left: 14px; }
+#gnome-system-monitor columnview > listview > row > cell:last-child, #gnome-system-monitor columnview > header > button:last-child { padding-right: 14px; }
+
+#gnome-system-monitor scrolledwindow > treeview.view { margin: 0 8px; }
+
+/* In the sidebar of Resources the icon of the page in view was the colour of its own selection. */
+.navigation-sidebar > row:selected .sidebar-item image { color: #ffffff; }
 
 /* The bar under the table, and the graphs of the first tab. */
-window.view actionbar > revealer > box { background: @bp_window; box-shadow: none; border-top: 1px solid @bp_line; padding: 8px 12px; }
-window.view .loadgraph { background: @bp_window; }
+#gnome-system-monitor actionbar > revealer > box { background: @bp_window; box-shadow: none; border-top: 1px solid @bp_line; padding: 8px 12px; }
+#gnome-system-monitor .loadgraph { background: @bp_window; }
