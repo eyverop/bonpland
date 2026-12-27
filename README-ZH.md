@@ -32,6 +32,10 @@
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash
 ```
 
+<p align="center">
+  <img src="./.github/shots/install.gif" alt="在 Ubuntu 终端中输入安装命令，随后显示 bonpland 横幅" width="760">
+</p>
+
 只需输入一次密码，脚本显示横幅后自行完成。结束时电脑会在 20 秒后重启：请先保存工作，或按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 稍后再重启。如果出现错误，它会说明原因并且不会重启。
 
 首次运行时会先用 Timeshift 备份整个系统，可能需要几分钟。如果磁盘空间不足，它会提示并在没有备份的情况下继续。
@@ -45,6 +49,10 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 刚装好 Debian 13 和 GNOME？[Debian 安装后配置指南（西班牙语）](DEBIAN-ES.md) 还会配置 APT、编解码器、Flathub 和应用程序，然后运行同一个安装脚本。
 
 ## 功能
+
+<p align="center">
+  <img src="./.github/shots/desktop.gif" alt="系统菜单、控制中心，以及从浅色切换到深色" width="900">
+</p>
 
 | 部分 | 结果 |
 |---|---|
@@ -60,7 +68,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 | 其他主题化部分 | 登录界面、Flatpak 应用、终端和右上角的音量提示；按空格键预览文件。主题的全部变体都在“优化”中 |
 
 <p align="center">
-  <img src="./.github/shots/settings.png" alt="采用 macOS 27 系统设置外观的 GNOME 设置" width="760">
+  <img src="./.github/shots/settings.gif" alt="在设置中把桌面从浅色切换到深色" width="900">
 </p>
 
 ### Notes
@@ -68,7 +76,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 自带的笔记应用，按 macOS 备忘录的样式重新设计。打开时回到上次的状态，即使意外关闭也一样，从不询问是否保存。支持文件夹、标签、清单、表格、图片、用钢笔、铅笔、马克笔和橡皮绘图、搜索以及 `.txt` 文件。所有内容都保存在你的电脑上。
 
 <p align="center">
-  <img src="./.github/shots/notes.jpg" alt="Notes：笔记列表、清单和表格" width="900">
+  <img src="./.github/shots/notes.gif" alt="写两条笔记，每条各占一个标签页" width="900">
 </p>
 
 ### Chrome
@@ -79,9 +87,17 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> 打开玻璃质感的工具栏：截取矩形、任意形状、窗口或整个屏幕，在截图上绘画，录屏，取色，或复制图片中的文字。截图会立即复制并保存。
 
+<p align="center">
+  <img src="./.github/shots/snip.gif" alt="截取屏幕上的一个矩形，下方是绘画工具" width="900">
+</p>
+
 ### 窗口与布局
 
 <kbd>Super</kbd>+<kbd>Z</kbd> 提供二分、三分、四分等布局，也可以把窗口拖到两侧或角落。<kbd>Super</kbd>+<kbd>Tab</kbd> 把所有窗口铺开在壁纸上，最小化时窗口收进程序坞中的图标。
+
+<p align="center">
+  <img src="./.github/shots/windows.gif" alt="Mission Control：所有窗口铺开在壁纸上" width="900">
+</p>
 
 <details>
 <summary><b>快捷键</b></summary>

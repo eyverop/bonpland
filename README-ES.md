@@ -32,6 +32,10 @@ Abre una terminal en tu escritorio y ejecuta:
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash
 ```
 
+<p align="center">
+  <img src="./.github/shots/install.gif" alt="La línea de instalación escrita en la terminal de Ubuntu y el banner de bonpland" width="760">
+</p>
+
 Pide tu contraseña una vez, muestra su banner y trabaja solo. Al final el equipo se reinicia a los 20 segundos: guarda antes tu trabajo o pulsa <kbd>Ctrl</kbd>+<kbd>C</kbd> para reiniciar más tarde. Si algo falla, dice qué y no reinicia.
 
 La primera vez copia todo el sistema con Timeshift, y eso puede tardar varios minutos. Si en el disco no cabe, lo dice y sigue sin la copia.
@@ -45,6 +49,10 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 Con un Debian 13 y GNOME recién instalado, la [posinstalación de Debian](DEBIAN-ES.md) prepara además APT, códecs, Flathub y aplicaciones, y después ejecuta este mismo instalador.
 
 ## Qué hace
+
+<p align="center">
+  <img src="./.github/shots/desktop.gif" alt="El menú del sistema, el Centro de control y el cambio de claro a oscuro" width="900">
+</p>
 
 | Parte | Lo que queda |
 |---|---|
@@ -60,7 +68,7 @@ Con un Debian 13 y GNOME recién instalado, la [posinstalación de Debian](DEBIA
 | También | Pantalla de inicio de sesión, aplicaciones Flatpak, la terminal y el volumen en la esquina superior derecha; la barra espaciadora previsualiza un archivo. Todas las variantes del tema están en Retoques |
 
 <p align="center">
-  <img src="./.github/shots/settings.png" alt="Configuración de GNOME con el aspecto de Ajustes del Sistema de macOS 27" width="760">
+  <img src="./.github/shots/settings.gif" alt="Configuración cambia el escritorio de claro a oscuro" width="900">
 </p>
 
 ### Notes
@@ -68,7 +76,7 @@ Con un Debian 13 y GNOME recién instalado, la [posinstalación de Debian](DEBIA
 Una aplicación de notas propia, rediseñada al estilo de Notas de macOS. Se abre donde la dejaste, incluso tras un cierre inesperado, y nunca pregunta si quieres guardar. Carpetas, etiquetas, listas de tareas, tablas, imágenes, dibujo con pluma, lápiz, marcador y borrador, búsqueda y archivos `.txt`. Todo se queda en tu equipo.
 
 <p align="center">
-  <img src="./.github/shots/notes.jpg" alt="Notes con una lista de notas, tareas y una tabla" width="900">
+  <img src="./.github/shots/notes.gif" alt="Dos notas escritas, cada una en su pestaña" width="900">
 </p>
 
 ### Chrome
@@ -79,9 +87,17 @@ En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio fi
 
 <kbd>Super</kbd>+<kbd>Mayús</kbd>+<kbd>S</kbd> abre una barra de vidrio: recorta un rectángulo, una forma libre, una ventana o la pantalla, dibuja encima, graba, toma un color o copia el texto de una imagen. Cada recorte se copia y se guarda al momento.
 
+<p align="center">
+  <img src="./.github/shots/snip.gif" alt="Recorte de un rectángulo de la pantalla, con las herramientas de dibujo debajo" width="900">
+</p>
+
 ### Ventanas y diseños
 
 <kbd>Super</kbd>+<kbd>Z</kbd> ofrece mitades, tercios, cuartos y más; también puedes arrastrar una ventana a un lado o a una esquina. <kbd>Super</kbd>+<kbd>Tab</kbd> reparte todas las ventanas sobre el fondo, y al minimizar entran en su icono del dock.
+
+<p align="center">
+  <img src="./.github/shots/windows.gif" alt="Mission Control: todas las ventanas repartidas sobre el fondo" width="900">
+</p>
 
 <details>
 <summary><b>Atajos</b></summary>
