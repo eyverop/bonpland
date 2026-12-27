@@ -100,7 +100,7 @@ export function Drawing({ onClose, onInsert }: { onClose(): void; onInsert(image
             <button className="button primary" disabled={busy || !strokes.length} onClick={insert}>{t("Done")}</button>}
         </header>
         {error && <p className="sheet-error" role="alert">{error}</p>}
-        <canvas width="1280" height="800" aria-label={t("Drawing")}
+        <canvas ref={canvas} width="1280" height="800" aria-label={t("Drawing")}
           onPointerDown={(e) => {
             if (busy || active.current || e.button !== 0) return;
             setDiscard(false);

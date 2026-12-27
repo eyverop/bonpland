@@ -85,7 +85,7 @@ export function Strip({ tabs, active, insets, wide, canBack, canForward, onSideb
       <button className="icon-button nav-tool" title={t("Forward (Alt+Right)")} disabled={!canForward} onClick={() => onStep(1)}>
         <ChevronRight size={17} />
       </button>
-      <button className="icon-button nav-tool" title={t("New note (Ctrl+N)")} onClick={onNewNote}>
+      <button className="icon-button nav-tool compose-tool" title={t("New note (Ctrl+N)")} onClick={onNewNote}>
         <PenSquare size={15} />
       </button>
       <div className="tabs" role="tablist" ref={list}>

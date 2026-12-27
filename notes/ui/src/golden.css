@@ -49,7 +49,7 @@
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline-color: var(--accent);
 }
 
 /* ------------------------------------------------------- top of the window */
@@ -132,7 +132,7 @@
   }
 
   /* The window moves from the head of the sidebar, between its buttons. */
-  .has-side .handle {
+  .has-side.single .handle {
     position: absolute;
     top: 0;
     left: var(--inset-left);
@@ -167,6 +167,49 @@
 
   .has-side.single .is-gallery:not(.gallery-open) .list-head {
     padding-right: max(14px, var(--inset-right));
+  }
+}
+
+.has-side .strip > .compose-tool {
+  display: none; /* the reader and the list have their own */
+}
+
+.window .workspace:not(.gallery-open) .inspector,
+.window .workspace.gallery-open .inspector {
+  top: calc(var(--top) + 54px);
+}
+
+@media (min-width: 901px) and (max-width: 1100px) {
+  .window {
+    --side: 214px;
+  }
+
+  .window.no-sidebar {
+    --side: 0px;
+  }
+
+  .workspace,
+  .workspace.with-inspector:not(.gallery-open) {
+    grid-template-columns: var(--side) 252px minmax(0, 1fr);
+  }
+
+  .workspace.is-library {
+    grid-template-columns: var(--side) minmax(0, 1fr);
+  }
+
+  .workspace.is-gallery {
+    grid-template-columns: var(--side) minmax(0, 1fr) 0;
+  }
+
+  .workspace.is-gallery.gallery-open,
+  .workspace.is-gallery.gallery-open.with-inspector {
+    grid-template-columns: var(--side) 0 minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .head-sidebar {
+    display: none; /* there is no room for the sidebar to show */
   }
 }
 
