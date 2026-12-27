@@ -144,6 +144,11 @@ if [[ $PHASE == mac ]]; then # the menus, their hover and the dock, dark and lig
   gsettings set org.gnome.desktop.interface color-scheme default; sleep 6; tidy; shot light-windows; click 108 19; sleep 2; tidy; shot light-menu-app
   kill "$shell"; exit 0
 fi
+if [[ $PHASE == film-menu ]]; then # the pointer goes down the menu
+  boot shell; tidy; warm; tidy; focus nautilus; point 960 900; sleep 1; click 100 12; sleep 2; tidy; shot menu-hover-0
+  n=1; for y in 64 89 114 148; do point 190 "$y"; sleep 1; tidy; shot "menu-hover-$n"; n=$((n+1)); done
+  kill "$shell"; exit 0
+fi
 if [[ $PHASE == film-dock ]]; then
   boot shell; tidy
   for x in $(seq 540 6 1380); do point "$x" 1048; sleep 0.15; shot "dock-$(printf %04d "$x")" >/dev/null; done
