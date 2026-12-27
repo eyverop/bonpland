@@ -137,6 +137,13 @@ if [[ $PHASE == film-@(stills|wide) ]]; then
   ev "Main.panel.statusArea.quickSettings.menu.open()" >/dev/null; sleep 2; tidy; shot light-quick
   kill "$shell"; exit 0
 fi
+if [[ $PHASE == mac ]]; then # the menus, their hover and the dock, dark and light
+  boot shell; tidy; shot desktop; warm; tidy; focus nautilus; ev 'Main.panel._leftBox.get_children().map(c => [c.get_transformed_position()[0], c.width, c.visible].join(",")).join(" ")'
+  point 150 19; sleep 1; shot hover; click 108 19; sleep 2; tidy; shot menu-app; point 190 120; sleep 1; shot menu-app-hover; key 0xff1b 1; key 0xff1b 0; sleep 1
+  for a in KiwiMenuButton dateMenu quickSettings; do ev "Main.panel.statusArea['$a'].menu.open()" >/dev/null; sleep 2; tidy; shot "menu-$a"; ev "Main.panel.statusArea['$a'].menu.close()" >/dev/null; sleep 1; done
+  gsettings set org.gnome.desktop.interface color-scheme default; sleep 6; tidy; shot light-windows; click 108 19; sleep 2; tidy; shot light-menu-app
+  kill "$shell"; exit 0
+fi
 if [[ $PHASE == film-dock ]]; then
   boot shell; tidy
   for x in $(seq 540 6 1380); do point "$x" 1048; sleep 0.15; shot "dock-$(printf %04d "$x")" >/dev/null; done
