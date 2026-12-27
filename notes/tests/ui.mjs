@@ -158,7 +158,8 @@ try {
     writeFileSync(path, "first\r\nsecond\r\n");
     writeFileSync(join(home, "choose_open.json"), JSON.stringify([path]));
     await press("Control", "o");
-    await soon(async () => assert.equal(await text(".tab.on"), "todo.txt"));
+    await soon(async () => assert.equal(await page.$eval("textarea:focus", (box) => box.value), "first\nsecond\n")); // the tab comes before the text
+    assert.equal(await text(".tab.on"), "todo.txt");
     await page.keyboard.type("zero ");
     await wait(450);
     assert.ok(await page.$(".tab.on.dirty"));
