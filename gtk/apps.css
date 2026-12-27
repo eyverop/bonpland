@@ -57,9 +57,11 @@ window#NautilusFileChooser .nautilus-list-view.nautilus-list-view listview.view.
 window.nautilus-window .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop label,
 window.nautilus-file-chooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop label,
 window#NautilusFileChooser .nautilus-list-view.nautilus-list-view listview.view.view > row.activatable:selected:backdrop label { color: @bp_fg; }
-#NautilusQueryEditor { border-radius: 999px; min-height: 34px; padding: 0 8px; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
+/* Search: an identifier up to Files 49, a class after it. Hidden, it still sets the height of the bar. */
+#NautilusQueryEditor, .nautilus-query-editor.nautilus-query-editor.nautilus-query-editor { border-radius: 999px; min-height: 34px; padding: 0 8px; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
 #NautilusQueryEditor:focus-within { outline: 3px solid alpha(@accent_bg_color, 0.55); outline-offset: 0; }
-#NautilusQueryEditor > text, #NautilusQueryEditor entry, #NautilusQueryEditor text { background: none; box-shadow: none; outline: none; }
+headerbar .nautilus-query-editor > menubutton > button:not(.close):not(.minimize):not(.maximize):not(.suggested-action):not(.destructive-action) { margin: 0; background-color: transparent; box-shadow: none; }
+#NautilusQueryEditor > text, #NautilusQueryEditor entry, #NautilusQueryEditor text, .nautilus-query-editor.nautilus-query-editor > text { background: none; box-shadow: none; outline: none; }
 .floating-bar label, .floating-bar:backdrop label { color: @bp_fg; }
 .floating-bar, .floating-bar:backdrop { margin: 8px; color: @bp_fg; border-radius: 999px; padding: 3px 10px; background-color: @bp_glass; box-shadow: 0 1px 8px @bp_shadow, inset 0 0 0 1px @bp_rim; }
 
