@@ -4,6 +4,13 @@ set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
 here=$(cd "$(dirname "$0")" && pwd)
 if [[ ${1:-} == setup ]]; then
+  if grep -q '^ID=debian' /etc/os-release; then
+    apt-get update -qq; apt-get install -y -qq --no-install-recommends sudo ca-certificates curl dconf-cli systemd-sysv libpam-systemd dbus-user-session gnome-shell gnome-session gdm3 \
+      libgl1-mesa-dri libegl1 xwayland librsvg2-common fontconfig nautilus gnome-text-editor gnome-calculator gnome-calendar gnome-system-monitor gnome-control-center loupe totem shotwell firefox-esr \
+      ptyxis fonts-noto-color-emoji xdg-user-dirs adwaita-icon-theme gir1.2-gtk-4.0 gir1.2-adw-1 lsb-release xdg-desktop-portal-gnome mutter-common-bin gnome-sushi procps >/dev/null || exit 1
+    df -h / | tail -1; systemctl mask gdm gdm3
+    useradd -m -s /bin/bash tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester; exit 0
+  fi
   bash "$here/run.sh" setup || exit 1
   for p in ubuntu-wallpapers yaru-theme-icon yaru-theme-gtk fonts-ubuntu fonts-noto-color-emoji ubuntu-settings gnome-text-editor ptyxis gnome-calculator xdg-user-dirs adwaita-icon-theme gnome-shell-ubuntu-extensions mutter-common-bin gnome-control-center gnome-sushi loupe gir1.2-adw-1 lsb-release xdg-desktop-portal-gnome; do
     apt-get install -y -qq --no-install-recommends "$p" >/dev/null 2>&1 || echo "no $p"
@@ -203,6 +210,23 @@ if [[ $PHASE == film-search ]]; then
   kill "$shell"; exit 0
 fi
 
+if [[ $PHASE == survey ]]; then
+  . /etc/os-release; echo "$PRETTY_NAME, $(gnome-shell --version)"
+  mkdir -p ~/Desktop; boot shell; session
+  ev 'Main.extensionManager.getUuids().map(u => [u, Main.extensionManager.lookup(u).state, Main.extensionManager.lookup(u).error || ""].join("=")).join("  ")'
+  ps -o rss= -p "$shell"; free -m | head -2
+  shot desktop; windows; shot windows; click 100 12; sleep 2; shot menu-app; key 0xff1b 1; key 0xff1b 0; sleep 1
+  click 700 900 3; sleep 2; shot context; key 0xff1b 1; key 0xff1b 0; sleep 1
+  click 700 60 3; sleep 2; shot context-desktop; key 0xff1b 1; key 0xff1b 0; sleep 1
+  ev 'Main.overview.show()'; sleep 3; shot overview; ev 'Main.overview.showApps()'; sleep 3; shot apps; ev 'Main.overview.hide()'; sleep 2
+  key 0xffe9 1; key 0xff09 1; key 0xff09 0; sleep 2; shot switcher; key 0xffe9 0; sleep 2
+  gdbus call --session -d org.freedesktop.Notifications -o /org/freedesktop/Notifications -m org.freedesktop.Notifications.Notify Terminal 0 utilities-terminal "Bonpland" "The install has finished." '[]' '{}' 5000; sleep 1.5; shot notification; sleep 6
+  ev "Main.osdWindowManager.showAll ? Main.osdWindowManager.showAll(new imports.gi.Gio.ThemedIcon({name: 'audio-volume-high-symbolic'}), null, 0.6, 1) : Main.osdWindowManager.show(-1, new imports.gi.Gio.ThemedIcon({name: 'audio-volume-high-symbolic'}), null, 0.6, 1)"; sleep 0.5; shot osd; sleep 3
+  closeall; open control-center 300 100 1100 760 gnome-control-center; shot settings; closeall
+  open calculator 300 100 400 600 gnome-calculator; open text-editor 800 150 800 600 gnome-text-editor; shot apps-open; closeall
+  ev 'Main.screenShield ? Main.screenShield.lock(false) : "no shield"'; sleep 4; shot lock
+  kill "$shell"; exit 0
+fi
 if [[ $PHASE == macos ]]; then
   mkdir -p ~/Desktop
   boot shell; session; date +%T; scheme; date +%T; ev 'Main.extensionManager.getUuids().map(u => u + "=" + Main.extensionManager.lookup(u).state).join(" ")'
