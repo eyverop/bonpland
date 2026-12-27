@@ -1140,6 +1140,10 @@ unblur-in-overview=false
 blur=$( (( shell >= 45 )) && echo false || echo true)
 style-components=0
 
+# From GNOME 46 the lock screen has its own style, on the wallpaper as it is.
+[org/gnome/shell/extensions/blur-my-shell/lockscreen]
+blur=$( (( shell >= 46 )) && echo false || echo true)
+
 [org/gnome/shell/extensions/blur-my-shell/appfolder]
 blur=true
 customize=true

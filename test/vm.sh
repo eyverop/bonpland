@@ -89,7 +89,8 @@ case "$1" in
 ubuntu)
   credentials
   image="ubuntu-$UBUNTU-server-cloudimg-amd64.img"
-  base="https://cloud-images.ubuntu.com/releases/$UBUNTU/release"
+  case $UBUNTU in 24.04) name=noble ;; 25.10) name=questing ;; 26.04) name=resolute ;; *) name=stonking ;; esac
+  base="https://cloud-images.ubuntu.com/releases/$name/release"
   curl -fsSL --retry 4 "$base/SHA256SUMS" > /tmp/sums
   curl -fsSL --retry 4 "$base/$image" -o "/tmp/$image"
   (cd /tmp; grep -F " *$image" sums | sha256sum -c -) | tee out/image.log

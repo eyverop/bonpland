@@ -108,6 +108,16 @@ def files():
     # GTK 4 does not tell accessibility what its menus have: there, the keyboard chooses the last but one, where extensions go.
     old = ' 42.' in subprocess.run(['gnome-shell', '--version'], capture_output=True, text=True).stdout
 
+    def wheel():
+        count = lambda: ev('global.get_window_actors().length')
+        before = count()
+        button(True, 2); button(False, 2); time.sleep(4)
+        check('the wheel does not open the file under it', count() == before)
+        for _ in range(2): button(True); button(False)
+        until('and a double click does', lambda: count() > before)
+        time.sleep(1); ev('global.display.focus_window.delete(global.get_current_time())')
+        until('the text is closed', lambda: count() == before)
+
     def menu(name):
         subprocess.Popen(['nautilus', '--select', str(folder / name)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         until(f'Files shows {name}', lambda: ev("!!global.display.focus_window && /nautilus/i.test(global.display.focus_window.get_wm_class() ?? '')")); time.sleep(3)
@@ -115,7 +125,9 @@ def files():
         box = next((b for b in boxes if b.width > 0 and b.height > 0), None); print('    ', name, 'is at', [(b.x, b.y, b.width, b.height) for b in boxes])
         if box:
             left, top = ev('(() => { const r = global.display.focus_window.get_frame_rect(); return [r.x, r.y]; })()')
-            move(left + box.x + box.width / 2, top + box.y + box.height / 2); button(True, 3); button(False, 3)
+            move(left + box.x + box.width / 2, top + box.y + box.height / 2)
+            if vm and name == 'text.txt': wheel()
+            button(True, 3); button(False, 3)
         elif not old: key(SHIFT, F10) # 26.10 does not tell where the icons are
         time.sleep(1.5); shot('files-' + name.replace(' ', '-'))
         if not old: key(UP); key(UP); time.sleep(0.3); shot('files-chosen-' + name.replace(' ', '-')); return key(ENTER)

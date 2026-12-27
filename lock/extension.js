@@ -1,5 +1,7 @@
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {MonitorConstraint} from 'resource:///org/gnome/shell/ui/layout.js';
@@ -25,6 +27,8 @@ export default class LockStyle extends Extension {
     layer.add_constraint(new MonitorConstraint({primary: true}));
     const heading = new St.Widget({
       layout_manager: new Clutter.BoxLayout({orientation: Clutter.Orientation.VERTICAL}),
+      x_expand: true, // without them the layout ignores the alignment and centers it
+      y_expand: true,
       x_align: Clutter.ActorAlign.CENTER,
       y_align: Clutter.ActorAlign.START,
       style_class: 'bonpland-lock-heading',
@@ -41,6 +45,12 @@ export default class LockStyle extends Extension {
     }
 
     const profile = new UserWidget(dialog._user, Clutter.Orientation.VERTICAL);
+    const laters = global.compositor.get_laters();
+    let later = 0;
+    layer.connect('destroy', () => {
+      if (later)
+        laters.remove(later);
+    });
     this._parts = {dialog, layer, profile};
     dialog.connectObject('destroy', () => { this._parts = null; }, layer);
     dialog.insert_child_above(layer, dialog._backgroundGroup);
@@ -48,25 +58,31 @@ export default class LockStyle extends Extension {
     clock.insert_child_at_index(profile, 0);
 
     const position = () => {
+      later = 0;
       // Keep the usual layout if large text, a small monitor or notifications
       // leave too little space. Never clip or replace a password entry.
       const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
       const free = monitor.height - (dialog._notificationsBox?.height ?? 0);
       const y = free - stack.height - 52 * scale;
-      const fits = y > heading.height + 40 * scale && monitor.width > heading.width;
+      // Each layout has its own height: the margin keeps them from taking turns.
+      const margin = layer.visible ? 40 : 200;
+      const fits = y > heading.height + margin * scale && monitor.width > heading.width;
       layer.visible = fits;
       profile.visible = fits;
       clock._time.visible = clock._date.visible = !fits;
       stack.translation_y = fits ? Math.max(0, y - stack.y) : 0;
+      return GLib.SOURCE_REMOVE;
     };
+    // Not while Shell is still allocating: the sizes are half done, and what is shown then does not get a place.
+    const queue = () => { later ||= laters.add(Meta.LaterType.BEFORE_REDRAW, position); };
     for (const actor of [stack, monitor, heading, dialog._notificationsBox])
-      actor?.connectObject('notify::allocation', position, layer);
+      actor?.connectObject('notify::allocation', queue, layer);
 
     // Remove only the blur on the actual wallpaper. The translucent layer
     // keeps the text legible on the light wallpaper, also on software rendering.
     for (const child of dialog._backgroundGroup.get_children())
       child.get_effect('blur')?.set_enabled(false);
-    position();
+    queue();
   }
 
   disable() {

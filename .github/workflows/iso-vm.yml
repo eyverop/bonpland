@@ -67,7 +67,7 @@ jobs:
     needs: native
     strategy:
       fail-fast: false
-      matrix: { version: ['24.04', '26.04'] }
+      matrix: { version: ['24.04', '25.10', '26.04', '26.10'] }
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

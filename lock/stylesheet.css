@@ -1,7 +1,5 @@
 .bonpland-lock-background {
-  background-gradient-direction: vertical;
-  background-gradient-start: rgba(9, 9, 16, 0.32);
-  background-gradient-end: rgba(8, 8, 15, 0.46);
+  background-color: rgba(9, 9, 16, 0.4);
 }
 .bonpland-lock-heading {
   padding-top: 90px;
@@ -39,3 +37,4 @@
 }
 .unlock-dialog.bonpland-lock StEntry:focus { border-color: rgba(255, 255, 255, 0.8); }
 .unlock-dialog.bonpland-lock StEntry StLabel.hint-text { color: rgba(255, 255, 255, 0.86); }
+.unlock-dialog.bonpland-lock .login-dialog-message { color: white; font-size: 14px; }
