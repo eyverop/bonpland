@@ -1,0 +1,46 @@
+// Writes what was typed a moment later, never more than one write at a time. Nothing leaves the list until it is on the disk.
+type Job = () => Promise<unknown>;
+
+export class Saver {
+  private jobs = new Map<string, Job>();
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private running: Promise<void> = Promise.resolve();
+  private wait = 200;
+  constructor(private onError: (error: unknown | null) => void) {}
+
+  later(key: string, job: Job) {
+    this.jobs.set(key, job);
+    this.timer ??= setTimeout(() => this.flush(), this.wait);
+  }
+
+  has(key: string) {
+    return this.jobs.has(key);
+  }
+
+  drop(key: string) {
+    this.jobs.delete(key);
+  }
+
+  flush(): Promise<void> {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    return (this.running = this.running.then(() => this.drain()));
+  }
+
+  private async drain() {
+    const start = performance.now();
+    for (const [key, job] of [...this.jobs]) {
+      this.jobs.delete(key);
+      try {
+        await job();
+        this.onError(null);
+      } catch (error) {
+        if (!this.jobs.has(key)) this.jobs.set(key, job);
+        this.onError(error);
+      }
+    }
+    // A very long note takes longer to write: leave time for typing in between.
+    this.wait = Math.min(3000, Math.max(200, (performance.now() - start) * 3));
+    if (this.jobs.size) this.timer ??= setTimeout(() => this.flush(), 2000);
+  }
+}
