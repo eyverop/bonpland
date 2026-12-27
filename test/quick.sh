@@ -28,4 +28,17 @@ ls ~/.themes; mkdir -p ~/.themes/MacTahoe-Light/gnome-shell
 eval "$(sed -n "/cat >> .*MacTahoe-Light/,/^CSS/p" /repo/install.sh)"
 settings | dconf load /; enable_extensions "${extensions[@]}"; say installed
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
+if [[ -e /variant ]]; then # how often does GNOME Shell not finish starting?
+  v=$(</variant); [[ $v != *w* ]] || dconf reset -f /org/gnome/desktop/background/
+  [[ $v != *n* ]] || gsettings set org.gnome.shell enabled-extensions "['user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'bonpland@eyverop']"
+  [[ $v != *c* ]] || gsettings set org.gnome.shell enabled-extensions "['user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'bonpland@eyverop', 'clipboard-indicator@tudmotu.com']"
+  stuck=0
+  for n in $(seq 14); do
+    gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/tmp/boot.log 2>&1 & pid=$!
+    for _ in $(seq 24); do sleep 0.5; grep -q "GNOME Shell started" /tmp/boot.log && break; done
+    grep -q "GNOME Shell started" /tmp/boot.log || { stuck=$((stuck + 1)); gdbus call --session --timeout 5 -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval 'Main.layoutManager._startingUp' || true; }
+    kill $pid; wait $pid || true
+  done
+  echo "BOOTS $v stuck $stuck of 14"; exit
+fi
 bash /repo/test/windows.sh; say tested
