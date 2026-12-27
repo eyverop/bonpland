@@ -17,7 +17,7 @@ if [[ $EUID == 0 ]]; then
   for _ in $(seq 30); do [[ -S $bus/bus ]] && break; sleep 1; done
   exec sudo -u tester -H env -u SUDO_USER PHASE="$PHASE" XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/shots.sh"
 fi
-SCALE=${SCALE:-2}; [[ $PHASE != film-* ]] || SCALE=4; [[ $PHASE != film-lamp ]] || SCALE=2
+SCALE=${SCALE:-2}; [[ $PHASE != film-* ]] || SCALE=4; [[ $PHASE != film-@(lamp|dock|wide) ]] || SCALE=2
 cd ~; xdg-user-dirs-update; echo "PS1='~ \$ '" >> .bashrc
 mkdir -p Documents/{Invoices,Notes,Photos} Downloads Pictures; echo 'Lake Tahoe was first mapped as Lake Bonpland.' > Documents/notes.txt; cp /usr/share/backgrounds/*.{png,jpg,webp} Pictures/ 2>/dev/null
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
@@ -121,7 +121,7 @@ if [[ $PHASE == proposal ]]; then # what would bring it closer to macOS
   kill "$shell"; exit 0
 fi
 
-if [[ $PHASE == film-stills ]]; then
+if [[ $PHASE == film-@(stills|wide) ]]; then
   boot shell; tidy; shot desktop; where Main.panel; where Main.panel._leftBox; where Main.panel._rightBox
   warm; tidy; focus ptyxis; typed 'lsb_release -ds' enter; tidy; shot windows; alone win-terminal
   focus nautilus; tidy; shot files; alone win-files
@@ -138,7 +138,7 @@ if [[ $PHASE == film-stills ]]; then
 fi
 if [[ $PHASE == film-dock ]]; then
   boot shell; tidy
-  for x in $(seq 560 12 1364); do point "$x" 1040; sleep 0.5; shot "dock-$(printf %04d "$x")" >/dev/null; done
+  for x in $(seq 540 6 1380); do point "$x" 1048; sleep 0.15; shot "dock-$(printf %04d "$x")" >/dev/null; done
   kill "$shell"
   python3 - <<'PY2'
 import glob, os, gi
@@ -146,16 +146,17 @@ gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import GdkPixbuf
 for f in sorted(glob.glob('/out/dock-*.png')):
     p = GdkPixbuf.Pixbuf.new_from_file(f)
-    p.new_subpixbuf(1920, 3400, 3840, 920).savev(f[:-3] + 'jpeg', 'jpeg', ['quality'], ['95'])
+    p.new_subpixbuf(0, 1660, 3840, 500).savev(f[:-3] + 'jpeg', 'jpeg', ['quality'], ['96'])
     os.remove(f)
 PY2
   exit 0
 fi
 if [[ $PHASE == film-lamp ]]; then
   boot shell; warm; ev "global.get_window_actors().map(a => a.meta_window).filter(w => (w.get_wm_class() || '').toLowerCase().includes('ptyxis')).forEach(w => w.delete(0))"; sleep 2; focus nautilus; tidy; shot lamp-000
-  ev 'imports.gi.St.Settings.get().slow_down_factor = 120'
+  dir=~/.local/share/gnome-shell/extensions/compiz-alike-magic-lamp-effect@hermes83.github.com/schemas; schema=$(grep -oh 'schema id="[^"]*' $dir/*.xml | head -1 | cut -d'"' -f2)
+  gsettings --schemadir $dir list-recursively "$schema"; gsettings --schemadir $dir set "$schema" duration 70000; gsettings --schemadir $dir get "$schema" duration
   ev "global.get_window_actors().map(a => a.meta_window).find(w => (w.get_wm_class() || '').toLowerCase().includes('nautilus')).minimize()"
-  for i in $(seq 100 219); do shot "lamp-$i" >/dev/null; echo "lamp-$i $(date +%s.%N)"; done
+  for i in $(seq 100 190); do shot "lamp-$i" >/dev/null; echo "lamp-$i $(date +%s.%N)"; done
   kill "$shell"; exit 0
 fi
 if [[ $PHASE == film-search ]]; then

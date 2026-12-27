@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { include: [ { version: '26.04', phase: film-before }, { version: '26.04', phase: film-stills }, { version: '26.04', phase: film-dock }, { version: '26.04', phase: film-lamp }, { version: '26.04', phase: film-search }, { version: '22.04', phase: macos }, { version: '24.04', phase: macos } ] }
+      matrix: { include: [ { version: '26.04', phase: film-dock }, { version: '26.04', phase: film-lamp }, { version: '26.04', phase: film-wide } ] }
     steps:
       - uses: actions/checkout@v4
       - run: |
