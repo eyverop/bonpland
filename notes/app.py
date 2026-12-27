@@ -23,12 +23,14 @@ from store import NotesError, Store  # noqa: E402
 ID = 'top.eyver.bonpland.Notes'
 HERE = Path(__file__).resolve().parent
 PAGE = 'bonpland-notes://app/'
-STRIP = 38  # the height of the top of the page, --strip in style.css
+STRIP = 52  # the height of the top of the page, --strip in style.css
 MENU = {getattr(WebKit.ContextMenuAction, name) for name in ('CUT', 'COPY', 'PASTE', 'PASTE_AS_PLAIN_TEXT', 'DELETE', 'SELECT_ALL', 'INSERT_EMOJI', 'SPELLING_GUESS', 'NO_GUESSES_FOUND', 'IGNORE_SPELLING', 'LEARN_SPELLING')}
 CSS = '''
 window.notes { background: #ffffff; }
 window.notes.dark { background: #1f1f21; }
 window.notes > overlay { border-radius: inherit; }
+window.notes.csd { border-radius: 26px; }
+window.notes.maximized, window.notes.fullscreen, window.notes.tiled, window.notes.tiled-left, window.notes.tiled-right { border-radius: 0; }
 window.notes headerbar { min-height: 0; padding: 0; margin: 0; background: none; border: none; box-shadow: none; }
 '''
 

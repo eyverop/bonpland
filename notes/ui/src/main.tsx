@@ -65,7 +65,7 @@ import { FileView, type FileHandle } from "./textfile";
 import type { About, Attachment, Block, Bootstrap, Folder, NoteDetail, NotePage, NoteRow, Place, SavedSearch, Session, Settings, Sort, Tab, TextFile, View } from "./types";
 import { welcome } from "./welcome";
 import "./style.css";
-import "./golden.css";
+import "./golden.css"; // the Golden Gate look, over the structure of style.css
 
 type Start = {
   new: boolean;
@@ -792,7 +792,7 @@ function App({ start }: { start: Start }) {
             </button>
           </div>
         )}
-        <button className="icon-button" title={t("Find")} onClick={() => run(gallery ? "palette" : "find")}>
+        <button className="icon-button" title={t("Find")} onClick={() => run(gallery || (current && window.innerWidth <= 640) ? "palette" : "find")}>
           <Search size={17} />
         </button>
       </div>
@@ -843,11 +843,12 @@ function App({ start }: { start: Start }) {
   };
 
   return (
-    <div className={`window ${sidebar ? "" : "no-sidebar"} ${sidebar && !active.file && tabs.length === 1 && insets.left <= 110 && insets.right <= 10 && !isLibrary && !gallery ? "unified" : ""}`}>
+    <div className={`window ${sidebar ? "" : "no-sidebar"} ${sidebar && !active.file ? "has-side" : ""} ${tabs.length === 1 ? "single" : ""}`} style={{ "--inset-left": `${insets.left}px`, "--inset-right": `${insets.right}px` } as React.CSSProperties}>
       <Strip
         tabs={tabs.map((tab) => ({ tab, title: tabTitle(tab) }))}
         active={active.id}
         insets={insets}
+        wide={sidebar && !active.file}
         canBack={!active.file && active.at > 0}
         canForward={!active.file && active.at < active.places.length - 1}
         onSidebar={() => run("sidebar")}
@@ -895,7 +896,6 @@ function App({ start }: { start: Start }) {
             view={view}
             saved={saved}
             onSelect={select}
-            onPalette={() => run("palette")}
             onAdd={(event) =>
               openMenu(event, [
                 { label: t("New folder"), icon: <FolderPlus size={14} />, run: () => run("new-folder") },
@@ -927,29 +927,30 @@ function App({ start }: { start: Start }) {
                     </span>
                   </div>
                   <div className="list-tools">
-                    <button className={`icon-button ${sidebar ? "compact-only" : ""}`} title={t("Go to anything (Ctrl+K)")} onClick={() => run("palette")}>
-                      <CommandIcon size={15} />
-                    </button>
                     {view.kind === "deleted" && list.total > 0 && (
                       <button className="button small danger-text" onClick={() => setPanel({ kind: "empty" })}>
                         {t("Empty Trash")}
                       </button>
                     )}
-                    <button className="icon-button view-style" title={settings.listStyle === "list" ? t("View as gallery") : t("View as list")} onClick={() => updateSetting({ listStyle: settings.listStyle === "list" ? "gallery" : "list" })}>
-                      {settings.listStyle === "list" ? <LayoutGrid size={15} /> : <LayoutList size={15} />}
-                    </button>
                     <button
-                      className="icon-button"
+                      className="icon-button list-more"
                       title={t("Sort")}
                       onClick={(event) =>
                         openMenu(
                           event,
-                          ([["modified", "Date Edited"], ["created", "Date Created"], ["title", "Title"]] as [Sort, string][]).map(([value, label]) => ({ label: t(label), icon: <span className="tick">{sort === value ? "✓" : ""}</span>, run: () => setSort(value) })),
+                          [
+                            ...([["modified", "Date Edited"], ["created", "Date Created"], ["title", "Title"]] as [Sort, string][]).map(([value, label]) => ({ label: t(label), icon: <span className="tick">{sort === value ? "✓" : ""}</span>, run: () => setSort(value) })),
+                            "line",
+                            settings.listStyle === "list"
+                              ? { label: t("View as gallery"), icon: <LayoutGrid size={14} />, run: () => updateSetting({ listStyle: "gallery" }) }
+                              : { label: t("View as list"), icon: <LayoutList size={14} />, run: () => updateSetting({ listStyle: "list" }) },
+                            { label: t("Go to anything (Ctrl+K)"), icon: <CommandIcon size={14} />, run: () => run("palette") },
+                          ],
                           below(event),
                         )
                       }
                     >
-                      <MoreHorizontal size={19} />
+                      <MoreHorizontal size={18} />
                     </button>
                     <button className="icon-button list-compose" title={t("New note (Ctrl+N)")} onClick={() => newNote()}>
                       <PenSquare size={15} />

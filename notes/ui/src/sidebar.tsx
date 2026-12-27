@@ -6,7 +6,6 @@ import {
   ChevronRight,
   CircleCheck,
   Clock,
-  Command,
   Folder as FolderIcon,
   FolderCog,
   LayoutGrid,
@@ -26,7 +25,6 @@ type Props = {
   view: View;
   saved: SavedSearch[];
   onSelect(view: View, event?: React.MouseEvent): void;
-  onPalette(): void;
   onAdd(event: React.MouseEvent): void;
   onFolderMenu(folder: Folder, event: React.MouseEvent): void;
   onDeleteSaved(search: SavedSearch): void;
@@ -36,7 +34,7 @@ export function sameView(a: View, b: View) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-export function Sidebar({ data, view, saved, onSelect, onPalette, onAdd, onFolderMenu, onDeleteSaved }: Props) {
+export function Sidebar({ data, view, saved, onSelect, onAdd, onFolderMenu, onDeleteSaved }: Props) {
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
   const roots = useMemo(() => buildTree(data.folders), [data.folders]);
   const smart = data.folders.filter((folder) => folder.kind === "smart");
@@ -57,15 +55,7 @@ export function Sidebar({ data, view, saved, onSelect, onPalette, onAdd, onFolde
 
   return (
     <nav className="sidebar" aria-label={t("Folders")}>
-      <header className="side-head">
-        <span className="brand">
-          <span className="brand-mark" aria-hidden />
-          Notes
-        </span>
-        <button className="icon-button" title={t("Go to anything (Ctrl+K)")} onClick={onPalette}>
-          <Command size={14} />
-        </button>
-      </header>
+      <header className="side-head" /> {/* room for the window buttons */}
       <div className="side-scroll">
         <div className="side-group">
           {row({ kind: "library" }, <LayoutGrid size={15} />, "Library")}
