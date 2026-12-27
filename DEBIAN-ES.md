@@ -1,6 +1,6 @@
 # Debian 13 con el escritorio Mac de Bonpland
 
-El script [debian-gnome.py](debian-gnome.py) prepara el sistema y ejecuta el [instalador original](install.sh) de esta misma copia de Bonpland. MacTahoe, SF Pro, SF Mono, el fondo, los botones de ventana, los menús, los favoritos, el dock y Alt+Tab siguen bajo el control de Bonpland.
+El script [debian-gnome.py](debian-gnome.py) prepara el sistema y ejecuta el [instalador original](install.sh) de esta misma copia de Bonpland. El aspecto Golden Gate (MacTahoe, SF Pro, SF Mono, el fondo, los botones de ventana, los menús, el dock, Alt+Tab y Notes) lo pone Bonpland. Como en Ubuntu, en amd64 también instala Google Chrome y lo deja como navegador predeterminado; para conservar el tuyo, antepón `BONPLAND_SKIP_CHROME=1` a la orden.
 
 ## Después de instalar la ISO
 
