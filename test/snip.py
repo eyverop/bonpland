@@ -124,15 +124,17 @@ ev(f"Main.uiGroup.add_child(new imports.gi.St.Label({{name: 'scene', x: {X + 100
 env = dict(os.environ, WAYLAND_DISPLAY='wayland-0', GDK_DEBUG='no-portals', GTK_A11Y='none')
 window = subprocess.Popen([sys.executable, '-c', """
 import gi; gi.require_version('Gtk', '4.0')
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import Gdk, Gio, GLib, Gtk
 Gtk.init(); css = Gtk.CssProvider(); css.load_from_data(b'window { background: #28a03c; }', -1) if Gtk.get_minor_version() < 12 else css.load_from_string('window { background: #28a03c; }')
 Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 900)
 for title in 'below', 'above':
     w = Gtk.Window(title=title, default_width=420, default_height=300); w.present()
-GLib.MainLoop().run()"""], env=env)
-until('windows open', "global.get_window_actors().filter(a => ['below', 'above'].includes(a.meta_window.title)).length === 2", 40); time.sleep(1.5)
+icons = Gtk.Application(application_id='com.desktop.ding', flags=Gio.ApplicationFlags.NON_UNIQUE) # as the desktop icons start: not yet out of the taskbar
+icons.connect('activate', lambda app: Gtk.ApplicationWindow(application=app, title='icons', default_width=120, default_height=80).present())
+icons.run()"""], env=env)
+until('windows open', "global.get_window_actors().filter(a => ['below', 'above', 'icons'].includes(a.meta_window.title)).length === 3", 40); time.sleep(1.5)
 ev(f"""const w = t => global.get_window_actors().map(a => a.meta_window).find(w => w.title === t);
-  w('below').move_frame(true, {X + 800}, 200); w('above').move_frame(true, {X + 1000}, 350)"""); time.sleep(1)
+  w('below').move_frame(true, {X + 800}, 200); w('above').move_frame(true, {X + 1000}, 350); w('icons').move_frame(true, {X + 1450}, 780)"""); time.sleep(1)
 S = 1
 
 # Opening it, five times, until it is painted.

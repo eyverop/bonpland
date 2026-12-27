@@ -28,7 +28,7 @@ const WORDS = {
 };
 const DAYS = ['sunday S', 'monday M', 'tuesday T', 'wednesday W', 'thursday T', 'friday F', 'saturday S'];
 
-const isDesktop = window => window.window_type === Meta.WindowType.DESKTOP ||
+export const isDesktop = window => window.window_type === Meta.WindowType.DESKTOP ||
   /^com\.(desktop|rastersoft)\.ding$/.test(window.get_gtk_application_id() ?? '');
 
 function box(orientation, params = {}) {

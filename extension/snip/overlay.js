@@ -10,6 +10,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Glass} from './glass.js';
 import {box, formats, inside, nearest} from './logic.js';
 import {paint, tools, trace} from './strokes.js';
+import {isDesktop} from '../widgets.js';
 
 Gio._promisify(Shell.Screenshot.prototype, 'pick_color');
 
@@ -28,7 +29,7 @@ export class Overlay {
     this._unit = St.ThemeContext.get_for_stage(global.stage).scale_factor;
     this._monitor = Main.layoutManager.currentMonitor ?? Main.layoutManager.primaryMonitor;
     this._windows = Main.overview.visible ? [] : global.get_window_actors()
-      .filter(({meta_window: window}) => window.showing_on_its_workspace() && !window.skip_taskbar)
+      .filter(({meta_window: window}) => window.showing_on_its_workspace() && !window.skip_taskbar && !isDesktop(window))
       .map(actor => ({actor, rect: actor.meta_window.get_frame_rect()})).reverse();
 
     const full = {width: global.stage.width, height: global.stage.height};
