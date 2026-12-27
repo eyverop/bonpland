@@ -191,9 +191,9 @@ call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false fal
 bad=0 gnome=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
 case $(gnome-shell --version) in
   *' 42.'*) want=8 ;; # no clock on the right, menus or own extension
-  *' 46.'*) want=11 ;; # no application menu
-  *' 51.'*) want=10 ;; # no Search Light or Dash2Dock yet
-  *) want=12 ;;
+  *' 46.'*) want=12 ;; # no application menu
+  *' 51.'*) want=11 ;; # no Search Light or Dash2Dock yet
+  *) want=13 ;;
 esac
 (( $(ls ~/.local/share/gnome-shell/extensions | wc -l) == want )) || fail "expected $want extensions: $(ls ~/.local/share/gnome-shell/extensions)"
 for dir in ~/.local/share/gnome-shell/extensions/*/; do
