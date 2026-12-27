@@ -70,7 +70,7 @@ for f in ~/.themes/MacTahoe-{Light/gnome-shell,Dark-solid/gtk-3.0,Light-solid/gt
 done
 cmp ~/.config/gtk-4.0/windows-assets/titlebutton-close.png ~/.themes/MacTahoe-Dark/gtk-4.0/windows-assets/titlebutton-close.png || fail "GTK 4 has the window buttons of another variant"
 [[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 8 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
-[[ $(fc-list) == *'SF Pro Display'* ]] || fail "font missing"
+[[ $(fc-list : family style | grep -cE '^SF (Pro Display|Mono)') == 6 ]] || fail "fonts: $(fc-list : family style | grep '^SF')"
 # Every key we write must exist in the installed extension with a value it accepts.
 for name in dash2dock-lite@icedman.github.com:dash2dock-lite search-light@icedman.github.com:search-light kiwi@kemma:kiwi kiwimenu@kemma:kiwimenu global-menu@unmade.space:global-menu; do
   dir=~/.local/share/gnome-shell/extensions/${name%:*}/schemas id=org.gnome.shell.extensions.${name#*:}
@@ -128,7 +128,7 @@ call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false fal
 
 bad=0
 case $(gnome-shell --version) in
-  *' 42.'*) want=6 ;; # no clock on the right or menus
+  *' 42.'*) want=5 ;; # no clock on the right, menus or own extension
   *' 46.'*) want=8 ;; # no application menu
   *' 51.'*) want=7 ;; # no Search Light or Dash2Dock yet
   *) want=9 ;;
@@ -144,6 +144,15 @@ where() { call /org/gnome/Shell org.gnome.Shell.Eval "['left','center','right'].
 if (( want > 6 )); then
   [[ $(where 'c === Main.panel.statusArea.dateMenu.container') == *right* ]] || fail "the clock is not on the right"
   [[ $(where 'c === Main.panel.statusArea.activities?.container') != *left* ]] || fail "Activities is still in the bar"
+fi
+if (( want > 5 )); then # the volume in the top right corner, the overview without a smaller copy of the wallpaper
+  call /org/gnome/Shell org.gnome.Shell.Eval "const i = new imports.gi.Gio.ThemedIcon({name: 'audio-volume-high-symbolic'}); Main.osdWindowManager.showAll ? Main.osdWindowManager.showAll(i, null, 0.6, 1) : Main.osdWindowManager.show(-1, i, null, 0.6, 1)" >/dev/null; sleep 1
+  osd=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => { const b = Main.osdWindowManager._osdWindows[0]._hbox, [x, y] = b.get_transformed_position(); return [x + b.width > 1800 && y > 20 && y < 150, x, y, b.width].join(' '); })()")
+  echo "volume in the corner: $osd"; [[ $osd == *'"true '* ]] || fail "the volume is not in the top right corner"
+  call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.show()' >/dev/null; sleep 2
+  frames=$(call /org/gnome/Shell org.gnome.Shell.Eval "(() => { const all = [], walk = a => { if (a._bgManager && a._bin) all.push(a._bin.opacity); a.get_children().forEach(walk); }; walk(Main.layoutManager.overviewGroup); return [all.length > 0 && all.every(o => o === 0), ...all].join(' '); })()")
+  echo "overview over the whole wallpaper: $frames"; [[ $frames == *'"true '* ]] || fail "the overview shrinks the wallpaper"
+  call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.hide()' >/dev/null; sleep 2
 fi
 # Minimizing Files must end in the icon of Files, and the menu of the application must look like one of macOS.
 WAYLAND_DISPLAY=wayland-0 nautilus --new-window "$HOME" >/dev/null 2>&1 &
