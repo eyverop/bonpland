@@ -50,6 +50,11 @@ lock() {
   [[ $(locked) == no ]]
   echo "PASS $1 rejects a wrong password and unlocks"
 }
+# The greeter runs as Debian-gdm, gdm or gdm-greeter depending on the release.
+greeter() {
+  guest 'session=$(loginctl show-seat seat0 -p ActiveSession --value)
+    test -n "$session" && test "$(loginctl show-session "$session" -p Class --value)" = greeter && pgrep -x gnome-shell'
+}
 reboot() {
   if [[ ${UBUNTU:-} == 24.04 ]]; then
     # On the Noble cloud image the second boot can stop before sshd starts.
@@ -59,12 +64,13 @@ reboot() {
     sleep 12
   fi
   for _ in {1..60}; do
-    if guest 'pgrep -u Debian-gdm -x gnome-shell || pgrep -u gdm -x gnome-shell' 2>/dev/null; then break; fi
+    if greeter 2>/dev/null; then break; fi
     sleep 3
   done
   sleep 10
   shot "$1-gdm"
-  guest 'loginctl list-sessions; cat /etc/os-release; pgrep -u Debian-gdm -x gnome-shell 2>/dev/null || pgrep -u gdm -x gnome-shell'
+  guest 'loginctl list-sessions; cat /etc/os-release'
+  greeter
   key ret 3
   shot "$1-gdm-password"
   password
