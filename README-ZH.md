@@ -21,7 +21,7 @@
 <p align="center"><sub><a href="README.md">English</a> · <a href="README-ES.md">Español</a> · 中文</sub></p>
 
 <p align="center">
-  <img src="./.github/demos/desktop.gif" alt="运行 bonpland 之后的桌面：Golden Gate 壁纸、透明顶栏和动画程序坞，浅色与深色" width="900">
+  <img src="./.github/shots/desktop.jpg" alt="运行 bonpland 之后的 Ubuntu 26.04 桌面：Golden Gate 壁纸、小组件、透明顶栏和程序坞" width="900">
 </p>
 
 ## 安装
@@ -44,54 +44,44 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 刚装好 Debian 13 和 GNOME？[Debian 安装后配置指南（西班牙语）](DEBIAN-ES.md) 还会配置 APT、编解码器、Flathub 和应用程序，然后运行同一个安装脚本。
 
-<p align="center">
-  <img src="./.github/demos/install.gif" alt="终端中的安装过程，从横幅到重启提示" width="900">
-</p>
-
 ## 功能
 
 | 部分 | 结果 |
 |---|---|
 | 外观 | 用于 Shell、GTK 和 Firefox 的 MacTahoe 主题及其图标和光标、SF Pro 与 SF Mono 字体、蓝色强调色。浅色与深色随“深色样式”开关切换 |
-| 壁纸 | 自制的 Golden Gate 壁纸，浅色与深色 <!-- CONFIRM golden-desktop --> |
+| 壁纸 | 自制的 Golden Gate 壁纸，浅色与深色 |
 | 顶栏 | 左侧是系统菜单和应用菜单，右侧是时钟和通知，菜单为玻璃质感 |
-| 控制中心 | 快速设置按 macOS 控制中心的方式排列 <!-- CONFIRM golden-desktop --> |
+| 控制中心 | 快速设置按 macOS 控制中心的方式排列 |
 | 程序坞 | 动画效果，包含文件、Notes、Chrome、终端、下载、回收站和应用网格 |
+| 小组件 | 桌面上的日历、时钟、电池和天气；在窗口中工作时变为玻璃效果。在 GNOME 天气中设置城市后才显示天气。右键点击即可移除 |
+| 应用 | “文件”、“设置”、系统监视器和其他 GTK 4 窗口采用 macOS 27 的形状与配色，浅色与深色 |
 | 窗口 | 按钮在左侧，最小化时的神灯效果、调度中心，以及 <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>空格</kbd> 搜索 |
 | 其他 | 剪贴板历史、窗口布局、与手机互联、按下滚轮滚动、在“文件”中新建文档 |
 | 其他主题化部分 | 登录界面、Flatpak 应用、终端和右上角的音量提示；按空格键预览文件。主题的全部变体都在“优化”中 |
 
+<p align="center">
+  <img src="./.github/shots/settings.png" alt="采用 macOS 27 系统设置外观的 GNOME 设置" width="760">
+</p>
+
 ### Notes
 
-自带的笔记应用，按 macOS 备忘录的样式重新设计 <!-- CONFIRM golden-notes -->。打开时回到上次的状态，即使意外关闭也一样，从不询问是否保存。支持文件夹、标签、清单、表格、图片、用钢笔、铅笔、马克笔和橡皮绘图、搜索以及 `.txt` 文件。所有内容都保存在你的电脑上。
+自带的笔记应用，按 macOS 备忘录的样式重新设计。打开时回到上次的状态，即使意外关闭也一样，从不询问是否保存。支持文件夹、标签、清单、表格、图片、用钢笔、铅笔、马克笔和橡皮绘图、搜索以及 `.txt` 文件。所有内容都保存在你的电脑上。
 
 <p align="center">
-  <img src="./.github/demos/notes.gif" alt="Notes：写笔记、添加清单并绘图" width="900">
+  <img src="./.github/shots/notes.jpg" alt="Notes：笔记列表、清单和表格" width="900">
 </p>
 
 ### Chrome
 
-在 64 位 PC（amd64）上，bonpland 从 Google 的签名软件源安装 Google Chrome，设为默认浏览器，并通过 GTK 主题赋予类似 Safari 的浅色与深色配色 <!-- CONFIRM golden-chrome -->。它不会改动你的 Chrome 配置文件。Chrome 仍保留自己的形状和按钮，因此并不是 Safari 的复制品。ARM 上保留原有浏览器。
-
-<p align="center">
-  <img src="./.github/demos/chrome.gif" alt="Golden Gate 配色的 Chrome，从浅色切换到深色" width="900">
-</p>
+在 64 位 PC（amd64）上，bonpland 从 Google 的签名软件源安装 Google Chrome，设为默认浏览器，并通过 GTK 主题赋予类似 Safari 的浅色与深色配色。它不会改动你的 Chrome 配置文件。Chrome 仍保留自己的形状和按钮，因此并不是 Safari 的复制品。ARM 上保留原有浏览器。
 
 ### 截图工具栏
 
 <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> 打开玻璃质感的工具栏：截取矩形、任意形状、窗口或整个屏幕，在截图上绘画，录屏，取色，或复制图片中的文字。截图会立即复制并保存。
 
-<p align="center">
-  <img src="./.github/demos/snip.gif" alt="截取区域、在上面绘画并复制文字" width="900">
-</p>
-
 ### 窗口与布局
 
 <kbd>Super</kbd>+<kbd>Z</kbd> 提供二分、三分、四分等布局，也可以把窗口拖到两侧或角落。<kbd>Super</kbd>+<kbd>Tab</kbd> 把所有窗口铺开在壁纸上，最小化时窗口收进程序坞中的图标。
-
-<p align="center">
-  <img src="./.github/demos/windows.gif" alt="窗口布局、调度中心和神灯效果" width="900">
-</p>
 
 <details>
 <summary><b>快捷键</b></summary>
@@ -165,7 +155,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 | 系统 | GNOME | 结果 | 下载 |
 |---|---|---|---|
-| 22.04 LTS | 42 | 没有右侧时钟、系统菜单、应用菜单、调度中心效果和右上角音量。截图工具栏使用 GNOME 自带的，剪贴板只保存文字并需按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴，滚轮滚动仅限浏览器 | [ISO，4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 22.04 LTS | 42 | 没有桌面小组件、右侧时钟、系统菜单、应用菜单、调度中心效果和右上角音量。截图工具栏使用 GNOME 自带的，剪贴板只保存文字并需按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴，滚轮滚动仅限浏览器 | [ISO，4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
 | 24.04 LTS | 46 | 除应用菜单外的全部功能。在“文件”中，按下滚轮也会打开指针下的文件，菜单中也没有发送到手机的选项 | [ISO，6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | 全部功能。Canonical 已停止更新此版本 | [ISO，5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | 全部功能 | [ISO，6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
@@ -205,14 +195,14 @@ sudo timeshift --restore
 ## 局限
 
 - 这只是相似，并非 macOS。菜单、窗口和应用仍是 GNOME 的。
-- Google Chrome 需要 amd64。每次更改的自动测试会跳过它；它在虚拟机测试中安装 <!-- CONFIRM：最终的虚拟机测试包含 Chrome -->。
-- 演示在虚拟机中录制，未在实体硬件上测试 <!-- CONFIRM golden-media -->。
+- Google Chrome 需要 amd64。每次更改也会在五个 Ubuntu 版本和 Debian 13 上对它进行测试。
+- 图片来自自动测试，未在实体硬件上测试。
 
 ## 致谢与许可
 
 外观由其他作者完成，脚本运行时从他们各自的页面下载：vinceliuice 的 [MacTahoe 主题](https://github.com/vinceliuice/MacTahoe-gtk-theme)和[图标](https://github.com/vinceliuice/MacTahoe-icon-theme)，icedman 的 [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) 和 [Search Light](https://github.com/icedman/search-light)，Arnis K 的 [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) 和 [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/)，Unmade 的 [Global Menu](https://github.com/Unmade760/orbit-global-menu)，Tudmotu 的 [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator)，domferr 的 [Tiling Shell](https://github.com/domferr/tilingshell)，Andy Holmes 的 [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect)，Linux Mint 的 [Timeshift](https://github.com/linuxmint/timeshift)，Notes 的界面来自 [NotesCTL](https://github.com/viticci/notesctl)，以及各扩展的作者。San Francisco 是 Apple 的字体，有其自身的许可；本仓库不包含该字体。本项目与 Apple 和 Canonical 无关。
 
-Google Chrome 是 Google 的软件，适用其自身条款。类似 Safari 的适配参考了 vinceliuice 的 [WhiteSur](https://github.com/vinceliuice/WhiteSur-firefox-theme) <!-- CONFIRM golden-chrome -->。
+Google Chrome 是 Google 的软件，适用其自身条款。
 
 名称由来：太浩湖最早在地图上标为 Bonpland 湖，以植物学家 Aimé Bonpland 命名。
 

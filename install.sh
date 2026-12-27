@@ -126,6 +126,12 @@ main() {
     /^    \(async \)\?_refreshIndicator () {/a\        if (this.selection?.get_mimetypes(Meta.SelectionType.SELECTION_CLIPBOARD).includes('x-kde-passwordManagerHint')) return;"
   # shellcheck disable=SC2016
   patch_extension clipboard-indicator@tudmotu.com registry.js 's|`${this.REGISTRY_DIR}/${entry|`${entry.isFavorite() ? `${this.REGISTRY_DIR}/` : `${GLib.get_user_runtime_dir()}/clipboard-`}${entry|; s/await file.delete_async/if (file.query_exists(null)) &/'
+  # Before GNOME 50 it wrote to the disk several times at once, and what was pinned was lost when an older write ended last.
+  local file; for file in utils.js registry.js; do
+    patch_extension clipboard-indicator@tudmotu.com "$file" '/^ *\/\/ Write contents to file asynchronously/{
+      s/.*/if (json !== written) GLib.file_set_contents(REGISTRY_PATH, json);\nwritten = json;\nreturn;/; '"$([[ $file == utils.js ]] || echo 's/REGISTRY_PATH/this.&/')"'
+      }; $a\let written;'
+  done
   # Its keyboard, which pastes, waits for the first paste: made while GNOME 46 starts, one start in three never ended, and no shortcut worked.
   patch_extension clipboard-indicator@tudmotu.com keyboard.js 's/^    #device;/&\n    #create;/; s/this.#device = seat/this.#create = () => seat/
     s/^    #notify (key, state) {/&\n        this.#device ??= this.#create();/; s/this.#device.run_dispose/this.#device?.run_dispose/'
