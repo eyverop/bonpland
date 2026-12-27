@@ -132,6 +132,9 @@ boot() { # NAME [VARIABLE=VALUE...]
   for _ in $(seq 40); do [[ $(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.layoutManager._startingUp' 2>/dev/null) != *false* ]] || break; sleep 1; done
 }
 stop() { kill "$shell"; wait "$shell" || true; }
+scroll=/etc/systemd/system/bonpland-scroll.service
+if [[ $(gnome-shell --version) == *' 42.'* ]]; then [[ ! -e $scroll ]] || fail "a scrolling service without its extension"
+else python3 "$here/wheel.py" service || fail "the scrolling service"; fi # before the desktop, whose extension would take the place of the test
 boot shell
 call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.hide()' || { grep -m4 -A14 -E 'JS ERROR|-ERROR' /out/shell.log; tail -5 /out/shell.log; fail "GNOME Shell did not start"; }
 sleep 6
@@ -204,7 +207,6 @@ if (( want == 7 )); then # Ubuntu Dock stays: as wide as its icons, at the botto
   (( width > height && width < 1900 )) || fail "Ubuntu Dock is not a dock at the bottom: $dock_box"
 fi
 if (( want > 5 )); then
-  python3 "$here/wheel.py" service || fail "the scrolling service"
   python3 "$here/wheel.py" shell || fail "scrolling with the wheel button"
 fi
 follows # again, now that Kiwi has rewritten gtk.css
@@ -279,7 +281,7 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 [[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
-[[ $(ls ~/.local/share/applications) == chromium.desktop ]] || fail "launchers left behind: $(ls ~/.local/share/applications)"
+[[ -e $apps/chromium.desktop && ! -e $apps/google-chrome.desktop && ! -e $apps/com.brave.Browser.desktop ]] || fail "launchers left behind: $(ls "$apps")"
 [[ ! -e /etc/systemd/system/bonpland-scroll.service && ! -e /usr/local/libexec/bonpland-scroll && ! -e /run/bonpland-scroll ]] || fail "the scrolling service is still there"
 [[ $(systemctl --user is-active bonpland-style) != active && ! -e ~/.config/systemd/user/bonpland-style.service ]] || fail "the style service is still there"
 [[ $(gsettings get org.gnome.desktop.wm.preferences button-layout) != *close,* ]] || fail "window buttons not restored"

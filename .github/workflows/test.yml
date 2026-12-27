@@ -27,7 +27,7 @@ jobs:
           cat > /tmp/b.py <<'P'
           import subprocess, time
           from selenium import webdriver
-          PAGE = 'data:text/html,<title>t</title><body style="margin:0;height:9000px"><a href="data:text/html,x" style="position:absolute;left:0;top:0;width:900px;height:100px;background:red">link</a>'
+          PAGE = 'data:text/html,<title>t</title><body style="margin:0;height:9000px"><a href="about:blank" style="position:absolute;left:0;top:0;width:900px;height:100px;background:red">link</a>'
           def x(*a): subprocess.run(['xdotool', *map(str, a)], check=True)
           for on in False, True:
               o = webdriver.FirefoxOptions(); o.set_preference('general.autoScroll', on)

@@ -168,7 +168,8 @@ def service(mouse, combo, keyboard):
     assert (REL, X, 5) in seen.read(0.1)
     for text in b'start nan\n', b'start\n', b'start x\n', b'start 1\n', b'\xff\n':
         client.send(text) # nothing was clicked
-    said(client)
+    while said(client):
+        pass
     mouse.move(5)
     assert (REL, X, 5) in seen.read(0.1)
     print('ok  natural scrolling, "stop" and nonsense')
