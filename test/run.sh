@@ -91,6 +91,9 @@ case ${PART:-} in
   *) part "$PART"; exit "$bad" ;; # one of them, such as windows
 esac
 
+[[ $(opens text/plain) == top.eyver.bonpland.Notes.desktop ]] || fail "text opens in $(opens text/plain)"
+[[ $(opens text/markdown) == mine-markdown.desktop ]] || fail "the application that the user chose for Markdown is now $(opens text/markdown)"
+command -v vlc >/dev/null || fail "VLC is not installed"
 for variant in Light Dark-solid Dark-solid-alt-pink Light-alt-green-nord Dark-solid-pink-nord; do
   [[ -e ~/.themes/MacTahoe-$variant/gtk-3.0/gtk.css ]] || fail "variant $variant missing: $(ls ~/.themes)"
 done
@@ -294,9 +297,6 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
   done
 fi
 bash "$here/gtk.sh" || bad=1
-[[ $(opens text/plain) == top.eyver.bonpland.Notes.desktop ]] || fail "text opens in $(opens text/plain)"
-[[ $(opens text/markdown) == mine-markdown.desktop ]] || fail "the application that the user chose for Markdown is now $(opens text/markdown)"
-command -v vlc >/dev/null || fail "VLC is not installed"
 notes_dir=/usr/local/share/bonpland-notes
 cmp "$notes_dir/index.html" "$here/../notes/index.html"
 cmp "$notes_dir/bonpland-notes" "$here/../dist/bonpland-notes-x86_64"
@@ -353,6 +353,7 @@ python3 "$here/setup.py" || fail "bonpland-setup does not do what the Python did
 systemctl --user start bonpland-style 2>/dev/null || true
 
 mv ~/dock "$dock"
+gio mime text/plain top.eyver.bonpland.Notes.desktop >/dev/null # the test of the wheel changed it
 bash "$here/../install.sh" --restore
 cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(<"$dock/stylesheet.css") == mine ]] || fail "Dash to Dock not restored"
