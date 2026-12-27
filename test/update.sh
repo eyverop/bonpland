@@ -31,6 +31,8 @@ gsettings set org.gnome.shell enabled-extensions "$(gsettings get org.gnome.shel
 dconf write /org/gnome/shell/extensions/dash2dock-lite/border-radius 3.0
 rm -rf "$extensions/compiz-alike-magic-lamp-effect@hermes83.github.com"
 echo 'user_pref("mine", 1);' >> "$profile/user.js"; echo '/* mine */' >> "$profile/chrome/customChrome.css"
+media=org.gnome.settings-daemon.plugins.media-keys
+gsettings set $media custom-keybindings "['/mine/']"
 before=$(gsettings get org.gnome.shell enabled-extensions) mono=$(interface get monospace-font-name)
 
 # A version with other values: one that the user left alone and one that the user changed.
@@ -50,6 +52,15 @@ grep -q '"mine"' "$profile/user.js" || fail "the preferences of Firefox are lost
 grep -q mine "$profile/chrome/customChrome.css" || fail "the own style of Firefox is lost"
 (( $(gnome-shell --version | grep -oE '[0-9]+' | head -1) < 45 )) || cmp "$here/../extension/snip.js" "$extensions/bonpland@eyverop/snip.js" || fail "the own extension is not the new one"
 grep -q '^edge-distance=0.5$' "$last/settings.ini" && grep -q compiz-alike "$last/extensions" || fail "it does not remember what it did"
+# The shortcuts of the version that brings them, next to the one of the user.
+same "the application switcher" "$(gsettings get org.gnome.desktop.wm.keybindings switch-applications)" "['<Alt>Tab']"
+[[ $(gsettings get $media custom-keybindings) == "['/mine/', "*bonpland-monitor*bonpland-emoji*bonpland-accessibility* ]] || fail "shortcuts: $(gsettings get $media custom-keybindings)"
+templates=$(xdg-user-dir TEMPLATES); [[ -e "$templates/Text Document.txt" ]] || fail "no templates: $(ls "$templates")"
+# The next update leaves out the ones that the user removed.
+gsettings set $media custom-keybindings "['/mine/']"; rm "$templates/Text Document.txt"
+SECONDS=0; BONPLAND_SOURCE=$here/.. bash /tmp/new.sh --update; echo "updated again in ${SECONDS}s"
+same "shortcuts that the user removed" "$(gsettings get $media custom-keybindings)" "['/mine/']"
+[[ ! -e "$templates/Text Document.txt" ]] || fail "a template that the user removed is back"
 bash "$here/../install.sh" --restore
 [[ ! -e $last ]] || fail "it remembers an install that is gone"
 echo "OK updated on $(gnome-shell --version)"

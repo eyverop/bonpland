@@ -9,7 +9,7 @@ export BONPLAND_SOURCE=$here/..
 if [[ ${1:-} == setup ]]; then
   apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
   apt-get install -y -qq --no-install-recommends sudo ca-certificates curl dconf-cli systemd-sysv libpam-systemd dbus-user-session gnome-shell \
-    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell librsvg2-common fontconfig nautilus ubuntu-settings gir1.2-gtk-4.0 >/dev/null
+    gnome-shell-extension-ubuntu-dock gsettings-desktop-schemas libgl1-mesa-dri libegl1 xwayland yaru-theme-gnome-shell librsvg2-common fontconfig nautilus xdg-user-dirs ubuntu-settings gir1.2-gtk-4.0 >/dev/null
   curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/mozilla.asc
   echo "deb [signed-by=/etc/apt/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
   printf 'Package: firefox*\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
@@ -32,6 +32,10 @@ fi
 fail() { echo "FAIL: $*" >&2; exit 1; }
 # The user's own things must survive.
 gsettings set org.gnome.shell enabled-extensions "['mine@example.com']"
+mine=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/ # their own shortcut, on keys that we want too
+gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "['$mine']"
+for pair in "name mine" "command mine" "binding <Shift><Super>9"; do gsettings set "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$mine" "${pair%% *}" "${pair#* }"; done
+xdg-user-dirs-update # as the first login does
 # Someone who already used Blur my Shell must get the values too.
 dconf write /org/gnome/shell/extensions/blur-my-shell/settings-version 15
 mkdir -p ~/.mozilla/firefox/abc.default/chrome; echo 'user_pref("mine", 1);' > ~/.mozilla/firefox/abc.default/user.js
@@ -246,6 +250,9 @@ python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
 interface set color-scheme default
 stop
 bash "$here/snip.sh" || bad=1
+bash "$here/templates.sh" || bad=1
+[[ -e "$(xdg-user-dir TEMPLATES)/Word Document.docx" ]] || fail "no templates"
+bash "$here/keys.sh" || bad=1
 
 # Another user of the computer, with Ubuntu's own dark style and accent, must not be left without a style.
 boot other GSETTINGS_BACKEND=memory
@@ -282,6 +289,7 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(flatpak override --user --show) == *MINE=1* && $(flatpak override --user --show) != *gtk-4.0* ]] || fail "Flatpak not restored: $(flatpak override --user --show)"
 [[ $(flatpak list --user) != *MacTahoe* ]] || fail "Flatpak theme left behind"
 [[ $(gsettings get org.gnome.shell enabled-extensions) == "['mine@example.com']" ]] || fail "extensions not restored"
+[[ $(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings) == "['$mine']" && -z $(ls "$(xdg-user-dir TEMPLATES)") ]] || fail "shortcuts or templates not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 [[ $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"

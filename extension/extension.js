@@ -6,6 +6,7 @@ import {WorkspaceBackground} from 'resource:///org/gnome/shell/ui/workspace.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {Snip} from './snip.js';
 import {Scroll} from './scroll.js';
+import {Keys} from './keys.js';
 
 export default class Bonpland extends Extension {
   enable() {
@@ -18,7 +19,7 @@ export default class Bonpland extends Extension {
     });
     this._build();
     this._changed = Main.layoutManager.connect('monitors-changed', () => { this._clear(); this._build(); });
-    this._parts = [new Snip(this), new Scroll(this)];
+    this._parts = [new Snip(this), new Scroll(this), new Keys()];
     this._parts.forEach(part => part.enable());
   }
 

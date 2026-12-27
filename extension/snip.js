@@ -3,15 +3,14 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import {join, words} from './snip/logic.js';
+import {Shortcut} from './shortcut.js';
 import {Overlay} from './snip/overlay.js';
 
-const shortcut = '<Super><Shift>s';
 // Text on a screen is a third of the size that tesseract was trained for. "convert" is the name in ImageMagick 6 and 7.
 const reader = `convert - -colorspace Gray -resize "$1%" png:- | tesseract stdin stdout -l "$2" --psm "$3" tsv 2>/dev/null`;
 const recorder = ['org.gnome.Shell.Screencast', '/org/gnome/Shell/Screencast', 'org.gnome.Shell.Screencast'];
@@ -50,27 +49,16 @@ export class Snip {
   }
 
   enable() {
-    this._action = global.display.grab_accelerator(shortcut, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT);
-    if (this._action === Meta.KeyBindingAction.NONE) {
-      console.warn(`bonpland: ${shortcut} belongs to something else`);
-    } else {
-      this._name = Meta.external_binding_name_for_action(this._action);
-      Main.wm.allowKeybinding(this._name, Shell.ActionMode.ALL);
-      this._pressed = global.display.connect('accelerator-activated', (_, action) => action === this._action && this.toggle());
-    }
+    this._shortcut = new Shortcut('<Super><Shift>s', () => this.toggle());
     this._monitors = Main.layoutManager.connect('monitors-changed', () => this.overlay?.close());
   }
 
   disable() {
-    if (this._pressed) {
-      global.display.disconnect(this._pressed);
-      global.display.ungrab_accelerator(this._action);
-      Main.wm.allowKeybinding(this._name, Shell.ActionMode.NONE);
-    }
+    this._shortcut.destroy();
     Main.layoutManager.disconnect(this._monitors);
     this.overlay?.close(true);
     this.stop();
-    this._pressed = this._latest = this._monitors = null;
+    this._shortcut = this._latest = this._monitors = null;
   }
 
   async toggle() {
