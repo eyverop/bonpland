@@ -507,6 +507,10 @@ mark {
   cursor: crosshair;
 }
 
+.sketch canvas:focus {
+  outline: none;
+}
+
 .sketch-bar {
   display: flex;
   align-items: center;
@@ -553,6 +557,25 @@ mark {
 .palette-tools .tick {
   display: inline-flex;
   justify-content: center;
+}
+
+.palette-tools {
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+}
+
+.palette-tools .menu-item {
+  padding-block: 3px;
+}
+
+.tool-icon {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+
+.menu-item .tool-icon {
+  color: inherit;
 }
 
 .widths {
