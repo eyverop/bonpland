@@ -10,7 +10,7 @@ sed '$d' install.sh > "$work/functions"
 source "$work/functions"
 dpkg() { echo "$cpu"; }
 curl() {
-  [[ $* == *"/native-v1/$asset "* ]] && cp "$work/download" "${!#}"
+  [[ $* == *"/native-v2/$asset "* ]] && cp "$work/download" "${!#}"
 }
 for pair in amd64:x86_64 arm64:aarch64; do
   cpu=${pair%:*}

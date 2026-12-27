@@ -707,7 +707,7 @@ native_program() { # NAME. Verify a private copy before touching any installed f
     # Pin the digest in the source tree, independently of the release assets.
     sum=$(cut -d ' ' -f1 "$source/native/$asset.sha256") || return 1
     curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --connect-timeout 15 --max-time 120 \
-      "https://github.com/eyverop/bonpland/releases/download/native-v1/$asset" -o "$file" || return 1
+      "https://github.com/eyverop/bonpland/releases/download/native-v2/$asset" -o "$file" || return 1
   fi
   [[ $sum =~ ^[a-f0-9]{64}$ ]] && printf '%s  %s\n' "$sum" "$file" | sha256sum --check --status
 }
