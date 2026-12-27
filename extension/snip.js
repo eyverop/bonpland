@@ -12,7 +12,6 @@ import {join, words} from './snip/logic.js';
 import {Overlay} from './snip/overlay.js';
 
 const shortcut = '<Super><Shift>s';
-const languages = 'tesseract --list-langs 2>/dev/null | tail -n +2 | grep -vx osd | paste -sd+';
 // Text on a screen is a third of the size that tesseract was trained for. "convert" is the name in ImageMagick 6 and 7.
 const reader = `convert - -colorspace Gray -resize "$1%" png:- | tesseract stdin stdout -l "$2" --psm "$3" tsv 2>/dev/null`;
 const recorder = ['org.gnome.Shell.Screencast', '/org/gnome/Shell/Screencast', 'org.gnome.Shell.Screencast'];
@@ -126,7 +125,9 @@ export class Snip {
   async read(source, rect) {
     if (!GLib.find_program_in_path('tesseract')) throw new Error('Install it with: sudo apt install tesseract-ocr');
     // shortcut: every installed language, which gets slow with tesseract-ocr-all; when someone installs that.
-    this._languages ??= decode(await run(['sh', '-c', languages])).trim() || 'eng';
+    // The first one weighs more, and English reads accents badly.
+    this._languages ??= decode(await run(['tesseract', '--list-langs'])).split('\n').slice(1).filter(name => name && name !== 'osd')
+      .sort((a, b) => (a === 'eng') - (b === 'eng')).join('+') || 'eng';
     const factor = Math.round(100 * Math.min(3 / source.scale, Math.sqrt(16e6 / (rect.width * rect.height)) / source.scale)) / 100;
     const image = await png(source, rect);
     for (const layout of ['3', '6']) { // a page; when that finds nothing, a block, which is better with one word
@@ -165,7 +166,8 @@ export class Snip {
   }
 
   async _recorder(method, parameters = null) {
-    return (await Gio.DBus.session.call(...recorder, method, parameters, null, Gio.DBusCallFlags.NONE, -1, null)).deepUnpack();
+    // Without a limit of time: a recording that starts after it would have nobody to stop it.
+    return (await Gio.DBus.session.call(...recorder, method, parameters, null, Gio.DBusCallFlags.NONE, GLib.MAXINT32, null)).deepUnpack();
   }
 
   _showRecording({x, y, width, height}) {
