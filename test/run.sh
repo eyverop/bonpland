@@ -161,6 +161,7 @@ boot() { # NAME [VARIABLE=VALUE...]
 }
 stop() { kill "$shell"; wait "$shell" || true; }
 scroll=/etc/systemd/system/bonpland-scroll.service
+if grep -qx 'VERSION_ID="26.04"' /etc/os-release; then python3 "$here/bench.py" wheel python; fi
 if [[ $(gnome-shell --version) == *' 42.'* ]]; then [[ ! -e $scroll ]] || fail "a scrolling service without its extension"
 else python3 "$here/wheel.py" service || fail "the scrolling service"; fi # before the desktop, whose extension would take the place of the test
 boot shell
@@ -270,6 +271,7 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
   done
 fi
 bash "$here/gtk.sh" || bad=1
+if grep -qx 'VERSION_ID="26.04"' /etc/os-release; then timeout 120 python3 "$here/notes.py" benchmark; fi
 timeout 300 python3 "$here/notes.py" outside || bad=1
 timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
 timeout 300 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1

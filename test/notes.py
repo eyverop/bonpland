@@ -70,12 +70,15 @@ def running(): return subprocess.run(['pgrep', '-f', '^/usr/bin/python3 ' + APP]
 
 
 def start(*args, new=True):
-    begin = time.time()
-    subprocess.Popen([APP, *args], stdout=open('/out/notes.log', 'a'), stderr=subprocess.STDOUT)
+    begin = time.monotonic()
+    process = subprocess.Popen([APP, *args], stdout=open('/out/notes.log', 'a'), stderr=subprocess.STDOUT)
     if new:
-        until('the window opens', windows); seen = time.time() - begin
-        until('the page is drawn', lambda: ev(f"{WINDOW}.meta_window.has_focus()") and painted()); print(f'     window in {seen:.2f} s, page in {time.time() - begin:.2f} s', flush=True)
+        until('the window opens', windows); seen = time.monotonic() - begin
+        until('the page is drawn', lambda: ev(f"{WINDOW}.meta_window.has_focus()") and painted())
+        drawn = time.monotonic() - begin
+        print(f'     window in {seen:.2f} s, page in {drawn:.2f} s', flush=True)
         time.sleep(0.6)
+        return process, seen, drawn
 
 
 def painted():  # the gold folders of the sidebar or the mark of a tab, not the yellow window button
@@ -92,6 +95,21 @@ def close_button():
     red = [(x, y) for y in range(top, top + 40) for x in range(left, left + 60) if (lambda r, g, b: r > 200 and g < 130 and b < 130)(*data[y * row + x * step:y * row + x * step + 3])]
     print('     the close button is', f'red, {len(red)} pixels' if red else 'the one of GTK')
     return (sum(x for x, _ in red) // len(red), sum(y for _, y in red) // len(red)) if red else (left + 22, top + 26)
+
+
+def benchmark():
+    from bench import measure
+    program = Path(APP).parent
+    size = sum(p.stat().st_size for p in program.rglob('*') if p.is_file() and p.name not in ('LICENSE', 'THIRD_PARTY_LICENSES.txt', 'index.html'))
+    shutil.rmtree(DATA, ignore_errors=True)
+    subprocess.run(['sudo', 'sh', '-c', 'sync; echo 3 > /proc/sys/vm/drop_caches'], check=True)
+    for i in range(4):
+        process, seen, drawn = start()
+        time.sleep(1)
+        measure(process.pid, program=APP, run=i, window_ms=round(seen*1000), page_ms=round(drawn*1000), bytes=size)
+        key(ALT, 0xffc1)
+        process.wait(timeout=10)
+        until('benchmark window closed', lambda: not windows())
 
 
 def outside():
@@ -255,5 +273,7 @@ def inside(language, scheme):
 
 ev("(() => { const C = imports.gi.Clutter, seat = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat(); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); return 1; })()")
 key(SHIFT)
-outside() if sys.argv[1] == 'outside' else inside(*sys.argv[2:])
+if sys.argv[1] == 'benchmark': benchmark()
+elif sys.argv[1] == 'outside': outside()
+else: inside(*sys.argv[2:])
 sys.stdout.flush(); os._exit(bool(failed))  # Python 3.10 sometimes never ends with the threads of this test
