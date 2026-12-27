@@ -14,7 +14,7 @@ Abre una terminal en tu escritorio de Ubuntu y ejecuta:
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash
 ```
 
-Pide tu contraseña una vez. Al terminar, cierra la sesión y vuelve a entrar.
+Pide tu contraseña una vez. Cuando todo está instalado, el equipo se reinicia a los 20 segundos: guarda antes tu trabajo o pulsa <kbd>Ctrl</kbd>+<kbd>C</kbd> para reiniciar más tarde. Si algo falla, lo dice y no reinicia.
 
 ## Qué hace
 
@@ -70,9 +70,9 @@ Cada cambio se instala en estas versiones en un contenedor limpio, donde arranca
 | 25.10 | 49 | Todo. Canonical ya no actualiza esta versión | [ISO, 5,7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | Todo | [ISO, 6,5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
 | 26.10 | 51 | Sin Dash2Dock ni Search Light, que aún no admiten GNOME 51: se queda Ubuntu Dock, abajo | [ISO, 6,6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
-| Debian 13 | 48 | Todo menos la pantalla de inicio de sesión. Comprobado a mano, no en cada cambio | [ISO, 0,8 GB](https://www.debian.org/download) |
+| Debian 13 | 48 | Todo menos la pantalla de inicio de sesión. Comprobado a mano, no en cada cambio | [ISO, 0,8 GB](https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso) |
 
-Debian es la más ligera: su imagen descarga el resto mientras se instala. En el instalador deja vacía la contraseña de root, para que tu usuario pueda usar `sudo`, elige GNOME y, antes de la línea de arriba, ejecuta `sudo apt install curl`.
+Debian es la más ligera, y su imagen está en las [descargas de este repositorio](https://github.com/eyverop/bonpland/releases/tag/debian-13.8.0), sin cambios y comprobada con la firma de Debian: su imagen descarga el resto mientras se instala. En el instalador deja vacía la contraseña de root, para que tu usuario pueda usar `sudo`, elige GNOME y, antes de la línea de arriba, ejecuta `sudo apt install curl`.
 
 Necesita el escritorio GNOME, el normal de Ubuntu. En Kubuntu, Xubuntu o Ubuntu Server se detiene sin cambiar nada.
 
