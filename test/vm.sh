@@ -34,8 +34,9 @@ install)
 set -e
 install -d -m700 -o tester -g tester /home/tester/.ssh
 install -m600 -o tester -g tester /tmp/vm-key.pub /home/tester/.ssh/authorized_keys
-echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/vm-test
+printf '%s\n' 'Defaults:tester verifypw=never' 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/vm-test
 chmod 440 /etc/sudoers.d/vm-test
+visudo -c
 echo 'PasswordAuthentication no' >/etc/ssh/sshd_config.d/01-vm.conf
 sed -i '/^\[daemon\]/a AutomaticLoginEnable=true\nAutomaticLogin=tester' /etc/gdm3/daemon.conf
 EOF
@@ -55,11 +56,18 @@ boot)
   "${vm[@]}" -serial file:/tmp/boot.log
   wait_desktop | tee out/first-boot.log
   shot before
+  mon 'sendkey ret'; sleep 2; mon 'sendkey esc'
+  gui 'sudo -n -v && sudo -n true'
   gui 'gsettings get org.gnome.desktop.interface gtk-theme; cat /etc/apt/sources.list*/*.sources /etc/apt/sources.list 2>/dev/null || true'
   scp -P 2222 "${opts[@]}" install.sh debian-gnome.py test/vm-check.sh tester@127.0.0.1:
   ;;
 setup)
-  gui 'sha256sum install.sh debian-gnome.py; /usr/bin/python3 -u debian-gnome.py' 2>&1 | tee out/setup.log
+  for try in 1 2; do
+    if gui 'sha256sum install.sh debian-gnome.py; /usr/bin/python3 -u debian-gnome.py' 2>&1 | tee -a out/setup.log; then exit 0; fi
+    tail -30 out/setup.log
+    sleep 5
+  done
+  exit 1
   ;;
 verify)
   gui 'sudo systemctl reboot' || true
@@ -72,6 +80,8 @@ verify)
   shot terminal
   mon 'sendkey ctrl-meta_l-spc' || true
   sleep 3; shot search; mon 'sendkey esc'; sleep 2
+  gui 'gapplication launch org.gnome.Nautilus' || true
+  sleep 4; shot files
   rc=0
   gui 'bash vm-check.sh' 2>&1 | tee out/check.log || rc=1
   gui 'gsettings set org.gnome.desktop.interface color-scheme prefer-light'
