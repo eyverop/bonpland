@@ -5,7 +5,7 @@ export DEBIAN_FRONTEND=noninteractive
 here=$(cd "$(dirname "$0")" && pwd)
 if [[ ${1:-} == setup ]]; then
   bash "$here/run.sh" setup || exit 1
-  for p in ubuntu-wallpapers yaru-theme-icon yaru-theme-gtk fonts-ubuntu fonts-noto-color-emoji ubuntu-settings gnome-text-editor ptyxis gnome-calculator xdg-user-dirs adwaita-icon-theme gnome-shell-ubuntu-extensions mutter-common-bin gnome-control-center gnome-sushi loupe gir1.2-adw-1 xdg-desktop-portal-gnome; do
+  for p in ubuntu-wallpapers yaru-theme-icon yaru-theme-gtk fonts-ubuntu fonts-noto-color-emoji ubuntu-settings gnome-text-editor ptyxis gnome-calculator xdg-user-dirs adwaita-icon-theme gnome-shell-ubuntu-extensions mutter-common-bin gnome-control-center gnome-sushi loupe gir1.2-adw-1 lsb-release xdg-desktop-portal-gnome; do
     apt-get install -y -qq --no-install-recommends "$p" >/dev/null 2>&1 || echo "no $p"
   done
   exit
@@ -17,6 +17,7 @@ if [[ $EUID == 0 ]]; then
   for _ in $(seq 30); do [[ -S $bus/bus ]] && break; sleep 1; done
   exec sudo -u tester -H env -u SUDO_USER PHASE="$PHASE" XDG_RUNTIME_DIR="$bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus/bus" bash "$here/shots.sh"
 fi
+SCALE=${SCALE:-2}; [[ $PHASE != film-* ]] || SCALE=4; [[ $PHASE != film-lamp ]] || SCALE=2
 cd ~; xdg-user-dirs-update; echo "PS1='~ \$ '" >> .bashrc
 mkdir -p Documents/{Invoices,Notes,Photos} Downloads Pictures; echo 'Lake Tahoe was first mapped as Lake Bonpland.' > Documents/notes.txt; cp /usr/share/backgrounds/*.{png,jpg,webp} Pictures/ 2>/dev/null
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
@@ -30,9 +31,9 @@ call() { gdbus call --session --timeout 30 -d org.gnome.Shell -o "$1" -m "$2" "$
 ev() { call /org/gnome/Shell org.gnome.Shell.Eval "$1"; }
 shot() { call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot "${2:-false}" false "/out/$1.png" >/dev/null; echo "shot $1"; }
 boot() {
-  gnome-shell --headless --unsafe-mode --virtual-monitor 3840x2160 >"/out/$1.log" 2>&1 & shell=$!
+  gnome-shell --headless --unsafe-mode --virtual-monitor "$((1920*SCALE))x$((1080*SCALE))" >"/out/$1.log" 2>&1 & shell=$!
   for _ in $(seq 40); do [[ $(ev 'Main.layoutManager._startingUp' 2>/dev/null) != *false* ]] || break; sleep 1; done
-  gdctl set --layout-mode logical --logical-monitor --primary --scale 2 --monitor Meta-0 || gdctl set --logical-monitor --primary --scale 2 --monitor Meta-0 || true
+  gdctl set --layout-mode logical --logical-monitor --primary --scale "$SCALE" --monitor Meta-0 || gdctl set --logical-monitor --primary --scale "$SCALE" --monitor Meta-0 || true
   sleep 3
   ev 'global.K = global.stage.width / 1920; const C = imports.gi.Clutter; const seat = (C.get_default_backend ? C.get_default_backend() : global.stage.get_context().get_backend()).get_default_seat(); global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); [global.K, global.stage.width].join(" ")'
   ev 'Main.overview.hide()'; sleep 4; ev 'Main.messageTray.getSources().forEach(s => s.destroy())'
@@ -44,7 +45,7 @@ open() { # CLASS X Y W H COMMAND...
   for i in $(seq 60); do sleep 1; [[ $(ev "global.get_window_actors().some(a => (a.meta_window.get_wm_class() || '').toLowerCase().includes('$1'))") == *"'true'"* ]] && break; done
   sleep 4; ev "const w = global.get_window_actors().map(a => a.meta_window).filter(w => (w.get_wm_class() || '').toLowerCase().includes('$1')).pop(); if (w) { w.unmaximize?.(3); w.move_resize_frame(true, $2*global.K, $3*global.K, $4*global.K, $5*global.K); w.activate(global.get_current_time()); } String(w?.get_wm_class())"
 }
-closeall() { ev 'global.get_window_actors().forEach(a => a.meta_window.delete(global.get_current_time()))' >/dev/null; sleep 2; }
+closeall() { ev 'global.get_window_actors().map(a => a.meta_window).filter(w => w.window_type === 0 && !w.skip_taskbar).forEach(w => w.delete(global.get_current_time()))' >/dev/null; sleep 2; }
 windows() { open nautilus 180 110 1000 640 nautilus --new-window "$HOME"; open "$term" 860 330 820 480 "${termcmd[@]}"; sleep 1; }
 if command -v ptyxis >/dev/null; then term=ptyxis termcmd=(ptyxis --new-window); else term=terminal termcmd=(gnome-terminal); fi
 
@@ -66,6 +67,33 @@ if [[ $PHASE == before ]]; then
   kill "$shell"; exit 0
 fi
 
+# The film: every piece on its own, large enough for close-ups.
+typed() { python3 - "$1" "${2:-}" <<'PY'
+import subprocess, sys, time
+for c in sys.argv[1] + ('\r' if sys.argv[2] else ''):
+    k = 0xff0d if c == '\r' else ord(c)
+    for down in 1, 0:
+        subprocess.run(['gdbus','call','--session','-d','org.gnome.Shell','-o','/org/gnome/Shell','-m','org.gnome.Shell.Eval',
+          f'global.KB.notify_keyval(imports.gi.GLib.get_monotonic_time(), {k}, {down})'], stdout=subprocess.DEVNULL)
+    time.sleep(.03)
+PY
+sleep 2; }
+tidy() { ev "Main.panel.statusArea.quickSettings._unsafeMode?.hide(); Main.panel.statusArea.quickSettings._unsafeMode?.set({width: 0}); Main.panel.statusArea.dateMenu._clockDisplay.text = '${1:-Sun Dec 27  9:41}'; String(Main.panel.statusArea.quickSettings._unsafeMode)"; sleep 1; }
+focus() { ev "const w = global.get_window_actors().map(a => a.meta_window).find(w => (w.get_wm_class() || '').toLowerCase().includes('$1')); w.activate(global.get_current_time()); const r = w.get_frame_rect(); [r.x, r.y, r.width, r.height].join(' ')"; sleep 2; }
+alone() { call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.ScreenshotWindow true false false "/out/$1.png"; }
+where() { ev "const a = $1; [...a.get_transformed_position(), ...a.get_transformed_size()].join(' ')"; }
+warm() { session; scheme >/dev/null 2>&1; windows; closeall; pkill nautilus; sleep 3; windows; }
+if [[ $PHASE == film-* ]]; then
+  sudo systemctl mask --now udisks2 || true
+  sudo chfn -f Alex tester || true
+  gsettings set org.gnome.nautilus.icon-view default-zoom-level large || true
+  line='curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash'
+fi
+if [[ $PHASE == film-before ]]; then
+  boot shell; tidy 'Dec 27  9:41'; shot before-desktop; warm; tidy 'Dec 27  9:41'; focus ptyxis; shot before-windows
+  typed 'lsb_release -ds' enter; shot before-version; typed "$line"; shot before-typed
+  kill "$shell"; exit 0
+fi
 bash "$here/../install.sh" </dev/null || exit 1
 
 if [[ $PHASE == proposal ]]; then # what would bring it closer to macOS
@@ -90,6 +118,49 @@ if [[ $PHASE == proposal ]]; then # what would bring it closer to macOS
   click 16 10; sleep 2; shot corner; click 960 1000; sleep 1
   ev "Main.extensionManager.enableExtension('global-menu@unmade.space')"; sleep 4; shot globalmenu
   grep -iE 'JS ERROR|error in ext' /out/shell.log | sort | uniq -c | head -20
+  kill "$shell"; exit 0
+fi
+
+if [[ $PHASE == film-stills ]]; then
+  boot shell; tidy; shot desktop; where Main.panel; where Main.panel._leftBox; where Main.panel._rightBox
+  warm; tidy; focus ptyxis; typed 'lsb_release -ds' enter; tidy; shot windows; alone win-terminal
+  focus nautilus; tidy; shot files; alone win-files
+  for a in KiwiMenuButton dateMenu quickSettings; do
+    ev "Main.panel.statusArea['$a'].menu.open()" >/dev/null; sleep 2; tidy; shot "menu-$a"; echo "$a"; where "Main.panel.statusArea['$a'].menu.actor"; ev "Main.panel.statusArea['$a'].menu.close()" >/dev/null; sleep 2
+  done
+  click 100 12; sleep 2; tidy; shot menu-app; key 0xff1b 1; key 0xff1b 0; sleep 1
+  closeall; for a in KiwiMenuButton dateMenu quickSettings; do ev "Main.panel.statusArea['$a'].menu.open()" >/dev/null; sleep 2; tidy; shot "solo-$a"; ev "Main.panel.statusArea['$a'].menu.close()" >/dev/null; sleep 2; done
+  ev 'Main.layoutManager._backgroundGroup.hide(); global.window_group.hide()'; sleep 1; tidy; shot bar-black; ev 'Main.layoutManager._backgroundGroup.show(); global.window_group.show()'
+  gsettings set org.gnome.desktop.interface color-scheme default; sleep 6; pkill nautilus; tidy; shot light-desktop; windows; focus ptyxis; typed 'lsb_release -ds' enter; tidy; shot light-windows
+  focus nautilus; tidy; shot light-files; alone light-win-files
+  ev "Main.panel.statusArea.quickSettings.menu.open()" >/dev/null; sleep 2; tidy; shot light-quick
+  kill "$shell"; exit 0
+fi
+if [[ $PHASE == film-dock ]]; then
+  boot shell; tidy
+  for x in $(seq 560 12 1364); do point "$x" 1040; sleep 0.5; shot "dock-$(printf %04d "$x")" >/dev/null; done
+  kill "$shell"
+  python3 - <<'PY2'
+import glob, os, gi
+gi.require_version('GdkPixbuf', '2.0')
+from gi.repository import GdkPixbuf
+for f in sorted(glob.glob('/out/dock-*.png')):
+    p = GdkPixbuf.Pixbuf.new_from_file(f)
+    p.new_subpixbuf(1920, 3400, 3840, 920).savev(f[:-3] + 'jpeg', 'jpeg', ['quality'], ['95'])
+    os.remove(f)
+PY2
+  exit 0
+fi
+if [[ $PHASE == film-lamp ]]; then
+  boot shell; warm; ev "global.get_window_actors().map(a => a.meta_window).filter(w => (w.get_wm_class() || '').toLowerCase().includes('ptyxis')).forEach(w => w.delete(0))"; sleep 2; focus nautilus; tidy; shot lamp-000
+  ev 'imports.gi.St.Settings.get().slow_down_factor = 120'
+  ev "global.get_window_actors().map(a => a.meta_window).find(w => (w.get_wm_class() || '').toLowerCase().includes('nautilus')).minimize()"
+  for i in $(seq 100 219); do shot "lamp-$i" >/dev/null; echo "lamp-$i $(date +%s.%N)"; done
+  kill "$shell"; exit 0
+fi
+if [[ $PHASE == film-search ]]; then
+  boot shell; tidy; ev "$search._toggle_search_light()"; sleep 2; tidy; shot search-0
+  n=1; for text in c ca cal calc; do ev "Main.overview.searchEntry.clutter_text.set_text('$text')" >/dev/null; sleep 2; shot "search-$n"; n=$((n+1)); done
   kill "$shell"; exit 0
 fi
 
