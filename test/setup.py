@@ -20,17 +20,17 @@ def run(what, command, **env):
     return done.stdout
 
 
-# Every launcher and every pixel of the icons of Settings.
+# Every launcher and every pixel of the icons of Settings. Ubuntu 26.10 itself keeps gvfs-metadata there.
 for _ in range(3):
     drawn = []
     for command in [python, reference / 'icons.py'], [native, 'icons']:
         with tempfile.TemporaryDirectory() as tmp:
             run('icons', command, XDG_DATA_HOME=tmp)
-            files = {str(p.relative_to(tmp)): p.read_bytes() for p in Path(tmp).rglob('*') if p.is_file()}
+            files = {str(p.relative_to(tmp)): p.read_bytes() for p in Path(tmp).rglob('*') if p.is_file() and 'gvfs-metadata' not in p.parts}
             assert any('sound-symbolic.png' in name for name in files), files.keys()
             drawn.append(files)
             subprocess.run([*command, '--remove'], env={**os.environ, 'XDG_DATA_HOME': tmp}, check=True, capture_output=True)
-            left = [str(p.relative_to(tmp)) for p in Path(tmp).rglob('*') if p.is_file()]
+            left = [str(p.relative_to(tmp)) for p in Path(tmp).rglob('*') if p.is_file() and 'gvfs-metadata' not in p.parts]
             assert not left, f'{command[0]} --remove leaves {left}'
     assert drawn[0] == drawn[1], 'the launchers or the icons of Settings are others'
 print('ok  the same', len(drawn[0]), 'launchers and icons')
