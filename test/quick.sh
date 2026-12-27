@@ -32,10 +32,6 @@ if [[ -e /variant ]]; then # how often does GNOME Shell not finish starting?
   v=$(</variant); [[ $v != *w* ]] || dconf reset -f /org/gnome/desktop/background/
   gsettings set org.gnome.shell enabled-extensions "['user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'bonpland@eyverop', 'clipboard-indicator@tudmotu.com']"
   e=~/.local/share/gnome-shell/extensions/clipboard-indicator@tudmotu.com
-  [[ $v != *k* ]] || sed -i 's/^        this.#device = seat.*//; s/^    #notify (key, state) {/&\n        this.#device ??= Clutter.get_default_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);/; s/this.#device.run_dispose/this.#device?.run_dispose/' $e/keyboard.js
-  [[ $v != *a* ]] || sed -i 's/^        Main.uiGroup.add_child(this._cursorActor);//' $e/extension.js
-  [[ $v != *p* ]] || sed -i 's/^        Main.panel.addToStatusArea.*//' $e/extension.js
-  [[ $v != *k* ]] || cat $e/keyboard.js
   stuck=0
   for n in $(seq 14); do
     gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/tmp/boot.log 2>&1 & pid=$!
