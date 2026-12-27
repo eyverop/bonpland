@@ -32,6 +32,10 @@ Open a terminal in your desktop and run:
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash
 ```
 
+<p align="center">
+  <img src="./.github/shots/install.gif" alt="The install line typed in the terminal of Ubuntu, and the banner of bonpland" width="760">
+</p>
+
 It asks for your password once, shows its banner and works on its own. At the end the computer restarts after 20 seconds: save your work first, or press <kbd>Ctrl</kbd>+<kbd>C</kbd> to restart later. If something fails, it says what and does not restart.
 
 The first time, it copies the whole system with Timeshift, which can take several minutes. If the disk has no room, it says so and goes on without the copy.
@@ -45,6 +49,10 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 On a fresh Debian 13 with GNOME, the [Debian setup guide (Spanish)](DEBIAN-ES.md) also prepares APT, codecs, Flathub and applications, and then runs this same installer.
 
 ## What it does
+
+<p align="center">
+  <img src="./.github/shots/desktop.gif" alt="The system menu, the Control Center and the change from light to dark" width="900">
+</p>
 
 | Part | What you get |
 |---|---|
@@ -60,7 +68,7 @@ On a fresh Debian 13 with GNOME, the [Debian setup guide (Spanish)](DEBIAN-ES.md
 | Also themed | Login screen, Flatpak applications, the terminal, volume in the top right corner; the space bar previews a file. Every variant of the theme is in Tweaks |
 
 <p align="center">
-  <img src="./.github/shots/settings.png" alt="Settings of GNOME with the look of System Settings of macOS 27" width="760">
+  <img src="./.github/shots/settings.gif" alt="Settings changing the desktop from light to dark" width="900">
 </p>
 
 ### Notes
@@ -68,7 +76,7 @@ On a fresh Debian 13 with GNOME, the [Debian setup guide (Spanish)](DEBIAN-ES.md
 A notes app of its own, restyled after the Notes of macOS. It opens where you left it, even after a crash, and never asks to save. Folders, tags, checklists, tables, pictures, drawing with pen, pencil, marker and eraser, search, and `.txt` files. Everything stays on your computer.
 
 <p align="center">
-  <img src="./.github/shots/notes.jpg" alt="Notes with a list of notes, a checklist and a table" width="900">
+  <img src="./.github/shots/notes.gif" alt="Writing two notes, each one in its tab" width="900">
 </p>
 
 ### Chrome
@@ -79,9 +87,17 @@ On 64-bit PCs (amd64), bonpland installs Google Chrome from Google's signed repo
 
 <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> opens a glass bar: snip a rectangle, a freeform, a window or the screen, draw on it, record, pick a colour or copy the text of an image. Each snip is copied and saved at once.
 
+<p align="center">
+  <img src="./.github/shots/snip.gif" alt="Snipping a rectangle of the screen, with the drawing tools under it" width="900">
+</p>
+
 ### Windows and layouts
 
 <kbd>Super</kbd>+<kbd>Z</kbd> offers halves, thirds, quarters and more; you can also drag a window to a side or a corner. <kbd>Super</kbd>+<kbd>Tab</kbd> spreads all the windows over the wallpaper, and they minimize into their icon in the dock.
+
+<p align="center">
+  <img src="./.github/shots/windows.gif" alt="Mission Control: all the windows spread over the wallpaper" width="900">
+</p>
 
 <details>
 <summary><b>Shortcuts</b></summary>
