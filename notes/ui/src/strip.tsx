@@ -11,6 +11,7 @@ type Props = {
   insets: { left: number; right: number };
   canBack: boolean;
   canForward: boolean;
+  wide: boolean; // the sidebar is there and takes the window buttons
   onSidebar(): void;
   onFolder(): void;
   onStep(by: number): void;
@@ -22,7 +23,7 @@ type Props = {
   onMenu(id: string, event: React.MouseEvent): void;
 };
 
-export function Strip({ tabs, active, insets, canBack, canForward, onSidebar, onFolder, onStep, onNewNote, onActivate, onClose, onNewTab, onReorder, onMenu }: Props) {
+export function Strip({ tabs, active, insets, wide, canBack, canForward, onSidebar, onFolder, onStep, onNewNote, onActivate, onClose, onNewTab, onReorder, onMenu }: Props) {
   const list = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ id: string; by: number } | null>(null);
@@ -36,8 +37,9 @@ export function Strip({ tabs, active, insets, canBack, canForward, onSidebar, on
     const observer = new ResizeObserver(tell);
     observer.observe(handle.current!);
     observer.observe(list.current!);
-    return () => observer.disconnect();
-  }, []);
+    addEventListener("resize", tell); // it also moves without changing size
+    return () => (observer.disconnect(), removeEventListener("resize", tell));
+  }, [wide, tabs.length, insets.left]);
   useEffect(() => void list.current?.querySelector(".tab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" }), [active, tabs.length]);
 
   const press = (event: React.PointerEvent, id: string) => {
@@ -69,19 +71,21 @@ export function Strip({ tabs, active, insets, canBack, canForward, onSidebar, on
 
   return (
     <header className="strip" style={{ paddingLeft: insets.left, paddingRight: insets.right }}>
-      <button className="icon-button head-folder" title={t("New folder")} onClick={onFolder}>
-        <FolderPlus size={18} />
+      <div className="head-tools">
+        <button className="icon-button head-folder" title={t("New folder")} onClick={onFolder}>
+          <FolderPlus size={17} />
+        </button>
+        <button className="icon-button head-sidebar" title={t("Show or hide the sidebar")} onClick={onSidebar}>
+          <PanelLeft size={17} />
+        </button>
+      </div>
+      <button className="icon-button nav-tool" title={t("Back (Alt+Left)")} disabled={!canBack} onClick={() => onStep(-1)}>
+        <ChevronLeft size={17} />
       </button>
-      <button className="icon-button head-sidebar" title={t("Show or hide the sidebar")} onClick={onSidebar}>
-        <PanelLeft size={15} />
+      <button className="icon-button nav-tool" title={t("Forward (Alt+Right)")} disabled={!canForward} onClick={() => onStep(1)}>
+        <ChevronRight size={17} />
       </button>
-      <button className="icon-button" title={t("Back (Alt+Left)")} disabled={!canBack} onClick={() => onStep(-1)}>
-        <ChevronLeft size={16} />
-      </button>
-      <button className="icon-button" title={t("Forward (Alt+Right)")} disabled={!canForward} onClick={() => onStep(1)}>
-        <ChevronRight size={16} />
-      </button>
-      <button className="icon-button" title={t("New note (Ctrl+N)")} onClick={onNewNote}>
+      <button className="icon-button nav-tool" title={t("New note (Ctrl+N)")} onClick={onNewNote}>
         <PenSquare size={15} />
       </button>
       <div className="tabs" role="tablist" ref={list}>
@@ -112,7 +116,7 @@ export function Strip({ tabs, active, insets, canBack, canForward, onSidebar, on
           </div>
         ))}
       </div>
-      <button className="icon-button" title={t("New tab (Ctrl+T)")} onClick={onNewTab}>
+      <button className="icon-button nav-tool" title={t("New tab (Ctrl+T)")} onClick={onNewTab}>
         <Plus size={16} />
       </button>
       <div className="handle" ref={handle} />
