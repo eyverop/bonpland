@@ -44,8 +44,9 @@ async function png({content, scale, x, y}, rect) {
 }
 
 export class Snip {
-  constructor(extension) {
+  constructor(extension, settings) {
     this.path = extension.path;
+    this.settings = settings;
   }
 
   enable() {

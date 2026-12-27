@@ -74,6 +74,11 @@ function drawing(draw) {
 }
 
 export class Widgets {
+  constructor(settings, icons) {
+    this._settings = settings;
+    this._icons = icons;
+  }
+
   enable() {
     this._language = WORDS[GLib.get_language_names()[0].slice(0, 2)] ?? WORDS.en;
     this._file = GLib.build_filenamev([GLib.get_user_data_dir(), 'bonpland', 'widgets.json']);
@@ -87,8 +92,6 @@ export class Widgets {
     this._cancellable = new Gio.Cancellable();
     this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
     this._background = new Gio.Settings({schema_id: 'org.gnome.desktop.background'});
-    this._container = new St.Widget({style_class: 'bonpland-widgets', layout_manager: new Clutter.FixedLayout()});
-    global.window_group.add_child(this._container);
 
     // A switch under the calendar, where macOS has "Edit Widgets": off removes them all, on brings back every one.
     this._switch = new PopupMenu.PopupSwitchMenuItem(this._language[0], !this._removed.has('all'));
@@ -103,6 +106,7 @@ export class Widgets {
     this._clock.connectObject('notify::clock', () => this._tick(), this);
     this._interface.connectObject('changed::color-scheme', () => this._render(), this);
     this._background.connectObject('changed', () => this._render(true), this);
+    this._settings.connectObject('changed', () => this._render(), this);
     global.display.connectObject(
       'restacked', () => this._stack(),
       'workareas-changed', () => this._render(true),
@@ -131,7 +135,8 @@ export class Widgets {
         }
       });
 
-    this._stack();
+    // It may start after us.
+    Main.extensionManager.connectObject('extension-state-changed', (_, extension) => extension.uuid === 'blur-my-shell@aunetx' && this._render(), this);
     this._render(true);
   }
 
@@ -140,14 +145,15 @@ export class Widgets {
     this._clock.disconnectObject(this);
     this._interface.disconnectObject(this);
     this._background.disconnectObject(this);
+    this._settings.disconnectObject(this);
     global.display.disconnectObject(this);
     Main.layoutManager.disconnectObject(this);
     St.ThemeContext.get_for_stage(global.stage).disconnectObject(this);
+    Main.extensionManager.disconnectObject(this);
     this._weather?.disconnectObject(this);
     this._power?.disconnectObject(this);
     this._clear();
     this._switch.destroy();
-    this._container.destroy();
     this._container = this._switch = this._clock = this._interface = this._background = null;
     this._weather = this._power = this._cancellable = this._blurred = null;
   }
@@ -168,7 +174,7 @@ export class Widgets {
     const schema = Gio.SettingsSchemaSource.get_default().lookup('org.gnome.shell.extensions.ding', true);
     if (schema && new Gio.Settings({settings_schema: schema}).get_string('start-corner') === 'top-left')
       sibling = Main.layoutManager._backgroundGroup;
-    if (sibling)
+    if (sibling && this._container?.get_parent())
       global.window_group.set_child_above_sibling(this._container, sibling);
   }
 
@@ -197,17 +203,22 @@ export class Widgets {
       card.actor.destroy();
     }
     this._cards = [];
+    this._container?.destroy();
+    this._container = null;
   }
 
   _render(wallpaper = false) {
     this._clear();
     this._date = GLib.DateTime.new_now_local().format('%F');
-    this._dark = this._interface.get_string('color-scheme') === 'prefer-dark';
+    this._look = this._settings.get_string('icon-style'); // the widgets go with the icons
+    this._dark = this._interface.get_string('color-scheme') === 'prefer-dark' || this._look === 'dark';
+    // Blur my Shell bends the wallpaper behind the square. Without it, the picture of _blur().
+    this._liquid = this._settings.get_boolean('liquid-glass') && Main.extensionManager.lookup('blur-my-shell@aunetx')?.state === 1;
     this._switch.setToggleState(!this._removed.has('all'));
     const monitor = Main.layoutManager.primaryMonitor;
     if (!monitor || this._removed.has('all'))
       return;
-    if (wallpaper || this._blurredDark !== this._dark)
+    if (!this._liquid && (wallpaper || !this._blurred || this._blurredDark !== this._dark))
       this._blur(monitor);
 
     const info = this._weather?.available && this._weather.hasLocation && this._weather.info?.is_valid() ? this._weather.info : null;
@@ -219,6 +230,7 @@ export class Widgets {
     };
     const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
     const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
+    this._container = new St.Widget({style_class: 'bonpland-widgets', layout_manager: new Clutter.FixedLayout()});
     this._container.set_position(area.x + LEFT * scale, area.y + TOP * scale);
     for (const [name, build] of Object.entries(builders)) {
       if (!build || this._removed.has(name))
@@ -232,7 +244,7 @@ export class Widgets {
       card.drawing = drawn;
       card.actor = new St.Widget({name: `bonpland-widget-${name}`, layout_manager: new Clutter.BinLayout(), reactive: true, track_hover: false});
       card.actor.set_position(x, y);
-      card.glass = drawing(cr => this._glass(cr, (area.x - monitor.x) / scale + LEFT + x / scale, (area.y - monitor.y) / scale + TOP + y / scale, monitor, scale));
+      card.glass = this._liquid ? new St.Widget({style_class: 'bonpland-widget-pane bms-popup-blur-target'}) : drawing(cr => this._glass(cr, (area.x - monitor.x) / scale + LEFT + x / scale, (area.y - monitor.y) / scale + TOP + y / scale, monitor, scale));
       card.actor.add_child(card.glass);
       card.actor.add_child(content);
       card.actor.connect('button-press-event', (_, event) => {
@@ -246,15 +258,21 @@ export class Widgets {
       this._cards.push(card);
     }
     this._style();
+    global.window_group.add_child(this._container); // now that it is full: Blur my Shell looks for the glass in it when it arrives
+    this._stack();
   }
 
   _style() {
     const focus = global.display.focus_window;
-    this._isGlass = !!focus && !isDesktop(focus);
-    const style = `bonpland-widget ${this._isGlass ? 'bonpland-widget-glass' : 'bonpland-widget-solid'} bonpland-widget-${this._dark ? 'dark' : 'light'}`;
+    this._isGlass = this._look === 'clear' || !!focus && !isDesktop(focus);
+    const style = `bonpland-widget ${this._isGlass ? 'bonpland-widget-glass' : 'bonpland-widget-solid'} bonpland-widget-${this._dark ? 'dark' : 'light'}${this._isGlass && this._liquid ? ' bonpland-widget-liquid' : ''}`;
     for (const card of this._cards) {
       card.actor.style_class = `${style} bonpland-widget-${card.name}${card.day ? ' bonpland-widget-day-sky' : ''}`;
       card.glass.visible = this._isGlass;
+      if (this._look === 'tinted' && !this._isGlass)
+        this._icons.dress(card.actor);
+      else
+        this._icons.undress(card.actor);
       card.drawing?.queue_repaint();
     }
   }
@@ -332,7 +350,7 @@ export class Widgets {
   _face() {
     const drawn = drawing(cr => {
       const now = GLib.DateTime.new_now_local(), middle = SIZE / 2, face = 71;
-      const glass = this._isGlass, ink = glass || this._dark ? 1 : 0.11;
+      const glass = this._isGlass, ink = this._dark || glass && !this._liquid ? 1 : 0.11;
       cr.arc(middle, middle, face, 0, 2 * Math.PI);
       if (glass)
         cr.setSourceRGBA(1, 1, 1, this._dark ? 0.08 : 0.16);
@@ -384,7 +402,7 @@ export class Widgets {
     const drawn = drawing(cr => {
       const value = name => this._power?.get_cached_property(name)?.unpack() ?? 0;
       const level = value('Percentage') / 100, state = value('State'); // 1 charging, 4 full
-      const ink = this._isGlass || this._dark ? 1 : 0;
+      const ink = this._dark || this._isGlass && !this._liquid ? 1 : 0;
       cr.setLineCap(Cairo.LineCap.ROUND);
       cr.setLineWidth(6.5);
       for (const [x, y] of [[46, 46], [118, 46], [46, 118], [118, 118]]) {

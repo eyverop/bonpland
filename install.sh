@@ -452,6 +452,7 @@ add_own_extension() { # What no other extension does. GNOME 42 loads extensions 
   rm -rf "$data/gnome-shell/extensions/bonpland@eyverop"
   mkdir -p "$data/gnome-shell/extensions"
   cp -r "$source/extension" "$data/gnome-shell/extensions/bonpland@eyverop"
+  glib-compile-schemas "$data/gnome-shell/extensions/bonpland@eyverop/schemas"
   extensions+=(bonpland@eyverop)
 }
 
@@ -917,7 +918,7 @@ style-dialogs=2
 
 [org/gnome/shell/extensions/blur-my-shell/dash-to-dock]
 blur=true
-static-blur=true
+static-blur=$( (( shell >= 46 )) && echo false || echo true)
 override-background=false
 unblur-in-overview=true
 
