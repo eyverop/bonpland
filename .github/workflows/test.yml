@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { version: ['24.04', '26.04'] }
+      matrix: { version: ['22.04', '24.04', '26.10'] }
     steps:
       - uses: actions/checkout@v4
       - run: |

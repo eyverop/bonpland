@@ -78,11 +78,11 @@ def start(*args, new=True):
         time.sleep(0.6)
 
 
-def painted():  # the gold mark of the sidebar or of a tab
+def painted():  # the gold mark of the sidebar or of a tab, not the yellow button
     call('/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot.ScreenshotWindow', GLib.Variant('(bbbs)', (False, False, False, '/tmp/window.png')))
     small = GdkPixbuf.Pixbuf.new_from_file('/tmp/window.png'); data, step, width = small.get_pixels(), small.get_n_channels(), small.get_width()
     row = small.get_rowstride()
-    return sum(1 for y in range(0, 90, 2) for at in range(y * row, y * row + width * step, 2 * step) if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110) > 8
+    return sum(1 for y in range(0, 90, 2) for at in range(y * row + (0 if y > 44 else 130 * step), y * row + width * step, 2 * step) if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110) > 8
 
 
 def close_button():
@@ -171,40 +171,8 @@ def inside(language, scheme):
 
     def host(order, /, **args): return js(f"return await new Promise((good, bad) => {{ const id = -Math.ceil(Math.random() * 1e9), old = __notes.reply; __notes.reply = (n, ok, value) => n === id ? (__notes.reply = old, good([ok, value])) : old(n, ok, value); webkit.messageHandlers.notes.postMessage(JSON.stringify({{id, name: {json.dumps(order)}, args: {json.dumps(args)}}})); }})")
 
-    begin = time.time()
-    for step in 'build', 'serve', 'page_start', 'page_look':
-        def timed(*args, old=getattr(notes, step), step=step, **more): print(f'     {step} at {time.time() - begin:.2f} s', flush=True); return old(*args, **more)
-        setattr(notes, step, timed)
-
     def steps():
         until('the page is ready', lambda: notes.ready and js("return !!document.querySelector('.strip')"))
-        if 'PROBE' in os.environ:
-            js("window.log = []; for (const kind of ['keydown', 'keypress', 'beforeinput', 'focusin', 'focusout', 'compositionstart', 'compositionend']) addEventListener(kind, e => log.push([kind, e.key ?? e.data ?? e.target.className, e.code, e.defaultPrevented]), true)")
-            look = lambda what: print('PROBE', what, json.dumps(js("return [document.querySelector('.tab.on').innerText, document.activeElement.className || document.activeElement.tagName, document.hasFocus(), (document.querySelector('.page')?.innerText ?? '').slice(0, 60), log.splice(0)]")), flush=True)
-            write('A'); time.sleep(0.4); look('start')
-            Path('/tmp/probe.txt').write_text('file\n'); GLib.idle_add(lambda: notes.tell('open', ['/tmp/probe.txt']) and None); time.sleep(0.8); write('B'); time.sleep(0.4); look('file')
-            from gi.repository import Gtk, Gdk
-            seen = []
-            def watch(widget, name):
-                keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
-                keys.connect('key-pressed', lambda _, value, code, state: seen.append((name, 'down', Gdk.keyval_name(value), int(state))) and False)
-                keys.connect('key-released', lambda _, value, code, state: seen.append((name, 'up', Gdk.keyval_name(value), int(state))))
-                widget.add_controller(keys)
-            GLib.idle_add(lambda: (watch(notes.window, 'window'), watch(notes.view, 'view')) and None)
-            def swallow():
-                keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
-                def pressed(_, value, code, state):
-                    if not state & Gdk.ModifierType.CONTROL_MASK or value not in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab): return False
-                    notes.tell('command', 'previous-tab' if state & Gdk.ModifierType.SHIFT_MASK else 'next-tab'); return True
-                keys.connect('key-pressed', pressed); notes.window.add_controller(keys)
-            focus = lambda: (type(notes.window.get_focus()).__name__, notes.view.has_focus(), notes.window.is_active())
-            for round_ in 'as it is', 'swallowed':
-                print('PROBE ROUND', round_, flush=True)
-                for what, keys in ('shift tab', (CONTROL, SHIFT, 0xff09)), ('tab', (CONTROL, 0xff09)), ('tab', (CONTROL, 0xff09)), ('shift tab', (CONTROL, SHIFT, 0xff09)), ('page up', (CONTROL, 0xff55)):
-                    seen.clear(); key(*keys); time.sleep(0.4); look(what); print('PROBE   gtk', focus(), seen, flush=True)
-                    seen.clear(); write('c '); time.sleep(0.4); look('typed'); print('PROBE   gtk', focus(), seen, flush=True)
-                GLib.idle_add(lambda: swallow() and None); time.sleep(0.3)
-            return
         pictures = []
         for i, color in enumerate((0xe08050ff, 0x5090d0ff, 0x60a070ff)):
             pixels = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 1200, 800); pixels.fill(color)
@@ -228,8 +196,11 @@ def inside(language, scheme):
         row('Trip to'); time.sleep(0.8); shot(f'{name}-reader')
         check('pictures are drawn', js("return [...document.querySelectorAll('.figure img, .thumb img')].every(i => i.naturalWidth) && !!document.querySelector('.figure img')"))
         check('the lists use smaller copies', list((DATA / 'files').glob('*.thumb')) != [])
+        for _ in range(3): press(CONTROL, '+')
+        shot(f'{name}-zoom'); strip = js("return document.querySelector('.strip .icon-button').getBoundingClientRect().left")
+        check('it zooms', notes.view.get_zoom_level() == 1.33, notes.view.get_zoom_level()); check('the window buttons do not cover the page', strip > notes.insets()['left'] - 1, [strip, notes.insets()]); press(CONTROL, '0')
         press(CONTROL, ALT, 'i'); shot(f'{name}-inspector'); js("document.querySelectorAll('.inspector [role=tab]')[1].click()"); shot(f'{name}-inspector-info')
-        check('the inspector fits', js("const a = document.querySelector('.inspector').getBoundingClientRect().right, b = document.querySelector('.inspector-head > .icon-button').getBoundingClientRect().right; return b <= a"))
+        check('the inspector fits', js("const a = document.querySelector('.inspector').getBoundingClientRect().right, b = document.querySelector('.inspector-head > .icon-button').getBoundingClientRect().right; return b <= a && [...document.querySelectorAll('.inspector [role=tab]')].every(tab => tab.scrollWidth <= tab.clientWidth)"))
         press(CONTROL, ALT, 'i'); press(CONTROL, '2'); js("document.querySelector('.reader-bar .icon-button').click()"); time.sleep(0.5); shot(f'{name}-gallery'); press(CONTROL, '1')
         press(CONTROL, ','); shot(f'{name}-settings'); key(ESCAPE); time.sleep(0.3)
         press(CONTROL, 'k'); write('meet'); time.sleep(0.5); shot(f'{name}-palette'); key(ESCAPE); time.sleep(0.3)
@@ -237,9 +208,6 @@ def inside(language, scheme):
         js("document.querySelectorAll('.side-row')[1].click()"); time.sleep(0.5)
         begin = time.time(); row('A very long note'); until('a very long note opens', lambda: js("return /very long/.test(document.querySelector('.page h1')?.innerText)")); print(f'     5000 paragraphs in {time.time() - begin:.2f} s')
         begin = time.time(); js("document.querySelector('.page').focus()"); write('0123456789'); until('and can be typed in', lambda: '0123456789' in read('SELECT blocks FROM notes WHERE uuid = ?', long)[0][0]); print(f'     ten letters kept in {time.time() - begin:.2f} s'); shot(f'{name}-long')
-        for _ in range(3): press(CONTROL, '+')
-        shot(f'{name}-zoom'); strip = js("const b = document.querySelector('.strip .icon-button').getBoundingClientRect(); return b.left")
-        check('the window buttons do not cover the page', strip >= notes.insets()['left'], [strip, notes.insets()]); press(CONTROL, '0')
         if name != 'en': return
         # Links and attachments open in their own application.
         applications = Path.home() / '.local/share/applications'; applications.mkdir(parents=True, exist_ok=True)

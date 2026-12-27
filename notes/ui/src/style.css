@@ -76,6 +76,11 @@ body {
   user-select: none;
 }
 
+/* Until there is something to see, the colour of the window, which already knows if it is dark. */
+body:has(#root:empty) {
+  background: transparent;
+}
+
 input,
 textarea,
 .ProseMirror,
@@ -1636,7 +1641,8 @@ code {
 }
 
 .inspector-head .segmented button {
-  padding: 0 5px;
+  flex: auto;
+  padding: 0 3px;
 }
 
 .segmented.small {

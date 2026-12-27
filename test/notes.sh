@@ -6,7 +6,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 if [[ ${1:-} == setup ]]; then
   apt-get update -qq || { sed -i -E 's#//(archive|security).ubuntu.com#//old-releases.ubuntu.com#' /etc/apt/sources.list{,.d/*} 2>/dev/null; apt-get update -qq; }
   apt-get install -y -qq --no-install-recommends sudo dconf-cli systemd-sysv libpam-systemd dbus-user-session gnome-shell gsettings-desktop-schemas libgl1-mesa-dri libegl1 \
-    librsvg2-common fontconfig fonts-dejavu-core fonts-noto-cjk python3-gi gir1.2-gtk-4.0 procps >/dev/null
+    librsvg2-common fontconfig fonts-dejavu-core fonts-noto-cjk python3-gi gir1.2-gtk-4.0 procps yaru-theme-gtk desktop-file-utils libglib2.0-bin >/dev/null
   useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
   exit
 fi
@@ -22,6 +22,7 @@ failure() { echo "FAIL: $*" >&2; exit 1; }
 # shellcheck disable=SC1090
 source <(sed -n '/^  notes_/p; /^add_notes()/,/^}/p' "$here/../install.sh")
 source=$here/.. add_notes
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
 gsettings set org.gnome.desktop.interface enable-hot-corners false
 gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:'
 gnome-shell --headless --unsafe-mode --virtual-monitor 1440x900 >/out/shell.log 2>&1 & pid=$!
@@ -29,7 +30,7 @@ eval_() { gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gno
 for _ in $(seq 40); do [[ $(eval_ 'Main.layoutManager._startingUp') != *false* ]] || break; sleep 1; done
 sleep 3; eval_ 'Main.overview.hide()'; sleep 2
 bad=0
-PROBE=1 timeout 200 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
+for part in outside "inside es_ES.UTF-8 prefer-dark" "inside en_US.UTF-8 default"; do timeout 200 python3 "$here/notes.py" $part || bad=1; done
 sort /out/notes.log | uniq -c | sort -rn | head -20
 kill "$pid"
 (( bad == 0 )) || failure "see above"

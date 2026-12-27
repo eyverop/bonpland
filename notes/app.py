@@ -139,6 +139,9 @@ class Notes(Gtk.Application):
             self.window.maximize()
         self.zoom(zoom)
         self.window.connect('close-request', self.close)
+        keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        keys.connect('key-pressed', self.cycle)
+        self.window.add_controller(keys)
         self.window.connect('notify::is-active', lambda window, _: self.tell('focus' if window.is_active() else 'flush') if self.ready else None)
         self.connect('query-end', lambda _: self.tell('flush') if self.ready else None)
         signal.signal(signal.SIGTERM, lambda *_: self.window and self.window.close())
@@ -169,6 +172,13 @@ class Notes(Gtk.Application):
         """How much of the top of the page the window buttons cover, in its own pixels."""
         level = self.view.get_zoom_level()
         return {name: 8 if controls.get_empty() else round(controls.get_parent().measure(Gtk.Orientation.HORIZONTAL, -1)[1] / level) + 4 for name, controls in self.controls.items()}
+
+    def cycle(self, _keys, key, _code, state):
+        """Ctrl+Tab stops here: the WebView would give it to a text field that it hides, and the focus would leave the page."""
+        if key not in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab) or not state & Gdk.ModifierType.CONTROL_MASK:
+            return False
+        self.tell('cycle', -1 if state & Gdk.ModifierType.SHIFT_MASK else 1)
+        return True
 
     def close(self, _):
         """The page writes what is left and answers "closed"; it never asks."""

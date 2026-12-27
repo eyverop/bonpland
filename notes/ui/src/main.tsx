@@ -624,19 +624,19 @@ function App({ start }: { start: Start }) {
       const target = event.target as HTMLElement;
       const inPage = !!target.closest?.(".ProseMirror");
       const typing = inPage || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
-      const key = event.code === "Tab" ? "tab" : event.key.toLowerCase(); // with Shift, WebKitGTK has no name for it
+      const key = event.key.toLowerCase();
       const digit = /^Digit([1-9])$/.exec(event.code)?.[1];
       const act = (id: string) => (event.preventDefault(), run(id));
       if (event.key === "Escape") return menu || format ? (setMenu(null), setFormat(null)) : setSelected(new Set());
       if (event.altKey && !event.ctrlKey && (key === "arrowleft" || key === "arrowright")) return act(key === "arrowleft" ? "back" : "forward");
       if (event.ctrlKey && event.altKey) return key === "i" ? act("inspector") : key === "s" ? act("sidebar") : undefined;
       if (event.ctrlKey && event.shiftKey) {
-        const found = { n: "new-folder", t: "reopen-tab", s: "save-as", tab: "previous-tab", f: "find", "+": "zoom-in" }[key];
+        const found = { n: "new-folder", t: "reopen-tab", s: "save-as", f: "find", "+": "zoom-in" }[key];
         return found ? act(found) : undefined;
       }
       if (event.ctrlKey) {
         if (key === "k") return act(inPage && editor.current?.hasSelection() ? "link" : "palette");
-        const found = { n: "new-note", t: "new-tab", w: "close-tab", o: "open", s: "save", f: "find", ",": "settings", tab: "next-tab", pagedown: "next-tab", pageup: "previous-tab", "+": "zoom-in", "=": "zoom-in", "-": "zoom-out", "0": "zoom-reset" }[key];
+        const found = { n: "new-note", t: "new-tab", w: "close-tab", o: "open", s: "save", f: "find", ",": "settings", pagedown: "next-tab", pageup: "previous-tab", "+": "zoom-in", "=": "zoom-in", "-": "zoom-out", "0": "zoom-reset" }[key];
         if (found) return act(found);
         if (!typing && key === "i") return act("inspector");
         if (!typing && (key === "[" || key === "]")) return act(key === "[" ? "back" : "forward");
@@ -667,6 +667,7 @@ function App({ start }: { start: Start }) {
     else if (type === "dark") setDark(data);
     else if (type === "insets") setInsets(data);
     else if (type === "command") run(data);
+    else if (type === "cycle") panel || cycle(data);
     else if (type === "focus") file()?.check(), refreshSoon();
   };
   useEffect(() => {

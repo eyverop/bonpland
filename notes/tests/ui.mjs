@@ -37,6 +37,7 @@ const open = async () => {
 };
 const text = (selector) => page.$eval(selector, (element) => element.innerText);
 const all = (selector) => page.$$eval(selector, (list) => list.map((element) => element.innerText.trim()));
+const cycle = async (by) => (await page.evaluate((by) => __notes.event("cycle", by), by), await wait(150)); // the application sees Ctrl+Tab first
 const press = async (...keys) => {
   for (const key of keys.slice(0, -1)) await page.keyboard.down(key);
   await page.keyboard.press(keys.at(-1));
@@ -137,7 +138,7 @@ try {
     await press("Control", "w");
     await soon(async () => assert.equal((await all(".tab")).length, 2));
     assert.equal((await call("list", { view: "all" })).total, 2);
-    await press("Control", "Tab");
+    await cycle(1);
     assert.equal(await text(".tab.on"), "Welcome to Notes");
     await press("Control", "Shift", "T");
     assert.equal((await all(".tab")).length, 3);
@@ -168,13 +169,13 @@ try {
     assert.ok(await page.$(".tab.on.dirty"));
     await shot("file");
     // A tab gives back its cursor, also the first time since the start.
-    await press("Control", "Shift", "Tab");
+    await cycle(-1);
     await soon(async () => assert.notEqual(await text(".tab.on"), "todo.txt"));
     await wait(200);
     await page.keyboard.type("typed ");
     await soon(async () => assert.match(await text(".page"), /typed /));
     for (let i = 0; i < 6; i++) await page.keyboard.press("Backspace");
-    await press("Control", "Tab");
+    await cycle(1);
     await press("Control", "w");
     assert.match(await text(".sheet"), /Save the changes to “todo.txt”/);
     await shot("file-close");
