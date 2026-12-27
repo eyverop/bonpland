@@ -521,7 +521,7 @@ remove_notes() {
 
 connect_flatpak() {
   command -v flatpak >/dev/null || return 0
-  flatpak override --user --filesystem=xdg-config/gtk-3.0 --filesystem=xdg-config/gtk-4.0
+  command flatpak override --user --filesystem=xdg-config/gtk-3.0 --filesystem=xdg-config/gtk-4.0
   # The theme script wants appstream-compose, gone since Ubuntu 26.10. It only writes a catalogue entry, which a theme does not need.
   appstream-compose() { :; }
   # It takes the architectures from what is installed: with an empty Flatpak there would be none, and no theme.
