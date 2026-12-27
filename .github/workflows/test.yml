@@ -15,6 +15,7 @@ jobs:
       - run: |
           sudo install -D scroll/bonpland-scroll /usr/local/libexec/bonpland-scroll
           sudo install -m 644 scroll/bonpland-scroll.service /etc/systemd/system/
+          sudo systemctl start bonpland-scroll
           HOTPLUG=1 python3 test/wheel.py service
           systemd-analyze security --no-pager bonpland-scroll | grep ✗
   browsers:
