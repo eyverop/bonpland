@@ -3,32 +3,67 @@ on:
   push: { branches: [main] }
   pull_request:
   workflow_dispatch:
-permissions: { contents: read }
+    inputs: # gh workflow run test.yml --ref BRANCH -f version=26.04 -f part=windows
+      version: { description: 'Only this Ubuntu', type: string }
+      part: { description: 'Only this part of the desktop: core, snip, tools, or one script such as windows', type: string }
+permissions: { contents: read, packages: write }
 jobs:
+  native:
+    uses: ./.github/workflows/native.yml
+  notes:
+    if: ${{ !inputs.part }}
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: native-x86_64, path: dist }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkitgtk-6.0-4
+          chmod +x dist/bonpland-notes-test
+          python3 -m unittest discover notes/tests -v
+          export BONPLAND_TEST_NOTES=$PWD/dist/bonpland-notes-test
+          python3 -m unittest discover notes/tests -v
+          npm ci --prefix notes/ui --ignore-scripts
+          node notes/tests/ui.mjs
   lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: bash test/native.sh
       - run: shellcheck -S warning install.sh test/*.sh
   ubuntu:
+    needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { version: ['22.04', '24.04', '25.10', '26.04', '26.10'] }
+      matrix:
+        version: ${{ fromJSON(inputs.version && format('["{0}"]', inputs.version) || '["22.04", "24.04", "25.10", "26.04", "26.10"]') }}
+        part: ${{ fromJSON(inputs.part && format('["{0}"]', inputs.part) || '["core", "snip", "tools"]') }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: native-x86_64, path: dist }
       - run: |
-          docker run --name setup -v "$PWD:/repo:ro" ubuntu:${{ matrix.version }} bash /repo/test/run.sh setup
-          docker commit setup desktop
+          # The desktop without bonpland, kept for a week: preparing it takes two minutes.
+          image=ghcr.io/${GITHUB_REPOSITORY,,}-desktop:${{ matrix.version }}-$(date +%G%V)-$(sed '/^fi$/q' test/run.sh | sha256sum | cut -c1-12)
+          echo '${{ github.token }}' | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker pull -q "$image"; then docker tag "$image" desktop; else
+            docker run --name setup -v "$PWD:/repo:ro" ubuntu:${{ matrix.version }} bash /repo/test/run.sh setup
+            docker commit setup desktop; docker tag desktop "$image"; docker push -q "$image" || true # a fork cannot
+          fi
       - run: |
           mkdir -m 777 out
           docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
-          docker exec desktop bash /repo/test/run.sh
+          docker exec -e PART=${{ matrix.part }} desktop bash /repo/test/run.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'desktop-${{ matrix.version }}', path: out }
+        with: { name: 'desktop-${{ matrix.version }}-${{ matrix.part }}', path: out }
   copy:
+    if: ${{ !inputs.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -38,6 +73,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo bash test/copy.sh ${{ matrix.version }}
   update:
+    if: ${{ !inputs.part }}
+    needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -45,13 +82,22 @@ jobs:
       matrix: { version: ['22.04', '26.04'] }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: native-x86_64, path: dist }
       - run: |
-          docker run --name setup -v "$PWD:/repo:ro" ubuntu:${{ matrix.version }} bash /repo/test/run.sh setup
-          docker commit setup desktop
+          # The desktop without bonpland, kept for a week: preparing it takes two minutes.
+          image=ghcr.io/${GITHUB_REPOSITORY,,}-desktop:${{ matrix.version }}-$(date +%G%V)-$(sed '/^fi$/q' test/run.sh | sha256sum | cut -c1-12)
+          echo '${{ github.token }}' | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker pull -q "$image"; then docker tag "$image" desktop; else
+            docker run --name setup -v "$PWD:/repo:ro" ubuntu:${{ matrix.version }} bash /repo/test/run.sh setup
+            docker commit setup desktop; docker tag desktop "$image"; docker push -q "$image" || true # a fork cannot
+          fi
       - run: |
           docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" desktop /sbin/init
           docker exec desktop bash /repo/test/update.sh
   chrome:
+    if: ${{ !inputs.part }}
+    needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -59,4 +105,6 @@ jobs:
       matrix: { image: ['ubuntu:22.04', 'ubuntu:24.04', 'ubuntu:25.10', 'ubuntu:26.04', 'ubuntu:26.10', 'debian:13'] }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: native-x86_64, path: dist }
       - run: docker run --rm -v "$PWD:/repo:ro" ${{ matrix.image }} bash /repo/test/chrome.sh

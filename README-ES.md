@@ -56,14 +56,14 @@ Con un Debian 13 y GNOME recién instalado, la [posinstalación de Debian](DEBIA
 
 | Parte | Lo que queda |
 |---|---|
-| Aspecto | Tema MacTahoe para la shell, GTK y Firefox, sus iconos y cursor, SF Pro y SF Mono, y acento azul. Claro y oscuro siguen el interruptor Estilo oscuro |
+| Aspecto | Tema MacTahoe para la shell, GTK y Firefox, sus iconos y cursor, SF Pro y SF Mono, y acento azul. Claro y oscuro siguen el interruptor Estilo oscuro y se funden en toda la pantalla |
 | Fondo | Un fondo Golden Gate propio, claro y oscuro |
 | Barra superior | Menú del sistema y menús de la aplicación a la izquierda, reloj y avisos a la derecha, menús de vidrio |
 | Centro de control | Los ajustes rápidos ordenados como el Centro de control de macOS |
 | Dock | Animado, con Archivos, Notes, Chrome, Terminal, Descargas, Papelera y la cuadrícula de aplicaciones |
 | Widgets | Calendario, reloj, batería y tiempo en el escritorio, que se vuelven de vidrio mientras trabajas en una ventana. El tiempo aparece cuando GNOME Meteo tiene una ciudad. Con el clic derecho se quitan |
 | Aplicaciones | Archivos, Configuración, Monitor del sistema y las demás ventanas GTK 4 con las formas y los colores de macOS 27, en claro y oscuro |
-| Ventanas | Botones a la izquierda, efecto lámpara al minimizar, Mission Control y buscador con <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Espacio</kbd> |
+| Ventanas | Botones a la izquierda, esquinas redondeadas en todas las aplicaciones, efecto lámpara al minimizar, Mission Control y buscador con <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Espacio</kbd> |
 | Además | Historial del portapapeles, diseños de ventanas, conexión con el teléfono, desplazamiento con la rueda y documentos nuevos desde Archivos |
 | También | Pantalla de inicio de sesión, aplicaciones Flatpak, la terminal y el volumen en la esquina superior derecha; la barra espaciadora previsualiza un archivo. Todas las variantes del tema están en Retoques |
 
@@ -83,6 +83,10 @@ Una aplicación de notas propia, rediseñada al estilo de Notas de macOS. Se abr
 
 En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio firmado de Google, lo deja como navegador predeterminado y le da colores al estilo de Safari a través del tema GTK, en claro y oscuro. No toca tus perfiles de Chrome. Chrome conserva sus formas y botones, así que no es una copia de Safari. En ARM se queda tu navegador.
 
+<p align="center">
+  <img src="./.github/shots/chrome.gif" alt="Chrome con la página de inicio, una pestaña nueva y la página de bonpland" width="900">
+</p>
+
 ### Barra de recorte
 
 <kbd>Super</kbd>+<kbd>Mayús</kbd>+<kbd>S</kbd> abre una barra de vidrio: recorta un rectángulo, una forma libre, una ventana o la pantalla, dibuja encima, graba, toma un color o copia el texto de una imagen. Cada recorte se copia y se guarda al momento.
@@ -97,6 +101,10 @@ En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio fi
 
 <p align="center">
   <img src="./.github/shots/windows.gif" alt="Mission Control: todas las ventanas repartidas sobre el fondo" width="900">
+</p>
+
+<p align="center">
+  <img src="./.github/shots/minimize.gif" alt="Una ventana que se pliega hasta su icono del dock y vuelve" width="900">
 </p>
 
 <details>
@@ -171,8 +179,8 @@ Cada cambio se instala en estas versiones en un contenedor limpio, donde arranca
 
 | Sistema | GNOME | Resultado | Descarga |
 |---|---|---|---|
-| 22.04 LTS | 42 | Sin widgets de escritorio, reloj a la derecha, menú del sistema, menús de la aplicación, Mission Control ni volumen en la esquina. La barra de recorte es la de GNOME, el portapapeles solo guarda texto, que se pega con <kbd>Ctrl</kbd>+<kbd>V</kbd>, y la rueda solo desplaza en los navegadores | [ISO, 4,8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
-| 24.04 LTS | 46 | Todo menos los menús de la aplicación. En Archivos, el clic de la rueda también abre el archivo que tenga debajo, y el menú no permite enviar al teléfono | [ISO, 6,3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
+| 22.04 LTS | 42 | Sin widgets de escritorio, esquinas redondeadas en todas las aplicaciones, reloj a la derecha, menú del sistema, menús de la aplicación, Mission Control ni volumen en la esquina. La barra de recorte es la de GNOME, el portapapeles solo guarda texto, que se pega con <kbd>Ctrl</kbd>+<kbd>V</kbd>, y la rueda solo desplaza en los navegadores | [ISO, 4,8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 24.04 LTS | 46 | Todo menos los menús de la aplicación y, en Archivos, enviar al teléfono desde el menú | [ISO, 6,3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | Todo. Canonical ya no actualiza esta versión | [ISO, 5,7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | Todo | [ISO, 6,5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
 | 26.10 | 51 | Sin Dash2Dock ni Search Light, que aún no admiten GNOME 51: se queda Ubuntu Dock, abajo | [ISO, 6,6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
@@ -216,7 +224,7 @@ Elige la copia llamada «Before bonpland» y acepta las opciones que propone. Pa
 
 ## Créditos y licencias
 
-El aspecto es obra de otras personas y se descarga de sus propias páginas al ejecutar el script: [tema MacTahoe](https://github.com/vinceliuice/MacTahoe-gtk-theme) e [iconos](https://github.com/vinceliuice/MacTahoe-icon-theme) de vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) y [Search Light](https://github.com/icedman/search-light) de icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) y [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) de Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) de Unmade, [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator) de Tudmotu, [Tiling Shell](https://github.com/domferr/tilingshell) de domferr, [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect) de Andy Holmes, [Timeshift](https://github.com/linuxmint/timeshift) de Linux Mint, la interfaz de Notes, de [NotesCTL](https://github.com/viticci/notesctl), y los autores de cada extensión. San Francisco es la fuente de Apple y tiene su propia licencia; este repositorio no la incluye. Sin relación con Apple ni Canonical.
+El aspecto es obra de otras personas y se descarga de sus propias páginas al ejecutar el script: [tema MacTahoe](https://github.com/vinceliuice/MacTahoe-gtk-theme) e [iconos](https://github.com/vinceliuice/MacTahoe-icon-theme) de vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) y [Search Light](https://github.com/icedman/search-light) de icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) y [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) de Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) de Unmade, [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator) de Tudmotu, [Tiling Shell](https://github.com/domferr/tilingshell) de domferr, [Rounded Window Corners Reborn](https://github.com/flexagoon/rounded-window-corners) de flexagoon, [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect) de Andy Holmes, [Timeshift](https://github.com/linuxmint/timeshift) de Linux Mint, la interfaz de Notes, de [NotesCTL](https://github.com/viticci/notesctl), y los autores de cada extensión. San Francisco es la fuente de Apple y tiene su propia licencia; este repositorio no la incluye. Sin relación con Apple ni Canonical.
 
 Google Chrome es software de Google, con sus propios términos.
 

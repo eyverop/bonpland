@@ -1,4 +1,5 @@
-"""windows.py use|restart: the clipboard history and the layouts, used with the keyboard and the pointer. "restart" looks at what is left later."""
+"""windows.py use|restart|style: the clipboard history and the layouts, used with the keyboard and the pointer. "restart" looks at what is left later,
+"style" at the corners of a window that draws square ones, and at the change between light and dark."""
 import glob, json, os, subprocess, sys, time
 import gi
 from gi.repository import Gio, GLib
@@ -19,6 +20,10 @@ if part == 'client':  # two windows of two applications; the entry of the first 
             picture = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 320, 200); picture.fill(0xc81e3cff)
             window.get_clipboard().set_content(Gdk.ContentProvider.new_for_bytes('image/png', GLib.Bytes(picture.save_to_bufferv('png', [], [])[1])))
     keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE); keys.connect('key-pressed', pressed); window.add_controller(keys)
+    if title == 'square':  # as Chrome: red up to its corners, which it does not round
+        css = Gtk.CssProvider(); css.load_from_string('window, window * { background: #f00; border-radius: 0; }')
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 900); entry.set_visible(False); window.set_decorated(False)
+    if title == 'tabs': entry.set_visible(False); window.add_css_class('chromium'); window.set_titlebar(Gtk.HeaderBar(show_title_buttons=False))  # the names that Chrome looks up in GTK
     window.present(); GLib.MainLoop().run()
 
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
@@ -84,6 +89,52 @@ def pictures(folder): return [f for f in glob.glob(folder) if open(f, 'rb').read
 if part == 'restart':
     check('after a restart only what is pinned is left', history() == [['second', True]], history())
     sys.exit(bool(failed))
+if part == 'style':
+    if shell < 46: print('neither of the two on this GNOME'); sys.exit()
+    gi.require_version('GdkPixbuf', '2.0')
+    from gi.repository import GdkPixbuf
+    subprocess.Popen([sys.executable, __file__, 'client', 'square'], env=dict(os.environ, WAYLAND_DISPLAY='wayland-0', GDK_DEBUG='no-portals', GTK_A11Y='none'))
+    square = "global.get_window_actors().map(a => a.meta_window).find(w => w.title === 'square')"
+    until('the square window opens', f'!!{square}', 40); ev(f'{square}.move_resize_frame(true, 700, 350, 500, 320)'); time.sleep(1)
+    def corners(name):  # is each corner red, and the middle of each side
+        shot(name); picture = GdkPixbuf.Pixbuf.new_from_file(f'/out/windows-{name}.png'); data, row, size = picture.get_pixels(), picture.get_rowstride(), picture.get_n_channels()
+        x, y, w, h = ev(f'(() => {{ const r = {square}.get_frame_rect(); return [r.x, r.y, r.width, r.height]; }})()')
+        def red(px, py): r, g, b = data[py * row + px * size:][:3]; return r > 230 and g < 40 and b < 40
+        return [red(px, py) for px in (x + 3, x + w - 4) for py in (y + 3, y + h - 4)], [red(x + w // 2, y + 4), red(x + w // 2, y + h - 5), red(x + 4, y + h // 2), red(x + w - 5, y + h // 2)]
+    round_, sharp = ([False] * 4, [True] * 4), ([True] * 4, [True] * 4)
+    def look(what, name, good): time.sleep(1.2); seen = corners(name); check(what, seen == good, seen)
+    look('the four corners of any window are round', 'corners', round_)
+    ev(f'(() => {{ const w = {square}; try {{ w.maximize(3); }} catch {{ w.maximize(); }} }})()'); look('also when it fills the screen', 'corners-maximized', round_)
+    ev(f'{square}.make_fullscreen()'); look('and square in full screen', 'corners-fullscreen', sharp)
+    ev(f'{square}.unmake_fullscreen()'); look('and round again', 'corners-back', round_)
+
+    subprocess.Popen([sys.executable, __file__, 'client', 'tabs'], env=dict(os.environ, WAYLAND_DISPLAY='wayland-0', GDK_DEBUG='no-portals', GTK_A11Y='none'))
+    tabs = square.replace('square', 'tabs'); until('a window with the names of Chrome opens', f'!!{tabs}', 40); ev(f'{tabs}.activate(global.get_current_time())'); time.sleep(1.5); shot('tabs')
+    x, y, w = ev(f'(() => {{ const r = {tabs}.get_frame_rect(); return [r.x, r.y, r.width]; }})()'); picture = GdkPixbuf.Pixbuf.new_from_file('/out/windows-tabs.png')
+    at = (y + 12) * picture.get_rowstride() + (x + w // 3) * picture.get_n_channels(); strip = tuple(picture.get_pixels()[at:at + 3])
+    check('the tab strip of Chrome is painted', any(max(abs(a - b) for a, b in zip(strip, c)) < 4 for c in ((0xe7, 0xe8, 0xec), (0x24, 0x25, 0x29))), strip)
+
+    settings, cover = Gio.Settings.new('org.gnome.desktop.interface'), 'Main.layoutManager.screenTransition'
+    before = settings.get_string('color-scheme')
+    def scheme(value): settings.set_string('color-scheme', value); Gio.Settings.sync()
+    def watch():  # the opacity of the old picture until it leaves
+        seen, end = [], time.time() + 25
+        while time.time() < end:
+            visible, opacity, content = ev(f'[{cover}.visible, {cover}.opacity, !!{cover}.content]')
+            if not visible: return seen
+            check('the old picture is there', False) if not content else seen.append(opacity)
+        check('the change ends', False); return seen
+    ev('imports.gi.St.Settings.get().enable_animations || imports.gi.St.Settings.get().uninhibit_animations(); imports.gi.St.Settings.get().slow_down_factor = 4')
+    print('animations:', ev('imports.gi.St.Settings.get().enable_animations'))
+    scheme('default'); time.sleep(5)
+    scheme('prefer-dark'); until('any change of style starts from the old picture', f'{cover}.visible && {cover}.opacity > 200')
+    seen = watch(); check('and blends', seen == sorted(seen, reverse=True) and sum(20 < o < 235 for o in seen) > 3, seen)
+    scheme('default'); until('half way', f'{cover}.visible && {cover}.opacity < 170 && {cover}.opacity > 40', 10)
+    scheme('prefer-dark'); time.sleep(0.1); first = ev(f'{cover}.opacity'); seen = watch(); top = seen.index(max(seen)) if seen else 0
+    check('changed back half way it returns without a cut', bool(seen) and seen[0] < 235 and max(seen) == 255 and seen[:top] == sorted(seen[:top]) and seen[top:] == sorted(seen[top:], reverse=True), [first, seen])
+    ev('imports.gi.St.Settings.get().slow_down_factor = 1'); scheme(before)
+    ev("Main.extensionManager.disableExtension('bonpland@eyverop')"); check('without the extension it is the one of GNOME', ev(f"!Object.hasOwn({cover}, 'run')")); ev("Main.extensionManager.enableExtension('bonpland@eyverop')")
+    print('failed:', failed or 'nothing'); sys.exit(bool(failed))
 
 check('nothing of Ubuntu moves windows too', ev("Main.extensionManager.lookup('tiling-assistant@ubuntu.com')?.state ?? 0") != 1, ev("Main.extensionManager.lookup('tiling-assistant@ubuntu.com')?.state ?? 'not installed'"))
 env = dict(os.environ, WAYLAND_DISPLAY='wayland-0', GDK_DEBUG='no-portals', GTK_A11Y='none')

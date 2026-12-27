@@ -12,7 +12,7 @@ import {Shortcut} from './shortcut.js';
 import {Overlay} from './snip/overlay.js';
 
 // Text on a screen is a third of the size that tesseract was trained for. "convert" is the name in ImageMagick 6 and 7.
-const reader = `convert - -colorspace Gray -resize "$1%" png:- | tesseract stdin stdout -l "$2" --psm "$3" tsv 2>/dev/null`;
+const reader = `convert - -colorspace Gray -resize "$1%" -quality 10 png:- | tesseract stdin stdout -l "$2" --psm "$3" tsv 2>/dev/null`;
 const recorder = ['org.gnome.Shell.Screencast', '/org/gnome/Shell/Screencast', 'org.gnome.Shell.Screencast'];
 
 Gio._promisify(Shell.Screenshot.prototype, 'screenshot_stage_to_content');

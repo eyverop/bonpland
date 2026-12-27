@@ -1,0 +1,31 @@
+name: native
+on:
+  workflow_call:
+permissions: { contents: read }
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: x86_64 }
+          - { runner: ubuntu-24.04-arm, arch: aarch64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4 # the build is reproducible: the same sources give the same programs, already tested
+        id: built
+        with:
+          path: dist
+          key: native-${{ matrix.arch }}-${{ hashFiles('Cargo.*', 'files/**', 'notes/native/**', 'scroll/*.rs', 'setup/**', 'test/build.sh') }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          rustup component add --toolchain stable rustfmt clippy
+          docker run --rm -v "$(rustc +stable --print sysroot):/opt/rust:ro" \
+            -e PATH=/opt/rust/bin:/usr/bin:/bin:/usr/sbin:/sbin -v "$PWD:/repo" -w /repo \
+            ubuntu:22.04 bash test/build.sh bonpland-scroll bonpland-notes bonpland-setup bonpland-files
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error

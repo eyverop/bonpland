@@ -50,26 +50,32 @@ enabled = set(Gio.Settings.new('org.gnome.shell').get_strv('enabled-extensions')
 def keys(text):
     *modifiers, last = re.findall('[^<>]+', re.sub('primary|ctrl', 'control', text.lower())) or ['']
     return frozenset(modifiers), last
-owners, source = {}, Gio.SettingsSchemaSource.get_default()
-def add(settings, name):
-    for one in settings.props.settings_schema.list_keys():
-        value = settings.get_value(one)
-        for text in value.unpack() if value.get_type_string() == 'as' else [value.unpack()] if one == 'binding' else []:
-            if re.match(r'(<\w+>)+\w', text) or text == 'Print': owners.setdefault(keys(text), []).append(f'{name} {one}')
-for name in 'desktop.wm.keybindings', 'shell.keybindings', 'mutter.keybindings', 'mutter.wayland.keybindings', 'settings-daemon.plugins.media-keys':
-    add(Gio.Settings.new(f'org.gnome.{name}'), name)
-for path in Gio.Settings.new('org.gnome.settings-daemon.plugins.media-keys').get_strv('custom-keybindings'):
-    add(Gio.Settings.new_with_path('org.gnome.settings-daemon.plugins.media-keys.custom-keybinding', path), path.split('/')[-2])
-for folder in glob.glob(f'{home}/.local/share/gnome-shell/extensions/*/schemas') + glob.glob('/usr/share/gnome-shell/extensions/*/schemas'):
-    uuid = folder.split('/')[-2]
-    if uuid not in enabled: continue
-    one = Gio.SettingsSchemaSource.new_from_directory(folder, None, False) if os.path.exists(f'{folder}/gschemas.compiled') else source
-    for name in one.list_schemas(False)[0]:
-        if name.startswith('org.gnome.shell.extensions.'): add(Gio.Settings.new_full(one.lookup(name, False), None, None), uuid)
-for name in ['x', 'f4'] if version >= 45 else []:  # these are not in the settings
-    owners.setdefault((frozenset({'super'} if name == 'x' else {'super', 'control'}), name), []).append('extension/keys.js')
-if version >= 45: owners.setdefault((frozenset({'super', 'shift'}), 's'), []).append('extension/snip.js')
-shared = {'+'.join([*sorted(k[0]), k[1]]): v for k, v in owners.items() if len(v) > 1}
+def shortcuts():
+    owners, source = {}, Gio.SettingsSchemaSource.get_default()
+    def add(settings, name):
+        for one in settings.props.settings_schema.list_keys():
+            value = settings.get_value(one)
+            for text in value.unpack() if value.get_type_string() == 'as' else [value.unpack()] if one == 'binding' else []:
+                if re.match(r'(<\w+>)+\w', text) or text == 'Print': owners.setdefault(keys(text), []).append(f'{name} {one}')
+    for name in 'desktop.wm.keybindings', 'shell.keybindings', 'mutter.keybindings', 'mutter.wayland.keybindings', 'settings-daemon.plugins.media-keys':
+        add(Gio.Settings.new(f'org.gnome.{name}'), name)
+    for path in Gio.Settings.new('org.gnome.settings-daemon.plugins.media-keys').get_strv('custom-keybindings'):
+        add(Gio.Settings.new_with_path('org.gnome.settings-daemon.plugins.media-keys.custom-keybinding', path), path.split('/')[-2])
+    for folder in glob.glob(f'{home}/.local/share/gnome-shell/extensions/*/schemas') + glob.glob('/usr/share/gnome-shell/extensions/*/schemas'):
+        uuid = folder.split('/')[-2]
+        if uuid not in enabled: continue
+        one = Gio.SettingsSchemaSource.new_from_directory(folder, None, False) if os.path.exists(f'{folder}/gschemas.compiled') else source
+        for name in one.list_schemas(False)[0]:
+            if name.startswith('org.gnome.shell.extensions.'): add(Gio.Settings.new_full(one.lookup(name, False), None, None), uuid)
+    for name in ['x', 'f4'] if version >= 45 else []:  # these are not in the settings
+        owners.setdefault((frozenset({'super'} if name == 'x' else {'super', 'control'}), name), []).append('extension/keys.js')
+    if version >= 45: owners.setdefault((frozenset({'super', 'shift'}), 's'), []).append('extension/snip.js')
+    shared = {'+'.join([*sorted(k[0]), k[1]]): v for k, v in owners.items() if len(v) > 1}
+    return owners, shared
+for _ in range(20):  # on its first start Tiling Shell takes these from GNOME, a moment after the desktop is ready
+    owners, shared = shortcuts()
+    if not shared: break
+    time.sleep(0.5)
 check('no two actions share a shortcut', len(owners) > 60 and not shared, f'{len(owners)} shortcuts {shared or ""}')
 
 ev('Main.overview.hide()'); time.sleep(1)

@@ -1,0 +1,28 @@
+
+/* bonpland: Golden Gate for Chromium */
+window.background.chromium {
+  background-image: none;
+  background-color: #303135;
+  color: #f7f7fa;
+}
+window.chromium headerbar.titlebar, window.chromium menubar {
+  background-image: none;
+  background-color: #242529;
+  border-color: #48494e;
+  color: #f7f7fa;
+}
+window.chromium headerbar.titlebar label.title { color: #f7f7fa; }
+window.chromium headerbar.titlebar:backdrop label.title { color: #adaeb5; }
+window.chromium entry, window.chromium textview text {
+  background-image: none;
+  background-color: #202125;
+  color: #f7f7fa;
+  border-color: #48494e;
+}
+window.chromium entry:focus { border-color: #0a84ff; }
+window.chromium entry selection, window.chromium menuitem:hover {
+  background-image: none;
+  background-color: #007aff;
+  color: white;
+}
+/* end bonpland: Golden Gate */

@@ -1,0 +1,22 @@
+{
+  "browser": {
+    "custom_chrome_frame": true,
+    "theme": {
+      "color_scheme2": 0
+    }
+  },
+  "extensions": {
+    "theme": {
+      "system_theme": 1
+    },
+    "pinned_by_default": false
+  },
+  "bookmark_bar": {
+    "show_on_all_tabs": false
+  },
+  "ntp_footer": {
+    "settings": {
+      "extension_attribution": false
+    }
+  }
+}
