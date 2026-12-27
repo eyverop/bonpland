@@ -107,7 +107,8 @@ if [[ $PHASE == macos ]]; then
   click 130 12; sleep 2; shot menu-app; key 0xff1b 1; key 0xff1b 0; sleep 1
   notify=$(gdbus call --session -d org.freedesktop.Notifications -o /org/freedesktop/Notifications -m org.freedesktop.Notifications.Notify Terminal 0 utilities-terminal "Bonpland" "The install has finished." '[]' '{}' 5000); echo "$notify"; sleep 1.5; shot notification; sleep 5
   scheme; gsettings set org.gnome.desktop.interface color-scheme default; sleep 5; scheme; shot light-live
-  closeall; pkill nautilus; sleep 3; windows; shot light; ev "Main.panel.statusArea.quickSettings.menu.open()" >/dev/null; sleep 2; shot light-quick
+  closeall; pgrep -a nautilus; pkill nautilus; sleep 3; echo "still: $(pgrep -a nautilus)"; ls -la ~/.config/gtk-4.0; grep -m3 -E 'define-color window_(bg|fg)_color' ~/.config/gtk-4.0/gtk.css; systemctl --user status bonpland-style --no-pager | head -12
+  windows; shot light; ev "Main.panel.statusArea.quickSettings.menu.open()" >/dev/null; sleep 2; shot light-quick
   journalctl --user --no-pager -n 600 | grep -iE "portal|timed out|failed" | cut -c1-200 | tail -30
   grep -iE 'JS ERROR|error in ext|-WARNING' /out/shell.log | sort | uniq -c | sort -rn | head -20
   kill "$shell"; exit 0
