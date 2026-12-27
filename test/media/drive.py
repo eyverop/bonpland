@@ -237,7 +237,7 @@ def tidy():  # the red icon of --unsafe-mode is ours, not the product's; the clo
 def terminal():
     run('ptyxis', '--new-window') if sh('command -v ptyxis') else run('gnome-terminal')
     term = 'ptyxis' if sh('command -v ptyxis') else 'terminal'
-    place(term, 360, 190, 1200, 720)
+    place(term, 410, 220, 1100, 640)
     return term
 
 
@@ -260,6 +260,7 @@ def install():
     ev("Main.panel.statusArea.quickSettings._unsafeMode?.hide()")
     with Record('before', 1) as r:
         w(2)
+    sh("gsettings set org.gnome.Ptyxis use-system-font false; gsettings set org.gnome.Ptyxis font-name 'Ubuntu Mono 17'")
     term = terminal()
     w(3)
     with Record('install', 1) as r:
