@@ -248,6 +248,60 @@ try {
     assert.ok(await page.$eval(".figure img", (image) => image.naturalWidth === 300));
     await shot("pasted");
   });
+  await step("each drawing tool leaves its own mark, and undo and redo keep it to the pixel", async () => {
+    await press("Control", "t");
+    await page.keyboard.type("Sketch");
+    await page.click('.reader-bar button[title="Drawing"]');
+    const picture = () => page.$eval(".sketch canvas", (canvas) => canvas.toDataURL());
+    const box = await (await page.$(".sketch canvas")).boundingBox();
+    const drag = async (row) => {
+      const y = box.y + 30 + row * ((box.height - 60) / 7);
+      await page.mouse.move(box.x + 40, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 40; i++) await page.mouse.move(box.x + 40 + i * ((box.width - 80) / 40), y + Math.sin(i / 5) * 16);
+      await page.mouse.up();
+    };
+    const marks = new Set();
+    const names = ["Pen", "Monoline", "Marker", "Pencil", "Crayon", "Fountain Pen", "Reed", "Watercolor"];
+    const pick = async (name) => {
+      await page.click(".tool-pick");
+      const items = await page.$$eval(".palette-tools .menu-item", (list) => list.map((item) => item.innerText.trim()));
+      assert.deepEqual(items, [...names, "Eraser"]);
+      await (await page.$$(".palette-tools .menu-item"))[items.indexOf(name)].click();
+    };
+    // The same stroke with each tool gives a different picture.
+    for (const name of names) {
+      await pick(name);
+      await drag(3);
+      marks.add(await picture());
+      await press("Control", "z");
+    }
+    assert.equal(marks.size, names.length);
+    for (const [row, name] of names.entries()) {
+      await pick(name);
+      await drag(row);
+    }
+    const drawn = await picture();
+    for (let i = 0; i < names.length; i++) await press("Control", "z");
+    assert.notEqual(await picture(), drawn);
+    for (let i = 0; i < names.length; i++) await press("Control", "Shift", "Z");
+    assert.equal(await picture(), drawn);
+    await shot("brushes");
+    await pick("Eraser");
+    await drag(3);
+    assert.notEqual(await picture(), drawn);
+    await page.setViewport({ width: 800, height: 500 });
+    await page.click(".tool-pick");
+    await wait(300);
+    assert.ok(await page.$eval(".palette-tools", (menu) => menu.getBoundingClientRect().top >= 0 && menu.scrollHeight <= menu.clientHeight + 1));
+    await shot("brushes-menu-small");
+    await page.evaluate(() => window.__notes.event("dark", true));
+    await wait(300);
+    await shot("brushes-menu-small-dark");
+    await page.setViewport({ width: 1280, height: 800 });
+    await wait(300);
+    await shot("brushes-menu-dark");
+  });
   assert.deepEqual(errors, []);
 } catch (error) {
   await shot("failure");

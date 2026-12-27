@@ -16,7 +16,7 @@ if [[ $mode == update ]]; then
   [[ -f $state/previous.json && -x /usr/bin/google-chrome-stable ]] || exit 0
 fi
 mkdir -p "$state"
-install -m 644 "$here/desktop.py" "$here/restore.sh" "$state/"
+install -m 644 "$here/desktop.py" "$here/system.py" "$here/restore.sh" "$state/"
 if [[ $mode == install ]]; then
   /usr/bin/python3 "$state/desktop.py" remember
 fi
@@ -45,3 +45,22 @@ EOF
   sudo DEBIAN_FRONTEND=noninteractive apt-get -y -qq --no-remove install "$work"/google-chrome-stable_*_amd64.deb </dev/null
 fi
 /usr/bin/python3 "$state/desktop.py" "$mode"
+
+# What a new profile starts with, and the start page. A profile that already exists is not changed:
+# the page would replace its new tab, so there it needs BONPLAND_CHROME_START_PAGE=1.
+profile=$HOME/.config/google-chrome
+page=()
+if [[ $mode == install && ( ! -e "$profile/Local State" || ${BONPLAND_CHROME_START_PAGE:-0} == 1 ) ]]; then
+  page=(--start-page)
+fi
+if [[ $mode == install && ! -e "$profile/Local State" ]]; then # no welcome screen on the first start
+  mkdir -p "$profile"
+  echo '{"browser":{"first_run_finished":true}}' > "$profile/Local State"
+fi
+if [[ $mode == install || -e /usr/local/share/bonpland-chrome/installed ]]; then
+  command -v openssl >/dev/null || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssl </dev/null >/dev/null
+  sudo /usr/bin/python3 "$here/system.py" install "${page[@]}" </dev/null
+fi
+if [[ ! -e /usr/local/share/bonpland-chrome/start-page.crx ]]; then
+  echo "    Chrome profiles that already exist stay as they are. For the Golden Gate look: Settings > Appearance > Use GTK."
+fi

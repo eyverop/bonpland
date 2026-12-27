@@ -30,7 +30,7 @@ export function groupRows<T extends { modified: number; created: number; pinned:
   if (options.pinnedFirst) for (const row of rows) if (row.pinned) push(t("Pinned"), row);
   for (const row of rows) {
     if (options.pinnedFirst && row.pinned) continue;
-    push(options.sort === "title" ? t("Notes") : dateSection(options.sort === "created" ? row.created : row.modified, now), row);
+    push(options.sort === "title" ? t("Sort by Title") : dateSection(options.sort === "created" ? row.created : row.modified, now), row);
   }
   return groups;
 }
