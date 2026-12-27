@@ -161,8 +161,9 @@ export class Widgets {
   // Over the background and over the window of the desktop icons, which would take the clicks; under every other window.
   // Where the icons start at the top left, they stay under them, so that no icon is ever covered.
   _stack() {
-    const desktops = global.get_window_actors().filter(a => a.meta_window && isDesktop(a.meta_window) && a.get_parent() === global.window_group);
-    const under = global.window_group.get_children().filter(a => desktops.includes(a) || a === Main.layoutManager._backgroundGroup);
+    // From the group itself: the desktop icons hide their window from global.get_window_actors().
+    const under = global.window_group.get_children().filter(a => a === Main.layoutManager._backgroundGroup ||
+      a instanceof Meta.WindowActor && a.meta_window && isDesktop(a.meta_window));
     let sibling = under.at(-1);
     const schema = Gio.SettingsSchemaSource.get_default().lookup('org.gnome.shell.extensions.ding', true);
     if (schema && new Gio.Settings({settings_schema: schema}).get_string('start-corner') === 'top-left')

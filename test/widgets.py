@@ -50,13 +50,13 @@ until('GNOME Shell starts', '!Main.layoutManager._startingUp && !!Main.extension
 ev('Main.overview.hide()'); time.sleep(2)
 ev("""const C = imports.gi.Clutter; const seat = (C.get_default_backend ? C.get_default_backend() : global.stage.get_context().get_backend()).get_default_seat();
   global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE)""")
-ev("""global.W = () => Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts.at(-1);
-  global.named = (actor, name) => actor.get_name()?.startsWith(name) ? [actor, ...actor.get_children().flatMap(c => named(c, name))] : actor.get_children().flatMap(c => named(c, name));
-  global.texts = actor => [...(actor.text ? [actor.text] : []), ...actor.get_children().flatMap(texts)];
-  global.card = name => named(global.stage, 'bonpland-widget-' + name)[0];
-  global.centre = actor => actor.get_transformed_position().map((v, i) => Math.round(v + actor.get_transformed_size()[i] / 2));
-  global.ours = actor => { for (; actor; actor = actor.get_parent()) if (actor.style_class?.startsWith?.('bonpland-widget')) return true; return false; };
-  global.at = (x, y) => global.stage.get_actor_at_pos(imports.gi.Clutter.PickMode.REACTIVE, x, y);
+ev("""globalThis.W = () => Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts.at(-1);
+  globalThis.named = (actor, name) => actor.get_name()?.startsWith(name) ? [actor, ...actor.get_children().flatMap(c => named(c, name))] : actor.get_children().flatMap(c => named(c, name));
+  globalThis.texts = actor => [...(actor.text ? [actor.text] : []), ...actor.get_children().flatMap(texts)];
+  globalThis.card = name => named(global.stage, 'bonpland-widget-' + name)[0];
+  globalThis.centre = actor => actor.get_transformed_position().map((v, i) => Math.round(v + actor.get_transformed_size()[i] / 2));
+  globalThis.ours = actor => { for (; actor; actor = actor.get_parent()) if (actor.style_class?.startsWith?.('bonpland-widget')) return true; return false; };
+  globalThis.at = (x, y) => global.stage.get_actor_at_pos(imports.gi.Clutter.PickMode.REACTIVE, x, y);
   1""")
 
 until('the calendar and the clock are on the desktop', "card('calendar')?.mapped && card('clock')?.mapped")
@@ -70,6 +70,12 @@ title = GLib.DateTime.new_now_local().format('%OB').upper()
 marked = ev("(() => { const find = a => a.has_style_class_name?.('bonpland-widget-today') ? [a.child.text] : a.get_children().flatMap(find); return find(card('calendar')); })()")
 days = [t for t in shown if t.isdigit()]
 check('the month and today, with the clock of the system', shown[0] == title and marked == [str(today.day)] and days[0] == '1' and int(days[-1]) >= 28, (shown[0], marked, days[-1]))
+
+# The window of the desktop icons, where there is one, would take the clicks of anything under it.
+under = "(() => { const all = global.window_group.get_children(), ours = all.findIndex(a => a.style_class === 'bonpland-widgets'); return all.flatMap((a, i) => /ding$/.test(a.meta_window?.get_gtk_application_id() ?? '') ? [i < ours] : []); })()"
+if os.path.isdir('/usr/share/gnome-shell/extensions/ding@rastersoft.com') and os.environ.get('GNOME_SHELL_SESSION_MODE') == 'ubuntu':
+    until('the desktop icons are there', under + '.length > 0', 30); time.sleep(1)
+    check('over the window of the desktop icons', all(ev(under)), ev(under))
 
 # Clicks and focus: only the widgets themselves take anything.
 right, bottom = ev("[global.stage.width - 100, global.stage.height - 100]")
@@ -103,8 +109,8 @@ check('not in the overview', ev("!card('calendar').mapped"))
 ev("Main.overview.hide()"); time.sleep(2)
 
 extension = "Main.extensionManager.lookup('bonpland@eyverop').stateObj"
-ev(f'global.PART = W(); {extension}._parts.at(-1).disable()'); time.sleep(1)
-left = ev("[named(global.stage, 'bonpland-widget').length, global.window_group.get_children().filter(a => a.style_class === 'bonpland-widgets').length, global.PART._clock, global.PART._switch]")
+ev(f'globalThis.PART = W(); {extension}._parts.at(-1).disable()'); time.sleep(1)
+left = ev("[named(global.stage, 'bonpland-widget').length, global.window_group.get_children().filter(a => a.style_class === 'bonpland-widgets').length, PART._clock, PART._switch]")
 check('disable() leaves nothing', left == [0, 0, None, None], left)
 ev(f'{extension}._parts.at(-1).enable()')
 until('enable() brings them back, without the removed one', "!!card('calendar') && !card('clock')")
