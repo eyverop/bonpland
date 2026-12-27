@@ -12,7 +12,11 @@ sed -i '/vkms/d' /usr/lib/udev/rules.d/61-mutter.rules || true
 udevadm control --reload; udevadm trigger -s drm; udevadm settle
 useradd -m -s /bin/bash tester; mkdir /home/tester/many; (cd /home/tester/many; seq -f "file %g.txt" 100 600 | xargs -d "\n" touch)
 uuid=bonpland@eyverop dir=/home/tester/.local/share/gnome-shell/extensions
-mkdir -p "$dir"; install -D scroll/bonpland-files.py /home/tester/.local/share/nautilus-python/extensions/bonpland-files.py; cp -r extension "$dir/$uuid"; chown -R tester: /home/tester
+mkdir -p "$dir"; version=$(gnome-shell --version | grep -oE '[0-9]+' | head -1); echo "GNOME $version"
+export APP=nautilus OPEN=/home/tester/many
+if (( version >= 49 )); then install -D scroll/bonpland-files.py /home/tester/.local/share/nautilus-python/extensions/bonpland-files.py
+else apt-get install -y -qq gnome-text-editor >/dev/null; APP=gnome-text-editor OPEN=/home/tester/long.txt; seq -f 'line %g' 2000 > $OPEN; fi
+ cp -r extension "$dir/$uuid"; chown -R tester: /home/tester
 sudo -u tester -H env -i HOME=/home/tester USER=tester PATH=/usr/bin:/bin dbus-run-session dconf load / <<INI
 [org/gnome/shell]
 enabled-extensions=['$uuid']
@@ -24,8 +28,8 @@ default-folder-viewer='list-view'
 [org/gnome/desktop/screensaver]
 lock-enabled=false
 INI
-mkdir -p /etc/systemd/user/org.gnome.Shell@wayland.service.d
-printf '[Service]\nExecStart=\nExecStart=/usr/bin/gnome-shell --unsafe-mode\n' > /etc/systemd/user/org.gnome.Shell@wayland.service.d/unsafe.conf
+mkdir -p /etc/systemd/user/org.gnome.Shell@.service.d
+printf '[Service]\nExecStart=\nExecStart=/usr/bin/gnome-shell --unsafe-mode\n' > /etc/systemd/user/org.gnome.Shell@.service.d/unsafe.conf
 printf '[daemon]\nAutomaticLoginEnable=true\nAutomaticLogin=tester\nWaylandEnable=true\n' > /etc/gdm3/custom.conf
 ls /usr/share/wayland-sessions; mkdir -p /var/lib/AccountsService/users; printf '[User]\nSession=gnome\n' > /var/lib/AccountsService/users/tester
 install -D scroll/bonpland-scroll /usr/local/libexec/bonpland-scroll
@@ -54,8 +58,8 @@ print('seat', open('/run/systemd/seats/seat0').read())
 os.environ['HOTPLUG'] = '1'
 mouse = Mouse('real mouse'); time.sleep(1)
 js('[Main.overview.hide()]')
-as_user('systemd-run', '--user', '--setenv=WAYLAND_DISPLAY=wayland-0', 'nautilus', '--new-window', '/home/tester/many')
-window = "global.get_window_actors().find(a => /nautilus/i.test(a.meta_window.get_wm_class() ?? '')).meta_window"
+as_user('systemd-run', '--user', '--setenv=WAYLAND_DISPLAY=wayland-0', os.environ['APP'], '--new-window', os.environ['OPEN'])
+window = "global.get_window_actors().find(a => /nautilus|texteditor/i.test(a.meta_window.get_wm_class() ?? '')).meta_window"
 until(lambda: js(f'!!{window.replace(").meta_window", ")?.meta_window")}'), 'no Files', 40); time.sleep(4)
 js(f'[{window}.activate(global.get_current_time())]'); time.sleep(1)
 x, y, w, h = js(f'(r => [r.x, r.y, r.width, r.height])({window}.get_frame_rect())'); print('window', x, y, w, h)
