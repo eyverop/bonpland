@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import platform
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,6 +32,27 @@ class ProfileTest(unittest.TestCase):
         self.assertIn("https://deb.debian.org/debian-security\nSuites: trixie-security", extra)
         self.assertEqual(profile.extra_sources(targets + "\n" + targets.replace(
             "main", "contrib").replace("non-free-firmware", "non-free")), "")
+
+    def test_installer_order(self):
+        events = []
+        with (patch.object(profile.sys, "platform", "linux"),
+              patch.object(os, "geteuid", return_value=1000, create=True),
+              patch.object(platform, "machine", return_value="x86_64"),
+              patch.object(platform, "freedesktop_os_release", return_value={"ID": "debian", "VERSION_ID": "13"}),
+              patch.dict(os.environ, DBUS_SESSION_BUS_ADDRESS="session", XDG_CURRENT_DESKTOP="GNOME"),
+              patch.object(profile.shutil, "which", return_value="/usr/bin/sudo"),
+              patch.object(profile, "output", return_value="GNOME Shell 48.7"),
+              patch.object(profile, "run", side_effect=lambda *cmd: events.append(cmd)),
+              patch.object(profile, "packages", side_effect=lambda _: events.append("packages")),
+              patch.object(profile, "desktop", side_effect=lambda *args: events.append(args)),
+              patch.object(profile, "extensions", side_effect=AssertionError),
+              patch("builtins.print")):
+            profile.main([])
+            self.assertEqual(events, [("sudo", "-v"), "packages", ("bash", script.with_name("install.sh")),
+                                      (False, None)])
+            events.clear()
+            profile.main(["--solo-paquetes"])
+            self.assertEqual(events, [("sudo", "-v"), "packages"])
 
     @unittest.skipUnless(os.getenv("BONPLAND_TEST_CONTAINER") == "1", "Debian container only")
     def test_debian(self):
