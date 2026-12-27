@@ -15,6 +15,11 @@ const ID: &str = "top.eyver.bonpland.Notes";
 const PAGE: &str = "bonpland-notes://app/";
 const STRIP: f64 = 52.;
 const STYLE: &str = include_str!("window.css");
+fn trace(stage: &str) {
+    if std::env::var_os("NOTES_PROFILE").is_some() {
+        eprintln!("profile {} {stage}", glib::monotonic_time());
+    }
+}
 fn here() -> PathBuf {
     std::env::current_exe()
         .unwrap()
@@ -43,11 +48,13 @@ impl Worker {
             };
             let downloads = glib::user_special_dir(glib::UserDirectory::Downloads)
                 .unwrap_or_else(|| glib::home_dir().join("Downloads"));
+            trace("db-open");
             let store = Store::open(
                 glib::user_data_dir().join("bonpland-notes"),
                 downloads,
                 first,
             );
+            trace("db-ready");
             for task in rx {
                 task(&store);
             }
@@ -147,6 +154,7 @@ fn policy(view: &web::WebView) {
 }
 impl Notes {
     fn build(app: &gtk::Application) -> Rc<Self> {
+        trace("build");
         let worker = Worker::open();
         let context = web::WebContext::new();
         context
@@ -178,6 +186,7 @@ impl Notes {
             .vexpand(true)
             .opacity(0.)
             .build();
+        trace("webkit");
         policy(&view);
 
         let handle = gtk::WindowHandle::builder()
@@ -240,6 +249,7 @@ impl Notes {
             broken: Cell::new(false),
         });
         this.connect(app, &context, &manager);
+        trace("load");
         this.view.load_uri(PAGE);
         this.paint(this.dark());
         let (place, zoom) = this
@@ -467,6 +477,7 @@ impl Notes {
     async fn serve(&self, request: &web::URISchemeRequest) -> Result<()> {
         let uri = request.uri().ok_or("Missing URI.")?;
         let (mime, path) = if uri == PAGE {
+            trace("index");
             ("text/html".to_string(), here().join("index.html"))
         } else {
             let key = uri
@@ -524,10 +535,12 @@ impl Notes {
         match name {
             "start" => {
                 self.ready.set(false);
+                trace("start");
                 let mut result = self
                     .worker
                     .ask(|store| store.call("start", &V::Null))
                     .await?;
+                trace("db-read");
                 result["language"] = json!(language());
                 result["dark"] = json!(self.dark());
                 result["insets"] = self.insets();
@@ -535,6 +548,7 @@ impl Notes {
             }
             "look" => {
                 self.paint(flag(&a["dark"]));
+                trace("look");
                 self.view.set_opacity(1.);
                 if !self.ready.replace(true) {
                     for (kind, value) in self.waiting.take() {
@@ -624,6 +638,7 @@ fn launch(uri: &str) -> Result<()> {
     Ok(())
 }
 pub fn run() -> glib::ExitCode {
+    trace("run");
     glib::set_prgname(Some(ID));
     glib::set_application_name("Notes");
     let app = gtk::Application::builder()

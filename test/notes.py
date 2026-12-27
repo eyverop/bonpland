@@ -112,6 +112,28 @@ def benchmark():
         until('benchmark window closed', lambda: not windows())
 
 
+    if 'NOTES_BENCH_APP' not in os.environ:
+        os.environ['NOTES_PROFILE'] = '1'
+        for i in range(4):
+            for variant in (range(4) if i % 2 == 0 else reversed(range(4))):
+                for bit, k, v in [(1, 'GSK_RENDERER', 'cairo'), (2, 'WEBKIT_DISABLE_DMABUF_RENDERER', '1')]:
+                    if variant & bit: os.environ[k] = v
+                    else: os.environ.pop(k, None)
+                offset = Path('/out/notes.log').stat().st_size
+                t = GLib.get_monotonic_time()
+                p, seen, drawn = start()
+                time.sleep(.55)
+                probe = 'import bench,sys; pid=int(sys.argv[1]); r=bench.sample(pid); print(r[pid][1],sum(v[1] for v in r.values()))'
+                pss = subprocess.check_output(['sudo', 'python3', '-c', probe, str(p.pid)], cwd=Path(__file__).parent).decode().strip()
+                print('profile', variant, i, round(seen*1000), round(drawn*1000), pss,
+                      [(line.split()[2], round((int(line.split()[1])-t)/1000)) for line in Path('/out/notes.log').read_bytes()[offset:].decode(errors='replace').splitlines() if line.startswith('profile ')], flush=True)
+                if i == 1:
+                    shot('profile-' + str(variant))
+                key(ALT, 0xffc1)
+                p.wait(timeout=10)
+                until('profile window closed', lambda: not windows())
+
+
 def outside():
     shutil.rmtree(DATA, ignore_errors=True)
     subprocess.run(['sudo', 'sh', '-c', 'sync; echo 3 > /proc/sys/vm/drop_caches'])
