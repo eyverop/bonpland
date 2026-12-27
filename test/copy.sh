@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 here=$(cd "$(dirname "$0")" && pwd) version=$1 root=/mnt/copy
 if [[ $version != inside ]]; then
-  docker run --name copy "ubuntu:$version" bash -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends sudo timeshift udev >/dev/null'
+  docker run --name copy "ubuntu:$version" bash -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends sudo cron timeshift udev >/dev/null'
   truncate -s 9G /mnt/copy.img
   echo 'type=83' | sfdisk -q /mnt/copy.img
   disk=$(losetup -fP --show /mnt/copy.img); mkfs.ext4 -q "${disk}p1"; udevadm settle
@@ -31,7 +31,7 @@ name=$(ls /timeshift/snapshots)
 [[ ! -e /timeshift/snapshots/$name/localhost/home/tester/file ]] || fail "the files of the user are in the copy"
 [[ ! -e /etc/cron.d/timeshift-hourly ]] || fail "Timeshift makes copies on its own from now on"
 rm /usr/bin/sudo; echo new > /usr/share/new; echo changed > "$HOME/file"
-timeshift --restore --scripted --yes --skip-grub --snapshot "$name" > /tmp/restore.log 2>&1 || true
-[[ -x /usr/bin/sudo && ! -e /usr/share/new ]] || { tail -40 /tmp/restore.log; fail "the system did not go back"; }
+timeshift --restore --scripted --yes --verbose --skip-grub --snapshot "$name" --target "$(findmnt -no SOURCE /)" </dev/null > /tmp/restore.log 2>&1 || echo "restore: code $?"
+[[ -x /usr/bin/sudo && ! -e /usr/share/new ]] || { tail -40 /tmp/restore.log; tail -20 /var/log/timeshift/*restore*; fail "the system did not go back"; }
 [[ $(<"$HOME/file") == changed ]] || fail "going back touched the files of the user"
 echo "OK the system goes back"

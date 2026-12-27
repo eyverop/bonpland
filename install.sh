@@ -527,7 +527,7 @@ from gi.repository import GLib
 
 def read(text):
     ini, values = GLib.KeyFile(), {}
-    ini.load_from_data(text, -1, GLib.KeyFileFlags.NONE)
+    ini.load_from_data(text, len(text.encode()), GLib.KeyFileFlags.NONE)
     for section in ini.get_groups()[0]:
         for key in ini.get_keys(section)[0]:
             values[section, key] = GLib.Variant.parse(None, ini.get_value(section, key), None, None).print_(True)
