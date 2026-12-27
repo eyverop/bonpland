@@ -29,20 +29,29 @@ export class Saver {
     return (this.running = this.running.then(() => this.drain()));
   }
 
+  async finish() {
+    do {
+      await this.flush();
+    } while (!this.failed && this.jobs.size);
+  }
+
   private async drain() {
     const start = performance.now();
     this.failed = false;
-    for (const [key, job] of [...this.jobs]) {
+    for (const key of [...this.jobs.keys()]) {
+      // While another write awaited SQLite, this job may have changed or been discarded.
+      const job = this.jobs.get(key);
+      if (!job) continue;
       this.jobs.delete(key);
       try {
         await job();
-        this.onError(null);
       } catch (error) {
         if (!this.jobs.has(key)) this.jobs.set(key, job);
         this.failed = true;
         this.onError(error);
       }
     }
+    if (!this.failed && !this.jobs.size) this.onError(null);
     // A very long note takes longer to write: leave time for typing in between.
     this.wait = Math.min(3000, Math.max(200, (performance.now() - start) * 3));
     if (this.jobs.size) this.timer ??= setTimeout(() => this.flush(), 2000);

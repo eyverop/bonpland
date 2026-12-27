@@ -1,5 +1,6 @@
 // The page in Chrome over the real storage: node tests/ui.mjs [folder for the pictures]
 // CHROME is the path of the browser, PYTHON the interpreter.
+import "./saver.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";

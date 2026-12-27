@@ -317,7 +317,7 @@ function App({ start }: { start: Start }) {
     setActiveId(tab.id);
   };
   const leave = async () => {
-    await saver.flush();
+    await saver.finish();
     // What could not be written stays on the screen; closing again gives it up.
     if (saver.failed && !warned.current) {
       warned.current = true;
