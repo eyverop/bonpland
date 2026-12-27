@@ -64,14 +64,14 @@ for _ in range(200):
 print('pointer', px, py, 'goal', goal)
 scroll = "Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts.find(p => p.constructor.name === 'Scroll')"
 print('state', js("Main.extensionManager.lookup('bonpland@eyverop').state"), 'connected', js(f'!!{scroll}._connection'))
-js("[global.seen = {scroll: 0, motion: 0, press: 0}, global.stage.connect('captured-event', (_, e) => { const t = e.type(); if (t === imports.gi.Clutter.EventType.SCROLL) global.seen.scroll++; if (t === imports.gi.Clutter.EventType.MOTION) global.seen.motion++; if (t === imports.gi.Clutter.EventType.BUTTON_PRESS) global.seen.press++; return false; })]")
+js("[!!(global.seen = {scroll: 0, motion: 0, press: 0}), global.stage.connect('captured-event', (_, e) => { const t = e.type(); if (t === imports.gi.Clutter.EventType.SCROLL) global.seen.scroll++; if (t === imports.gi.Clutter.EventType.MOTION) global.seen.motion++; if (t === imports.gi.Clutter.EventType.BUTTON_PRESS) global.seen.press++; return false; })]")
 shot('1-before')
 mouse.click(); time.sleep(.5); shot('2-indicator'); print('indicator', js(f'!!{scroll}._indicator'))
 mouse.move(y=120); time.sleep(1.5); print('pointer while scrolling', js('global.get_pointer()')); shot('3-down')
 mouse.move(y=-120); time.sleep(.3); a = 'still'; shot('4-still'); mouse.move(y=-150); time.sleep(.7); shot('5-up')
 mouse.click(LEFT); time.sleep(.5); print('indicator after a click', js(f'!!{scroll}._indicator')); shot('6-after')
 p = js('global.get_pointer()'); mouse.move(30, 30); time.sleep(.3); print('pointer', p, js('global.get_pointer()'))
-print('events the shell saw', js('global.seen'))
+print('events the shell saw', js('[global.seen.scroll, global.seen.motion, global.seen.press]'))
 P
 python3 /tmp/real.py || { journalctl -b --no-pager | grep -E 'gnome-shell|bonpland|mutter' | grep -v 'sudo\[' | tail -40; exit 1; }
 journalctl -u bonpland-scroll --no-pager | tail

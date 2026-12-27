@@ -242,10 +242,11 @@ def shell(mouse):
     time.sleep(1)
 
     def point(x, y):
-        js(f'[global.testPointer.notify_absolute_motion(global.get_current_time() * 1000, {x}, {y})]')
-        time.sleep(0.3)
-        there = js('global.get_pointer()')
-        assert max(abs(a - b) for a, b in zip(there, (x, y))) < 2, (there, x, y)
+        def there(): # more than once: the barriers of the corner of the screen, where it starts, can hold the first one
+            js(f'[global.testPointer.notify_absolute_motion(global.get_current_time() * 1000, {x}, {y})]')
+            time.sleep(0.3)
+            return max(abs(a - b) for a, b in zip(js('global.get_pointer()'), (x, y))) < 2
+        until(there, f'the pointer does not reach {x}, {y}')
 
     until(lambda: js(f'!!{scroll}._connection'), 'the extension does not connect', 12)
     x, y, width, height = js(f'(r => [r.x, r.y, r.width, r.height])({window}.get_frame_rect())')
