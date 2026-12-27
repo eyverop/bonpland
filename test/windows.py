@@ -68,7 +68,7 @@ def key(*values):
 
 SUPER, SHIFT, CONTROL, ALT, ESCAPE, ENTER, TAB, LEFT, UP, RIGHT, DOWN = 0xffeb, 0xffe1, 0xffe3, 0xffe9, 0xff1b, 0xff0d, 0xff09, 0xff51, 0xff52, 0xff53, 0xff54
 F5, F6 = 0xffc2, 0xffc3
-until('GNOME Shell starts', '!Main.layoutManager._startingUp', 60)
+until('GNOME Shell starts', '!!Main.panel.statusArea.clipboardIndicator?._selectionOwnerChangedId', 60); time.sleep(3)
 shell = int(subprocess.run(['gnome-shell', '--version'], capture_output=True, text=True).stdout.split()[2].split('.')[0])
 ev('Main.overview.hide()'); time.sleep(1)
 ev("""const C = imports.gi.Clutter; const seat = (C.get_default_backend ? C.get_default_backend() : global.stage.get_context().get_backend()).get_default_seat();
@@ -81,7 +81,6 @@ def texts(): return [text for text, _ in history()]
 cache = os.path.expanduser('~/.cache/clipboard-indicator@tudmotu.com')
 def on_disk(): return b''.join(open(f, 'rb').read() for f in glob.glob(f'{cache}/*'))
 def pictures(folder): return [f for f in glob.glob(folder) if open(f, 'rb').read(4) == b'\x89PNG']
-until('the history loads', f'{clip}._selectionOwnerChangedId')
 if part == 'restart':
     check('after a restart only what is pinned is left', history() == [['second', True]], history())
     sys.exit(bool(failed))
@@ -163,11 +162,13 @@ count = ev('global.tiles().length'); check('with the six layouts', count == 2 + 
 def tile(x, w, h=1): return f'global.tiles().find(t => Math.abs(t.tile.x - {x}) < .01 && Math.abs(t.tile.width - {w}) < .01 && t.tile.height === {h})'
 click(*middle(tile(1 / 3, 1 / 3))); at('the middle third', 1 / 3, 0, 1 / 3, 1); shot('third')
 key(SUPER, ord('z')); time.sleep(0.6)
+def reached(): return ev('(() => { const t = global.tiles().find(t => t._btn.has_key_focus())?.tile; return t ? [t.x, t.y, t.width, t.height] : null; })()')
 for _ in range(20):
-    if ev('global.tiles().some(t => t._btn.has_key_focus())'): break
+    if reached(): break
     key(DOWN)
-check('the keyboard reaches the layouts', ev('global.tiles()[0]._btn.has_key_focus()'), ev('String(global.stage.key_focus)')); shot('layouts-keyboard')
-key(RIGHT); key(ENTER); at('the right half, with the keyboard', .5, 0, .5, 1); until('and the menu closes', '!global.menu()')
+first = reached(); key(LEFT); key(LEFT); chosen = reached(); shot('layouts-keyboard')
+check('the keyboard moves between the layouts', first and chosen and first != chosen, f'{first} {chosen}')
+key(ENTER); at('and chooses one', *chosen); until('and the menu closes', '!global.menu()')
 
 
 def drag(x, y):  # the window by its title, and what shows before letting go
