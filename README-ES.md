@@ -16,6 +16,8 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 Pide tu contraseña una vez. Cuando todo está instalado, el equipo se reinicia a los 20 segundos: guarda antes tu trabajo o pulsa <kbd>Ctrl</kbd>+<kbd>C</kbd> para reiniciar más tarde. Si algo falla, lo dice y no reinicia.
 
+La primera vez empieza por copiar todo el sistema con Timeshift, y eso puede tardar varios minutos. Si en el disco no cabe la copia, lo dice y sigue sin ella.
+
 ## Qué hace
 
 Parte de la configuración de [I Turned my Linux into MacOS](https://www.youtube.com/watch?v=ANgz45AOsDg), de Datastream, con los valores leídos de la pantalla, y después se acerca a macOS más que el video:
@@ -30,6 +32,8 @@ Parte de la configuración de [I Turned my Linux into MacOS](https://www.youtube
 | Volumen y brillo | En la esquina superior derecha, no sobre el dock |
 | Tema | Shell `MacTahoe-Light`, aplicaciones `MacTahoe-Dark-solid`, y las versiones de GTK 4 y Firefox, con acento azul |
 | Claro y oscuro | El tema y los iconos siguen el interruptor Estilo oscuro del escritorio |
+| Barra de recorte | <kbd>Super</kbd>+<kbd>Mayús</kbd>+<kbd>S</kbd> abre una barra de vidrio: recorta un rectángulo, una forma libre, una ventana o la pantalla, dibuja encima, graba, toma un color o copia el texto de una imagen. Los recortes se copian y se guardan al momento |
+| Notes | Se abre donde la dejaste: las mismas pestañas y el mismo texto, incluso tras un cierre inesperado, y nunca pregunta si quieres guardar. Tiene carpetas, etiquetas, listas de tareas, tablas, imágenes y búsqueda, y edita archivos `.txt`. Todo se queda en tu equipo |
 | Terminal | Los colores del tema y un fondo algo transparente, en vez del morado de Ubuntu |
 | Escritorio | Sin la carpeta personal, con los iconos nuevos desde la derecha. La barra espaciadora previsualiza un archivo en Archivos |
 | Resto del tema | Todas sus variantes, para elegir en Retoques: clara y oscura, sólida, 9 acentos, 2 estilos de botones de ventana y el esquema Nord. También la pantalla de inicio de sesión, LibreWolf, Floorp, las aplicaciones Flatpak y Dash to Dock, si los tienes |
@@ -59,6 +63,16 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 | `-f` | Color de acento fijo |
 | `-HD` | Tamaños para pantallas de alta definición |
 
+## Actualizar
+
+Esta línea trae la última versión del tema, los iconos y las extensiones, y lo nuevo de bonpland:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --update
+```
+
+Conserva lo que hayas cambiado: ajustes, colores, el dock, las extensiones que apagaste o quitaste y tus preferencias de Firefox. Vuelve a usar las opciones del tema que elegiste. La línea de instalación hace lo contrario: lo deja todo como el primer día.
+
 ## Compatibilidad
 
 Cada cambio se instala en estas versiones en un contenedor limpio, donde arranca un GNOME Shell real y se comprueban las extensiones. Los enlaces descargan directamente la imagen oficial (PC de 64 bits):
@@ -86,13 +100,23 @@ Antes de cambiar un ajuste los guarda todos en `~/.local/share/bonpland/backup-<
 curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash -s -- --restore
 ```
 
-También devuelve la pantalla de inicio de sesión de Ubuntu. Después cierra la sesión y vuelve a entrar. Las extensiones, los temas, los iconos y los paquetes se quedan en el disco, sin usarse.
+También devuelve la pantalla de inicio de sesión de Ubuntu y quita Notes, pero no lo que escribiste en ella. Después cierra la sesión y vuelve a entrar. Las extensiones, los temas, los iconos y los paquetes se quedan en el disco, sin usarse.
 
-La pantalla de inicio de sesión es una para todo el equipo, así que los demás usuarios también la ven. En Ubuntu 22.04 y 24.04 comparte el estilo con el escritorio, así que también cambian su barra superior y sus menús. Cuando Ubuntu actualiza su propio tema, esa pantalla vuelve a la normal: ejecuta otra vez la línea de instalación para cambiarla.
+La pantalla de inicio de sesión es una para todo el equipo, así que los demás usuarios también la ven. En Ubuntu 22.04 y 24.04 comparte el estilo con el escritorio, así que también cambian su barra superior y sus menús. Cuando Ubuntu actualiza su propio tema, esa pantalla vuelve a la normal: ejecuta la línea de actualizar para cambiarla.
+
+### El sistema entero
+
+Si el escritorio no arranca, o quieres que también los paquetes vuelvan a estar como antes, recupera la copia hecha antes de la primera instalación. Tus archivos de `/home` se quedan como están ahora. En una terminal, o en la consola de texto que abre <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F3</kbd>, ejecuta:
+
+```sh
+sudo timeshift --restore
+```
+
+Elige la copia llamada «Before bonpland» y acepta las opciones que propone. Para borrar las copias y recuperar su espacio: `sudo timeshift --delete-all`.
 
 ## Créditos
 
-El aspecto es obra de otras personas y se descarga de sus propias páginas al ejecutar el script: [tema MacTahoe](https://github.com/vinceliuice/MacTahoe-gtk-theme) e [iconos](https://github.com/vinceliuice/MacTahoe-icon-theme) de vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) y [Search Light](https://github.com/icedman/search-light) de icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) y [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) de Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) de Unmade, y los autores de cada extensión. San Francisco es la fuente de Apple y tiene su propia licencia; este repositorio no la incluye. Sin relación con Apple ni Canonical.
+El aspecto es obra de otras personas y se descarga de sus propias páginas al ejecutar el script: [tema MacTahoe](https://github.com/vinceliuice/MacTahoe-gtk-theme) e [iconos](https://github.com/vinceliuice/MacTahoe-icon-theme) de vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) y [Search Light](https://github.com/icedman/search-light) de icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) y [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) de Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) de Unmade, la interfaz de Notes, de [NotesCTL](https://github.com/viticci/notesctl), y los autores de cada extensión. San Francisco es la fuente de Apple y tiene su propia licencia; este repositorio no la incluye. Sin relación con Apple ni Canonical.
 
 El nombre: el lago Tahoe apareció por primera vez en un mapa como lago Bonpland, por el botánico Aimé Bonpland.
 
