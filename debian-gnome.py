@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Perfil de Aprendamos Linux Juntos para Debian 13 con GNOME 48."""
+"""Prepara Debian 13 con GNOME 48 y aplica el estilo Mac de Bonpland."""
 
 import argparse
 import json
@@ -23,33 +23,25 @@ fonts-freefont-ttf fonts-freefont-otf fonts-inconsolata fonts-droid-fallback
 xfonts-terminus ttf-bitstream-vera fonts-cantarell fonts-liberation
 fonts-oflb-asana-math fonts-mathjax ttf-mscorefonts-installer fonts-ubuntu
 btop htop fastfetch flatpak gnome-software-plugin-flatpak vlc thunderbird
-gnome-terminal gnome-tweaks desktop-base yaru-theme-gnome-shell yaru-theme-gtk
-yaru-theme-icon yaru-theme-sound yaru-theme-unity gir1.2-gnomedesktop-3.0
-libgnome-desktop-3-dev gir1.2-gtop-2.0
+gnome-terminal
 """.split()
-FLATPAKS = ["org.dupot.easyflatpak", "com.mattjakeman.ExtensionManager",
+FLATPAKS = ["org.dupot.easyflatpak",
             "com.brave.Browser", "org.onlyoffice.desktopeditors"]
 REMOVE = ["evolution", "gnome-music", "gnome-tour", "gnome-sound-recorder", "totem"]
 EXTENSIONS = [
-    "user-theme@gnome-shell-extensions.gcampax.github.com",
     "extension-list@tu.berry",
     "clipboard-indicator@tudmotu.com",
     "Vitals@CoreCoding.com",
     "appindicatorsupport@rgcjonas.gmail.com",
-    "transparent-top-bar@ftpix.com",
-    "dash-to-dock@micxgx.gmail.com",
-    "CoverflowAltTab@palatis.blogspot.com",
     "drive-menu@gnome-shell-extensions.gcampax.github.com",
     "ding@rastersoft.com",
 ]
-FAVORITES = [
-    "com.brave.Browser", "thunderbird", "org.gnome.Terminal",
-    "org.onlyoffice.desktopeditors", "org.gnome.Nautilus", "org.gnome.Software",
-    "org.gnome.TextEditor", "org.gnome.Calculator",
-]
+EXTRA_PACKAGES = ["gir1.2-gnomedesktop-3.0", "libgnome-desktop-3-dev", "gir1.2-gtop-2.0"]
 DATA = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
-BACKUP = DATA / "bonpland/debian-gnome/original.json"
+INSTALLER = Path(__file__).resolve().with_name("install.sh")
 SOURCES = Path("/etc/apt/sources.list.d/bonpland-trixie.sources")
+TARGETS = ["apt-get", "indextargets", "--format", "$(CODENAME) $(COMPONENT) $(ORIGIN) $(URI)",
+           "Created-By: Packages"]
 GRUB = Path("/etc/default/grub.d/99-bonpland.cfg")
 GRUB_CONFIG = """# Bonpland Debian 13
 GRUB_TIMEOUT=1
@@ -61,7 +53,6 @@ for option in quiet splash; do
     esac
 done
 """
-WALLPAPER = "file:///usr/share/desktop-base/moonlight-theme/wallpaper/gnome-background.xml"
 
 
 def run(*args, **kwargs):
@@ -77,7 +68,7 @@ def extra_sources(targets):
     present = set()
     for line in targets.splitlines():
         fields = line.split()
-        if len(fields) == 3 and fields[2] == "Debian":
+        if len(fields) >= 3 and fields[2] == "Debian":
             present.add(tuple(fields[:2]))
     result = ""
     for suite in ("trixie", "trixie-updates", "trixie-security"):
@@ -85,9 +76,17 @@ def extra_sources(targets):
                    if (suite, c) not in present]
         if missing:
             repo = "debian-security" if suite == "trixie-security" else "debian"
-            result += (f"Types: deb\nURIs: https://deb.debian.org/{repo}\nSuites: {suite}\n"
+            # APT exige el mismo Signed-By para todas las entradas de una misma URI.
+            # Si ya está en uso, emplear otro servidor oficial para el complemento.
+            host = "deb.debian.org"
+            if f"https://{host}/{repo}/dists/{suite}/" in targets:
+                host = "security.debian.org" if suite == "trixie-security" else "ftp.debian.org"
+            ring = Path("/usr/share/keyrings/debian-archive-keyring.pgp")
+            if not ring.is_file():
+                ring = ring.with_suffix(".gpg")
+            result += (f"Types: deb\nURIs: https://{host}/{repo}\nSuites: {suite}\n"
                        f"Components: {' '.join(missing)}\n"
-                       "Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg\n\n")
+                       f"Signed-By: {ring}\n\n")
     return result
 
 
@@ -102,26 +101,28 @@ def new_config(path, contents, refresh):
         raise
 
 
-def packages(virtualbox):
+def packages(args):
     update = ["apt-get", "-o", "APT::Update::Error-Mode=any", "update"]
     run("sudo", *update)
     if not SOURCES.exists():
-        targets = output("apt-get", "indextargets", "--format",
-                         "$(CODENAME) $(COMPONENT) $(ORIGIN)", "Created-By: Packages")
-        extra = extra_sources(targets)
+        extra = extra_sources(output(*TARGETS))
         if extra:
             new_config(SOURCES, extra, update)
 
     headers = "linux-headers-" + os.uname().release
     if not re.search(r"^\s*Candidate: \d", output("env", "LC_ALL=C", "apt-cache",
                                                  "policy", headers), re.M):
-        if virtualbox:
+        if args.virtualbox:
             raise SystemExit("Faltan las cabeceras del kernel en uso. Actualiza el kernel y reinicia.")
         print("El kernel de la ISO ya no está en APT. Se instalarán las cabeceras actuales.")
         headers = "linux-headers-amd64"
     install = ["apt-get", "install", headers, *PACKAGES]
-    if virtualbox:
+    if args.virtualbox:
         install.append("dkms")
+    if args.extras:
+        install.extend(EXTRA_PACKAGES)
+    if args.limpiar:
+        install.append("showtime")  # Bonpland conserva un reproductor en el dock.
     # La variante extra de FFmpeg sustituye a libavcodec61 en Trixie.
     plan = output("env", "LC_ALL=C", *install, "-s")
     removals = set(re.findall(r"^Remv (\S+)", plan, re.M))
@@ -131,11 +132,11 @@ def packages(virtualbox):
     run("sudo", "flatpak", "remote-add", "--system", "--if-not-exists", "flathub",
         "https://dl.flathub.org/repo/flathub.flatpakrepo")
     run("sudo", "flatpak", "install", "--system", "-y", "--noninteractive",
-        "--or-update", "flathub", *FLATPAKS[:2])
+        "--or-update", "flathub", *FLATPAKS[:1])
     run("flatpak", "remote-add", "--user", "--if-not-exists", "flathub",
         "https://dl.flathub.org/repo/flathub.flatpakrepo")
     run("flatpak", "install", "--user", "-y", "--noninteractive", "--or-update",
-        "flathub", *FLATPAKS[2:])
+        "flathub", *FLATPAKS[1:])
 
 
 def check_extension(folder, uuid):
@@ -171,123 +172,54 @@ def extensions():
     return dirs
 
 
-def settings(unlocked):
-    values = {
-        "org.gnome.desktop.interface": {
-            "color-scheme": "prefer-dark", "accent-color": "blue", "cursor-theme": "Yaru",
-            "gtk-theme": "Yaru-blue-dark", "icon-theme": "Yaru-blue-dark",
-            "font-name": "Ubuntu 11", "document-font-name": "Sans 11",
-            "monospace-font-name": "Ubuntu Mono 14",
-        },
-        "org.gnome.desktop.background": {
-            "picture-uri": WALLPAPER, "picture-uri-dark": WALLPAPER, "picture-options": "zoom",
-        },
-        "org.gnome.desktop.wm.preferences": {"button-layout": "appmenu:minimize,maximize,close"},
-        "org.gnome.mutter": {"center-new-windows": True},
-        "org.gnome.desktop.notifications": {"show-banners": False, "show-in-lock-screen": False},
-        "org.gnome.system.location": {"enabled": False},
-        "org.gnome.shell.extensions.user-theme": {"name": "Yaru-blue-dark"},
-        "org.gnome.shell.extensions.vitals": {"update-time": 2, "position-in-panel": 1},
-        "org.gnome.shell.extensions.ding": {
-            "show-home": True, "show-trash": True, "start-corner": "top-left",
-        },
-        "org.gnome.shell.extensions.dash-to-dock": {
-            "dock-position": "BOTTOM", "multi-monitor": True, "height-fraction": 0.9,
-            "dash-max-icon-size": 64, "icon-size-fixed": False, "custom-theme-shrink": True,
-            "intellihide": True, "dock-fixed": False, "extend-height": False,
-            "click-action": "focus-minimize-or-previews", "scroll-action": "do-nothing",
-            "show-trash": True, "show-mounts": True, "show-mounts-only-mounted": True,
-            "show-favorites": True, "show-running": True, "show-show-apps-button": True,
-            "apply-custom-theme": False, "disable-overview-on-startup": False,
-        },
-    }
-    if unlocked:
-        values["org.gnome.desktop.session"] = {"idle-delay": 0}
-        values["org.gnome.desktop.screensaver"] = {"lock-enabled": False}
-    return values
-
-
-def desktop(schema_dirs, unlocked):
-    from gi.repository import Gio, GLib
-
-    source = Gio.SettingsSchemaSource.get_default()
-    for directory in schema_dirs:
-        source = Gio.SettingsSchemaSource.new_from_directory(str(directory), source, False)
-
-    def get(name, path=None):
-        schema = source.lookup(name, True)
-        if schema is None:
-            raise SystemExit(f"Falta el esquema de GNOME {name}")
-        return Gio.Settings.new_full(schema, None, path)
-
-    # Validar todo antes de cambiar el escritorio. Guardar solo las claves afectadas.
-    pending = []
-    original = json.loads(BACKUP.read_text()) if BACKUP.exists() else {}
-
-    def queue(obj, key, value):
-        schema = obj.props.settings_schema
-        if not schema.has_key(key) or not obj.is_writable(key):
-            raise SystemExit(f"Clave no disponible: {obj.props.path}{key}")
-        spec = schema.get_key(key)
-        variant = GLib.Variant(spec.get_value_type().dup_string(), value)
-        if not spec.range_check(variant):
-            raise SystemExit(f"Valor incompatible con {key}: {value}")
-        old = obj.get_user_value(key)
-        original.setdefault(obj.props.path + key, None if old is None else old.print_(True))
-        pending.append((obj, key, variant))
-
-    for schema, entries in settings(unlocked).items():
-        obj = get(schema)
-        for key, value in entries.items():
-            queue(obj, key, value)
+def terminal_shortcut():
+    from gi.repository import Gio
 
     media = "org.gnome.settings-daemon.plugins.media-keys"
-    keys = get(media)
+    keys = Gio.Settings.new(media)
     paths = keys.get_strv("custom-keybindings")
     shortcut = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/bonpland-terminal/"
     for path in paths:
-        item = get(media + ".custom-keybinding", path)
+        item = Gio.Settings.new_with_path(media + ".custom-keybinding", path)
         binding = item.get_string("binding").lower().replace("<primary>", "<control>")
         if binding in ("<control><alt>t", "<alt><control>t"):
             if item.get_string("command") != "gnome-terminal":
-                raise SystemExit("Ctrl+Alt+T ya está asignado a otro comando.")
-            break
-    else:
-        item = get(media + ".custom-keybinding", shortcut)
-        queue(item, "name", "Terminal")
-        queue(item, "command", "gnome-terminal")
-        queue(item, "binding", "<Control><Alt>t")
-        if shortcut not in paths:
-            queue(keys, "custom-keybindings", [*paths, shortcut])
+                print("Ctrl+Alt+T ya está asignado. Se mantiene el atajo existente.")
+            return
+    item = Gio.Settings.new_with_path(media + ".custom-keybinding", shortcut)
+    item.set_string("name", "Terminal")
+    item.set_string("command", "gnome-terminal")
+    item.set_string("binding", "<Control><Alt>t")
+    if shortcut not in paths:
+        keys.set_strv("custom-keybindings", [*paths, shortcut])
 
-    shell = get("org.gnome.shell")
-    enabled = shell.get_strv("enabled-extensions")
-    disabled = shell.get_strv("disabled-extensions")
-    queue(shell, "favorite-apps", [name + ".desktop" for name in FAVORITES])
-    queue(shell, "disabled-extensions", [x for x in disabled if x not in EXTENSIONS])
-    queue(shell, "enabled-extensions", list(dict.fromkeys(enabled + EXTENSIONS)))
-    queue(shell, "disable-user-extensions", False)
 
-    BACKUP.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(mode="w", dir=BACKUP.parent, delete=False) as fp:
-        json.dump(original, fp, indent=2)
-    os.replace(fp.name, BACKUP)
-    print(f"Copia de los ajustes de GNOME en {BACKUP}")
-    for obj, key, value in pending:
-        if not obj.set_value(key, value):
-            raise SystemExit(f"No se pudo aplicar {key}. Puedes usar --restaurar.")
+def desktop(unlocked, schema_dirs=None):
+    from gi.repository import Gio
+
+    terminal_shortcut()
+    notifications = Gio.Settings.new("org.gnome.desktop.notifications")
+    notifications.set_boolean("show-banners", False)
+    notifications.set_boolean("show-in-lock-screen", False)
+    Gio.Settings.new("org.gnome.system.location").set_boolean("enabled", False)
+    if unlocked:
+        Gio.Settings.new("org.gnome.desktop.session").set_uint("idle-delay", 0)
+        Gio.Settings.new("org.gnome.desktop.screensaver").set_boolean("lock-enabled", False)
+    if schema_dirs is not None:
+        # No sustituir los menús, el dock ni los demás ajustes de install.sh.
+        shell = Gio.Settings.new("org.gnome.shell")
+        enabled = shell.get_strv("enabled-extensions")
+        disabled = shell.get_strv("disabled-extensions")
+        source = Gio.SettingsSchemaSource.get_default()
+        for directory in schema_dirs:
+            source = Gio.SettingsSchemaSource.new_from_directory(str(directory), source, False)
+        schema = source.lookup("org.gnome.shell.extensions.vitals", True)
+        if not schema:
+            raise SystemExit("Falta el esquema de Vitals.")
+        Gio.Settings.new_full(schema, None, None).set_int("update-time", 2)
+        shell.set_strv("disabled-extensions", [x for x in disabled if x not in EXTENSIONS])
+        shell.set_strv("enabled-extensions", list(dict.fromkeys(enabled + EXTENSIONS)))
     Gio.Settings.sync()
-
-
-def restore():
-    if not BACKUP.is_file():
-        raise SystemExit(f"No se encontró la copia {BACKUP}")
-    for path, old in reversed(json.loads(BACKUP.read_text()).items()):
-        if old is None:
-            run("dconf", "reset", path)
-        else:
-            run("dconf", "write", path, old)
-    print("Ajustes originales recuperados. Cierra la sesión y vuelve a entrar.")
 
 
 def options(argv):
@@ -298,28 +230,30 @@ def options(argv):
     parser.add_argument("--grub", action="store_true", help="GRUB a 1 s, quiet splash y 1920×1080 con alternativa automática")
     parser.add_argument("--limpiar", action="store_true", help="pedir a APT que quite las cinco aplicaciones del video")
     parser.add_argument("--virtualbox", type=Path, metavar="CD", help="montaje del CD oficial de Guest Additions")
-    parser.add_argument("--restaurar", action="store_true", help="recuperar los ajustes originales de GNOME")
+    parser.add_argument("--extras", action="store_true", help="añadir indicadores, historial del portapapeles y archivos en el escritorio")
     args = parser.parse_args(argv)
-    if args.restaurar and len(argv) != 1:
-        parser.error("Usa --restaurar por separado.")
-    if args.solo_paquetes and args.sin_bloqueo:
-        parser.error("--sin-bloqueo requiere el perfil de GNOME.")
+    if args.solo_paquetes and (args.sin_bloqueo or args.extras):
+        parser.error("--sin-bloqueo y --extras requieren el escritorio de Bonpland.")
     return args
 
 
 def preview(args):
     print("Debian 13 amd64 · GNOME 48 · APT con main, contrib, non-free y non-free-firmware")
     print("APT y cabeceras del kernel:", *PACKAGES)
-    print("Flathub del sistema:", *FLATPAKS[:2])
-    print("Flathub del usuario:", *FLATPAKS[2:])
+    print("Flathub del sistema:", *FLATPAKS[:1])
+    print("Flathub del usuario:", *FLATPAKS[1:])
     if not args.solo_paquetes:
+        print("Aspecto Mac y copia de seguridad mediante install.sh de Bonpland.")
+        print("Ctrl+Alt+T, No molestar, sin ubicación ni notificaciones en el bloqueo.")
+    if args.extras:
+        print("Dependencias adicionales:", *EXTRA_PACKAGES)
         print("Extensiones (incluye historial del portapapeles):", *EXTENSIONS)
-        print("Ctrl+Alt+T abre GNOME Terminal. Favoritos:", *FAVORITES)
-        print(json.dumps(settings(args.sin_bloqueo), indent=2))
+    if args.sin_bloqueo:
+        print("Desactivar apagado de pantalla y bloqueo automático.")
     if args.grub:
         print(GRUB, GRUB_CONFIG)
     if args.limpiar:
-        print("Retirada con confirmación de APT:", *REMOVE)
+        print("Instalar Showtime. Retirada con confirmación de APT:", *REMOVE)
     if args.virtualbox:
         print("DKMS y Guest Additions desde", args.virtualbox)
 
@@ -336,15 +270,14 @@ def main(argv):
         raise SystemExit("Se necesita Debian 13 (Trixie) amd64.")
     if not os.environ.get("DBUS_SESSION_BUS_ADDRESS") or "GNOME" not in os.getenv("XDG_CURRENT_DESKTOP", ""):
         raise SystemExit("Abre una terminal en tu sesión de GNOME.")
-    if args.restaurar:
-        return restore()
     if not re.search(r"\b48\b", output("gnome-shell", "--version")):
         raise SystemExit("Este perfil requiere GNOME Shell 48.")
     if not args.solo_paquetes:
-        active = output("gsettings", "get", "org.gnome.shell", "enabled-extensions")
-        if any(x in active for x in ("dash2dock-lite@", "ubuntu-dock@", "dash-to-panel@", "bonpland@")):
-            raise SystemExit("Hay otro dock o perfil activo. Usa --solo-paquetes o restaura el escritorio anterior.")
-        print("Se cambiarán los favoritos, se activará No molestar y Clipboard Indicator guardará lo que copies.")
+        if not INSTALLER.is_file():
+            raise SystemExit("Ejecuta el script desde el repositorio de Bonpland junto a install.sh.")
+        print("Bonpland aplicará el estilo Mac. Se activará No molestar.")
+    if args.extras:
+        print("Clipboard Indicator guardará el historial del portapapeles.")
     if args.grub and not Path("/usr/sbin/update-grub").is_file():
         raise SystemExit("Este sistema no tiene GRUB.")
     if args.virtualbox:
@@ -356,9 +289,7 @@ def main(argv):
     if not shutil.which("sudo"):
         raise SystemExit("Necesitas sudo. Consulta la preparación en DEBIAN-ES.md.")
     run("sudo", "-v")
-    packages(args.virtualbox)
-    if not args.solo_paquetes:
-        desktop(extensions(), args.sin_bloqueo)
+    packages(args)
     if args.virtualbox:
         run("sudo", "sh", cd / "VBoxLinuxAdditions.run")
     if args.grub and not (GRUB.is_file() and GRUB.read_text() == GRUB_CONFIG):
@@ -366,6 +297,10 @@ def main(argv):
     if args.limpiar:
         print("Revisa la lista completa de APT. Puede incluir metapaquetes de GNOME.", flush=True)
         run("sudo", "apt-get", "remove", *REMOVE)
+    if not args.solo_paquetes:
+        # La copia de dconf de Bonpland debe preceder a los ajustes del tutorial.
+        run("bash", INSTALLER)
+        desktop(args.sin_bloqueo, extensions() if args.extras else None)
     print("Listo. Reinicia cuando quieras para cargar todos los cambios.")
 
 

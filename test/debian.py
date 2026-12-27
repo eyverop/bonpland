@@ -2,7 +2,6 @@
 
 import importlib.util
 import os
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,8 +17,10 @@ class ProfileTest(unittest.TestCase):
     def test_plan_is_offline(self):
         with patch.object(profile, "run", side_effect=AssertionError), patch("builtins.print"):
             profile.main(["--plan", "--grub", "--limpiar", "--sin-bloqueo"])
-        self.assertNotIn("org.gnome.desktop.screensaver", profile.settings(False))
-        self.assertEqual(len(set(profile.EXTENSIONS)), 10)
+        self.assertFalse(profile.options([]).extras)
+        self.assertFalse(profile.options([]).sin_bloqueo)
+        self.assertFalse(any(p.startswith("yaru-") for p in profile.PACKAGES))
+        self.assertEqual(len(set(profile.EXTENSIONS)), 6)
 
     def test_apt_components(self):
         targets = "\n".join(f"{suite} {component} Debian"
@@ -37,7 +38,6 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(os.getuid(), 0)
         with tempfile.TemporaryDirectory() as tmp:
             profile.DATA = Path(tmp)
-            profile.BACKUP = profile.DATA / "saved.json"
             target = profile.DATA / "test.cfg"
             profile.new_config(target, profile.GRUB_CONFIG, ["true"])
             self.assertEqual(target.read_text(), profile.GRUB_CONFIG)
@@ -45,30 +45,39 @@ class ProfileTest(unittest.TestCase):
             self.assertEqual(profile.output("sh", "-c", check, "sh", target), "quiet test splash")
 
             # APT sees the container's real .sources and resolves packages without installing them.
-            targets = profile.output("apt-get", "indextargets", "--format",
-                                     "$(CODENAME) $(COMPONENT) $(ORIGIN)", "Created-By: Packages")
+            targets = profile.output(*profile.TARGETS)
             self.assertIn("trixie main Debian", targets)
             extras = profile.extra_sources(targets)
             if extras:
                 profile.new_config(profile.SOURCES, extras, ["apt-get", "update"])
-            profile.output("apt-get", "-s", "install", "linux-headers-amd64", *profile.PACKAGES)
+            profile.output("apt-get", "-s", "install", "linux-headers-amd64", "showtime",
+                           *profile.PACKAGES, *profile.EXTRA_PACKAGES)
             dirs = profile.extensions()
             self.assertEqual(dirs, profile.extensions())
             shell = Gio.Settings.new("org.gnome.shell")
-            shell.set_strv("enabled-extensions", ["test@example.com"])
+            shell.set_strv("enabled-extensions", ["dash2dock-lite@icedman.github.com"])
+            shell.set_strv("favorite-apps", ["org.gnome.Nautilus.desktop"])
+            interface = Gio.Settings.new("org.gnome.desktop.interface")
+            interface.set_string("gtk-theme", "MacTahoe-Dark-solid")
+            interface.set_string("font-name", "SF Pro Display 11")
+            lock = Gio.Settings.new("org.gnome.desktop.screensaver")
+            lock.set_boolean("lock-enabled", True)
             key = "org.gnome.settings-daemon.plugins.media-keys"
             media = Gio.Settings.new(key)
             media.set_strv("custom-keybindings", ["/example/"])
             Gio.Settings.sync()
-            before = profile.output("dconf", "dump", "/")
-            profile.desktop(dirs, False)
-            profile.desktop(dirs, True)
+            profile.desktop(False)
+            self.assertTrue(lock.get_boolean("lock-enabled"))
+            self.assertEqual(shell.get_strv("enabled-extensions"), ["dash2dock-lite@icedman.github.com"])
+            profile.desktop(True, dirs)
+            profile.desktop(True, dirs)
             self.assertTrue(set(profile.EXTENSIONS).issubset(shell.get_strv("enabled-extensions")))
-            self.assertIn("test@example.com", shell.get_strv("enabled-extensions"))
+            self.assertIn("dash2dock-lite@icedman.github.com", shell.get_strv("enabled-extensions"))
+            self.assertEqual(shell.get_strv("favorite-apps"), ["org.gnome.Nautilus.desktop"])
+            self.assertEqual(interface.get_string("gtk-theme"), "MacTahoe-Dark-solid")
+            self.assertEqual(interface.get_string("font-name"), "SF Pro Display 11")
             self.assertEqual(len(media.get_strv("custom-keybindings")), 2)
             self.assertFalse(Gio.Settings.new("org.gnome.desktop.screensaver").get_boolean("lock-enabled"))
-            profile.restore()
-            self.assertEqual(before, profile.output("dconf", "dump", "/"))
 
 
 if __name__ == "__main__":
