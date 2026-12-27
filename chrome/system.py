@@ -19,7 +19,8 @@ EXTENSIONS = Path('/usr/share/google-chrome/extensions')  # external extensions 
 def initial_preferences():
     return {
         'browser': {'custom_chrome_frame': True, 'theme': {'color_scheme2': 0}},
-        'extensions': {'theme': {'system_theme': 1}},  # "Use GTK", which reads our palette
+        # "Use GTK", which reads our palette. A clean toolbar, as in Safari: new extensions stay in their menu.
+        'extensions': {'theme': {'system_theme': 1}, 'pinned_by_default': False},
         'bookmark_bar': {'show_on_all_tabs': False},
         'ntp_footer': {'settings': {'extension_attribution': False}},
     }

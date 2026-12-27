@@ -3,6 +3,7 @@
   "name": "Start Page (bonpland)",
   "description": "Your bookmarks and most visited sites in a new tab, like the start page of Safari. Nothing leaves the computer.",
   "version": "1.0",
+  "icons": { "128": "icon.png" },
   "permissions": ["bookmarks", "topSites", "favicon"],
   "chrome_url_overrides": { "newtab": "newtab.html" }
 }

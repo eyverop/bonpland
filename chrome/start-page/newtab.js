@@ -11,6 +11,13 @@ const starters = [
   ['Gmail', 'https://mail.google.com/', '#ea4335'], ['Maps', 'https://maps.google.com/', '#34a853'],
 ];
 
+const faviconURL = (url) => `/_favicon/?pageUrl=${encodeURIComponent(url)}&size=64`;
+const pixels = async (url) => (await (await fetch(faviconURL(url))).blob()).text();
+// What Chrome answers for a site that it has no icon of.
+const missing = pixels('https://no-icon.invalid/');
+const tints = ['#007aff', '#34c759', '#ff9500', '#ff3b30', '#af52de', '#5856d6', '#00a3b4', '#8e8e93'];
+const tint = (text) => tints[[...text].reduce((sum, c) => sum + c.codePointAt(0), 0) % tints.length];
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -20,7 +27,7 @@ function element(tag, className, text) {
 
 function favicon(url) {
   const img = element('img');
-  img.src = `/_favicon/?pageUrl=${encodeURIComponent(url)}&size=64`;
+  img.src = faviconURL(url);
   img.alt = '';
   return img;
 }
@@ -38,7 +45,15 @@ function site({ title, url, color }) {
   const name = title || new URL(url).hostname.replace(/^www\./, '');
   const icon = element('span', 'icon', color ? name[0] : '');
   if (color) icon.style.background = color;
-  else icon.append(favicon(url));
+  else {
+    icon.append(favicon(url));
+    // As Safari: a coloured letter instead of a blank icon.
+    Promise.all([pixels(url), missing]).then(([mine, none]) => {
+      if (mine !== none) return;
+      icon.replaceChildren(name[0].toUpperCase());
+      icon.style.background = tint(name);
+    });
+  }
   return tile(link, name, icon);
 }
 
@@ -74,6 +89,8 @@ document.querySelector('#frequent h1').textContent = words[2];
 load();
 chrome.topSites.get((sites) => {
   const frequent = document.getElementById('frequent');
-  frequent.querySelector('nav').replaceChildren(...sites.filter(openable).slice(0, 8).map(site));
-  frequent.hidden = !sites.length;
+  // A new profile lists the Web Store without anybody having opened it.
+  const visited = sites.filter((s) => openable(s) && !s.url.startsWith('https://chromewebstore.google.com/') && !s.url.startsWith('https://chrome.google.com/webstore'));
+  frequent.querySelector('nav').replaceChildren(...visited.slice(0, 8).map(site));
+  frequent.hidden = !visited.length;
 });
