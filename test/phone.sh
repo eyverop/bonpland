@@ -58,7 +58,11 @@ dbus-update-activation-environment --systemd WAYLAND_DISPLAY=wayland-0 XDG_CURRE
 gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus -m org.freedesktop.DBus.ReloadConfig >/dev/null # the restart after the install
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/phone-shell.log 2>&1 & shell_pid=$!
 # Whatever stops this test, the next one needs the name of GNOME Shell on the bus.
-trap 'code=$? at=$BASH_COMMAND; kill "$shell_pid" 2>/dev/null || true; wait "$shell_pid" 2>/dev/null || true; (( code == 0 )) || echo "FAIL: the phone stopped at: $at" >&2' EXIT
+stopped() { # CODE COMMAND
+  kill "$shell_pid" 2>/dev/null || true; wait "$shell_pid" 2>/dev/null || true
+  (( $1 == 0 )) || echo "FAIL: the phone stopped at: $2" >&2
+}
+trap 'stopped $? "$BASH_COMMAND"' EXIT
 started() { [[ $(ask 'Main.layoutManager._startingUp') == *false* ]]; }
 until_true 40 started || problem "GNOME Shell did not start"
 ask 'Main.overview.hide()' >/dev/null || true
