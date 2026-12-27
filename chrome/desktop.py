@@ -126,4 +126,4 @@ if __name__ == '__main__':
     if action != 'remember':
         count = style(HOME, restore=action == 'restore')
         if action != 'restore':
-            print(f'    Golden Gate for Chrome: {count} GTK theme files. Chrome profiles are untouched.')
+            print(f'    Golden Gate for Chrome: {count} GTK theme files.')
