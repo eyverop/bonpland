@@ -101,9 +101,7 @@ export class Snip {
 
   async _store(snip, bytes) {
     if (snip === this._latest) St.Clipboard.get_default().set_content(St.ClipboardType.CLIPBOARD, 'image/png', bytes);
-    const lockdown = new Gio.Settings({schema_id: 'org.gnome.desktop.lockdown'}), forbidden = lockdown.get_boolean('disable-save-to-disk');
-    lockdown.run_dispose();
-    if (forbidden) return;
+    if (new Gio.Settings({schema_id: 'org.gnome.desktop.lockdown'}).get_boolean('disable-save-to-disk')) return;
     if (!snip.file) {
       const folder = GLib.build_filenamev([GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ?? GLib.get_home_dir(), system('Screenshots')]);
       GLib.mkdir_with_parents(folder, 0o755);

@@ -24,7 +24,7 @@ export default class Bonpland extends Extension {
     });
     this._build();
     this._changed = Main.layoutManager.connect('monitors-changed', () => { this._clear(); this._build(); });
-    const settings = this._settings = this.getSettings('org.gnome.shell.extensions.bonpland'), icons = new Icons(settings);
+    const settings = this.getSettings('org.gnome.shell.extensions.bonpland'), icons = new Icons(settings);
     this._parts = [new Snip(this, settings), new Scroll(this), new Keys(), new Style(), new Liquid(settings), icons, new Widgets(settings, icons), new Control()];
     this._parts.forEach(part => part.enable());
   }
@@ -32,10 +32,6 @@ export default class Bonpland extends Extension {
   disable() {
     this._parts.forEach(part => part.disable());
     this._parts = null;
-    // Here and in every part: settings left to the garbage collector freeze GNOME Shell if any setting changes at that moment.
-    // https://gitlab.gnome.org/GNOME/gjs/-/work_items/696
-    this._settings.run_dispose();
-    this._settings = null;
     Main.layoutManager.disconnect(this._changed);
     this._injections.clear();
     this._injections = null;

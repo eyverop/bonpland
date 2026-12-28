@@ -52,7 +52,6 @@ export class Scroll {
     if (this._retry)
       GLib.source_remove(this._retry);
     this._connection?.close(null); // the service lets go of the mouse
-    this._mouse.run_dispose();
     this._retry = this._connection = this._cancellable = this._mouse = null;
   }
 
