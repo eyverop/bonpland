@@ -27,6 +27,7 @@ export class Style {
     this._interface.disconnect(this._changed);
     if (this._dark) this._prefer('prefer-dark');
     delete this._cover.run; // the one of its class is back
+    this._interface.run_dispose();
     this._cover = this._interface = null;
   }
 

@@ -105,6 +105,7 @@ export class Liquid {
     Main.uiGroup.disconnectObject(this);
     global.window_manager.disconnectObject(this);
     for (const actor of Main.uiGroup.get_children()) this._surface(actor)?.remove_style_class_name(TARGET);
+    for (const settings of [this._all, ...this._parts ?? [], this._bar, this._windows, this._interface]) settings?.run_dispose();
     this._timer = this._late = this._all = this._bar = this._windows = this._seen = this._parts = this._interface = this._classes = null;
   }
 

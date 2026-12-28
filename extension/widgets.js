@@ -92,6 +92,8 @@ export class Widgets {
     this._cancellable = new Gio.Cancellable();
     this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
     this._background = new Gio.Settings({schema_id: 'org.gnome.desktop.background'});
+    const icons = Gio.SettingsSchemaSource.get_default().lookup('org.gnome.shell.extensions.ding', true);
+    this._desktop = icons && new Gio.Settings({settings_schema: icons});
 
     // A switch under the calendar, where macOS has "Edit Widgets": off removes them all, on brings back every one.
     this._switch = new PopupMenu.PopupSwitchMenuItem(this._language[0], !this._removed.has('all'));
@@ -154,7 +156,8 @@ export class Widgets {
     this._power?.disconnectObject(this);
     this._clear();
     this._switch.destroy();
-    this._container = this._switch = this._clock = this._interface = this._background = null;
+    for (const settings of [this._interface, this._background, this._desktop]) settings?.run_dispose();
+    this._container = this._switch = this._clock = this._interface = this._background = this._desktop = null;
     this._weather = this._power = this._cancellable = this._blurred = null;
   }
 
@@ -171,8 +174,7 @@ export class Widgets {
     const under = global.window_group.get_children().filter(a => a === Main.layoutManager._backgroundGroup ||
       a instanceof Meta.WindowActor && a.meta_window && isDesktop(a.meta_window));
     let sibling = under.at(-1);
-    const schema = Gio.SettingsSchemaSource.get_default().lookup('org.gnome.shell.extensions.ding', true);
-    if (schema && new Gio.Settings({settings_schema: schema}).get_string('start-corner') === 'top-left')
+    if (this._desktop?.get_string('start-corner') === 'top-left')
       sibling = Main.layoutManager._backgroundGroup;
     if (sibling && this._container?.get_parent())
       global.window_group.set_child_above_sibling(this._container, sibling);

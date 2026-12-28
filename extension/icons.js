@@ -88,6 +88,7 @@ export class Icons {
     Main.uiGroup.disconnectObject(this);
     this._look = 0;
     this._refresh();
+    this._interface.run_dispose();
     this._interface = this._docks = null;
   }
 
