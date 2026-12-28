@@ -238,6 +238,8 @@ for dark in (False, True):
         wall('blue', 0x1830d0); blue = Picture(f'{app}-{tone}-blue')
         clear = difference(red, blue, inside)
         check(f'{tone}: the wallpaper shows through {app}', clear > 3, round(clear, 2))
+        bands = [difference(red, blue, (X + 24, y, W - 48, 8)) for y in range(Y + 24, Y + H - 24, 8)]
+        check(f'{tone}: no band of {app} is opaque', min(bands) > 1, [round(band, 1) for band in bands])
         put(glass_style='tinted')
         tinted = difference(blue, Picture(f'{app}-{tone}-tinted'), inside)
         check(f'{tone}: tint changes {app}', tinted > 1, round(tinted, 2))

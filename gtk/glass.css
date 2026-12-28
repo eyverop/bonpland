@@ -11,7 +11,7 @@ window.nautilus-window .content-pane, window.nautilus-window .content-pane:backd
 window.csd.messagedialog, window.csd.background.fullscreen { background-color: @bp_window; }
 window.csd.background .display-container, window.csd.background .boxed-list > row:not(:selected):not(:hover) { background-color: alpha(@bp_group, 0.68); }
 window.csd.background monthview, window.csd.background monthcell:not(.today):not(:hover):not(:selected),
-window.csd.background weekview, window.csd.background weekheader { background-color: transparent; }
+window.csd.background weekview, window.csd.background weekheader, window.csd.background .month-header.view { background-color: transparent; }
 window.csd.chromium > headerbar.titlebar:not(#a):not(#b) { background-color: @bp_tabs; }
 .sidebar-pane toolbarview, .sidebar-pane navigation-view, dialog toolbarview, dialog navigation-view { background-color: transparent; }
 window.background .sidebar-pane.sidebar-pane:dir(ltr), window.background .sidebar-pane.sidebar-pane:dir(rtl),

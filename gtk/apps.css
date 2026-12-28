@@ -84,7 +84,7 @@ filechooser actionbar > revealer > box { background: @bp_window; border-top: 1px
 .math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button:hover { background-image: linear-gradient(@bp_fill_hover, @bp_fill_hover); }
 .math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button:active { background-image: linear-gradient(@bp_fill_active, @bp_fill_active); }
 .math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons.math-buttons button:focus-visible { outline: 3px solid alpha(@accent_bg_color, 0.55); }
-mathdisplay, mathdisplay textview, mathdisplay textview > text, mathdisplay scrolledwindow { background: none; border: none; box-shadow: none; }
+.history-view.history-view, mathdisplay, mathdisplay textview.view, mathdisplay textview > text, mathdisplay scrolledwindow { background: none; border: none; box-shadow: none; }
 
 /* Calendar: today in red. */
 monthcell.today .day-label, .calendar-view .today .day-label, weekheader .today .day-number { background-color: #ff3b30; color: #ffffff; border-radius: 999px; }
