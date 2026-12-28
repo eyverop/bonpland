@@ -227,7 +227,7 @@ verify)
     gsettings set org.gnome.desktop.background picture-uri-dark "file://$HOME/.local/share/backgrounds/MacTahoe/MacTahoe-night.jpeg"
     systemd-run --user --collect gnome-calendar'
   sleep 6; shot glass-calendar
-  gui 'gio launch "$HOME/.local/share/applications/org.gnome.Calculator.desktop"'
+  gui 'gio launch "$HOME/.local/share/applications/org.gnome.Calculator.desktop" >/dev/null 2>&1' # or ssh waits until it is closed
   sleep 5; shot glass-calculator
   gui 'gsettings --schemadir "$HOME/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas" set org.gnome.shell.extensions.bonpland liquid-glass false'
   sleep 3; shot glass-disabled
