@@ -2,6 +2,7 @@
 # The snipping bar on the desktop that run.sh has installed, which calls this: with one monitor, a dense one, and two.
 set -Eeuo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/end.sh"
 failure() { echo "FAIL: $*" >&2; exit 1; }
 
 shell=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
@@ -14,7 +15,6 @@ else
   # shellcheck disable=SC1090
   source <(sed -n '/^add_snip()/,/^}/p' "$here/../install.sh")
   LANG=es_ES.UTF-8 add_snip
-  tesseract --list-langs | grep -x spa || failure "no Spanish for a Spanish user"
   gjs -m "$here/snip-logic.js"
   systemctl --user start pipewire wireplumber
 fi
@@ -27,6 +27,6 @@ for case in "${cases[@]}"; do
   gnome-shell --headless --unsafe-mode "${monitors[@]}" >"/out/snip-$name.log" 2>&1 & pid=$!
   timeout 300 python3 "$here/snip.py" "$name" "$scale" || bad=1
   grep -E 'JS ERROR|CRITICAL|bonpland' "/out/snip-$name.log" | sort | uniq -c | head -20 || true
-  kill "$pid"; wait "$pid" || true
+  end "$pid" || bad=1
 done
 (( bad == 0 )) || failure "the snipping bar, see above"

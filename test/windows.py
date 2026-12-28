@@ -90,7 +90,6 @@ if part == 'restart':
     check('after a restart only what is pinned is left', history() == [['second', True]], history())
     sys.exit(bool(failed))
 if part == 'style':
-    if shell < 46: print('neither of the two on this GNOME'); sys.exit()
     gi.require_version('GdkPixbuf', '2.0')
     from gi.repository import GdkPixbuf
     subprocess.Popen([sys.executable, __file__, 'client', 'square'], env=dict(os.environ, WAYLAND_DISPLAY='wayland-0', GDK_DEBUG='no-portals', GTK_A11Y='none'))

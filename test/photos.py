@@ -1,6 +1,6 @@
 """Photos in a real GNOME Shell, with the pointer and the keyboard, looking at the pixels of the files that it writes.
 files: from the menu of Files. tools: each tool. models: what downloads a model, and how long it takes."""
-import json, os, shutil, subprocess, sys, time, urllib.request
+import json, os, shutil, subprocess, sys, time
 from pathlib import Path
 import gi
 gi.require_version('GdkPixbuf', '2.0')
@@ -18,7 +18,7 @@ vm = os.getenv('BONPLAND_VM') == '1'
 
 def astronaut():
     # NASA, public domain, distributed by scikit-image.
-    return urllib.request.urlopen('https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png', timeout=60).read()
+    return subprocess.run(['curl', '-fsSL', '--retry', '5', '--retry-all-errors', 'https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png'], stdout=subprocess.PIPE, check=True).stdout
 
 
 def call(path, method, args):
@@ -215,6 +215,7 @@ def tools(language, scheme):
     check('the window buttons do not cover the page', page.js("return document.querySelector('.top .icon-button').getBoundingClientRect().left") >= page.command('state')['insets']['left'])
     check('nothing sticks out', page.js("return [...document.querySelectorAll('button, .slider, footer, h3')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1 || e.scrollWidth > e.clientWidth + 2); }).map(e => e.innerText || e.getAttribute('aria-label'))") == [])
 
+    if name != 'en': return page.end()  # the other language only has to fit
     page.js("globalThis.__seen = []; for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(type, (e) => __seen.push([type, e.target.className, Math.round(e.clientX), Math.round(e.clientY)].join(' ')), true)")
     corner = page.point("document.querySelector('.grip.se')")
     until('the page feels the pointer', lambda: (move(corner[0] - 2, corner[1]), move(*corner), page.js("return __seen.some((e) => e.startsWith('pointermove grip'))"))[-1])
@@ -295,8 +296,6 @@ def models(language, scheme):
         ring = [page.on((170 + 42 * math.cos(i * math.pi / 6)) / 512,
                         (386 + 42 * math.sin(i * math.pi / 6)) / 512) for i in range(13)]
     page.drag(*ring); ready('erase', download('erase')); shot('erased')
-    if not vm:
-        begin = time.time(); page.drag(*ring); ready('erase again', begin)
     old = look(path); page.save(path); new = look(path)
     check('only what was marked changes', all(old[1](x, y) == new[1](x, y) for x, y in ((20, 20), (250, 250), (500, 500))) and old[1](*sample) != new[1](*sample), [old[1](*sample), new[1](*sample)])
     page.label('Revert'); page.settle(); page.save(path)

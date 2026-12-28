@@ -347,11 +347,6 @@ class Speed(Base):
             spent = time.perf_counter() - start
             print(f'{name} in 5000 notes: {spent * 1000:.0f} ms', file=sys.stderr)
             self.assertLess(spent, limit)
-        big = [line('title', 'Big'), *[line('body', 'word ' * 20) for _ in range(20000)]]
-        identifier = self.note('Big')
-        start = time.perf_counter()
-        self.store.do_save(identifier, big)
-        print(f'save 2 MB: {(time.perf_counter() - start) * 1000:.0f} ms', file=sys.stderr)
 
 
 if __name__ == '__main__':

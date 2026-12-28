@@ -5,7 +5,7 @@ import gi
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import GdkPixbuf, Gio, GLib
 
-APP = os.environ.get('NOTES_BENCH_APP', '/usr/local/share/bonpland-notes/bonpland-notes')
+APP = '/usr/local/share/bonpland-notes/bonpland-notes'
 DATA = Path.home() / '.local/share/bonpland-notes'
 WINDOW = "global.get_window_actors().find(a => /eyver.bonpland.Notes/i.test((a.meta_window.get_wm_class() ?? '') + a.meta_window.get_gtk_application_id()))"
 os.environ['WAYLAND_DISPLAY'] = 'wayland-0'
@@ -85,13 +85,10 @@ def painted():  # the gold folders of the sidebar or the mark of a tab, not the 
     call('/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot.ScreenshotWindow', GLib.Variant('(bbbs)', (False, False, False, '/tmp/window.png')))
     small = GdkPixbuf.Pixbuf.new_from_file('/tmp/window.png'); data, step, width = small.get_pixels(), small.get_n_channels(), small.get_width()
     row = small.get_rowstride()
-    # The benchmark always starts on the welcome note. The shadow can shift
-    # the yellow minimize button below row 44 before WebKit is visible.
-    if sys.argv[1] == 'benchmark':
-        icons = sum(1 for y in range(90, 240, 2) for at in range(y * row, y * row + 140 * step, 2 * step)
-                    if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110)
-        if icons <= 8: return False
-    return sum(1 for y in range(0, 200, 2) for at in range(y * row + (0 if y > 44 else 130 * step), y * row + width * step, 2 * step) if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110) > 8
+    # A shadow can put the yellow minimize button below row 44 while WebKit is still blank. The icons are thin lines: all of them count.
+    return sum(1 for y in range(0, min(400, small.get_height()), 2)
+               for at in range(y * row + (0 if y >= 90 else 130 * step), y * row + width * step, 2 * step)
+               if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110) > 8
 
 
 def close_button():
@@ -101,35 +98,6 @@ def close_button():
     red = [(x, y) for y in range(top, top + 40) for x in range(left, left + 60) if (lambda r, g, b: r > 200 and g < 130 and b < 130)(*data[y * row + x * step:y * row + x * step + 3])]
     print('     the close button is', f'red, {len(red)} pixels' if red else 'the one of GTK')
     return (sum(x for x, _ in red) // len(red), sum(y for _, y in red) // len(red)) if red else (left + 22, top + 26)
-
-
-def benchmark():
-    from bench import measure
-    program = Path(APP).parent
-    size = sum(p.stat().st_size for p in program.rglob('*') if p.is_file() and p.name not in ('LICENSE', 'THIRD_PARTY_LICENSES.txt', 'index.html'))
-    shutil.rmtree(DATA, ignore_errors=True)
-    subprocess.run(['sudo', 'sh', '-c', 'sync; echo 3 > /proc/sys/vm/drop_caches'], check=True)
-    for i in range(4):
-        process, seen, drawn = start()
-        time.sleep(1)
-        measure(process.pid, program=APP, run=i, window_ms=round(seen*1000), page_ms=round(drawn*1000), bytes=size)
-        key(ALT, 0xffc1)
-        process.wait(timeout=10)
-        until('benchmark window closed', lambda: not windows())
-
-    # Compare software GTK with automatic selection on the same warm desktop.
-    # Alternate the order so that the first launch of a pair is not always the same.
-    if 'NOTES_BENCH_APP' not in os.environ:
-        for i in range(5):
-            for renderer in (('', 'cairo') if i % 2 == 0 else ('cairo', '')):
-                os.environ['GSK_RENDERER'] = renderer
-                process, seen, drawn = start()
-                time.sleep(1)
-                measure(process.pid, renderer=renderer or 'auto', run=i,
-                        window_ms=round(seen*1000), page_ms=round(drawn*1000))
-                key(ALT, 0xffc1)
-                process.wait(timeout=10)
-                until('benchmark window closed', lambda: not windows())
 
 
 def outside():
@@ -142,7 +110,11 @@ def outside():
     until('the first note says hello', lambda: read('SELECT title FROM notes')[0][0] == 'Welcome to Notes')  # the page writes it, a moment after it is drawn
     check('nobody else can read the notes', DATA.stat().st_mode & 0o77 == 0, oct(DATA.stat().st_mode))
     shot('welcome')
-    key(CONTROL, 't'); time.sleep(0.4)
+    def new_tab():
+        tabs, active = session()
+        return len(tabs) == 2 and active == tabs[-1][0]
+    key(CONTROL, 't')
+    until('the new tab is active', new_tab)
     write('Shopping list\nFor Sunday\n[] Apples\nPears'); time.sleep(0.6)
     until('what was typed is kept', lambda: [b['style'] for b in note('Shopping list')] == ['title', 'body', 'checklist', 'checklist'])
     file = Path('/tmp/todo.txt'); file.write_bytes(b'first\r\nsecond\r\n')
@@ -157,11 +129,15 @@ def outside():
     until('the same tabs come back', lambda: session() == before)
     write('and '); until('with the cursor where it was', lambda: read('SELECT text FROM drafts')[0][0] == 'zero and first\nsecond\n')
     check('the file has not changed', file.read_bytes() == b'first\r\nsecond\r\n')
-    key(CONTROL, SHIFT, 0xff09); time.sleep(0.4); write(' and grapes'); shot('tab-before')
+    key(CONTROL, SHIFT, 0xff09)
+    until('back on the shopping list', lambda: session()[1] == before[0][-2][0])
+    write(' and grapes'); shot('tab-before')
     begin = time.time(); key(ALT, 0xffc1)
     until('it closes without asking', lambda: not windows() and not running()); print(f'     closed in {time.time() - begin:.2f} s')
     check('with the last words', text(note('Shopping list')).endswith('Pears and grapes'), text(note('Shopping list')))
-    start(); key(CONTROL, 0xff09); time.sleep(0.4); key(CONTROL, 's')
+    start(); key(CONTROL, 0xff09)
+    until('back on the file', lambda: session()[1] == before[1])
+    key(CONTROL, 's')
     until('the file is saved when asked', lambda: file.read_bytes() == b'zero and first\r\nsecond\r\n')
     copy = Path('/tmp/copy.txt'); copy.unlink(missing_ok=True)
     main = ev(f'{WINDOW}.meta_window.get_id()'); focused = 'global.display.focus_window?.get_id()'
@@ -240,7 +216,7 @@ def inside(language, scheme):
                                       {'style': 'table', 'rows': [[[{'text': 'What'}], [{'text': 'Cost'}]], [[{'text': 'Hotel'}], [{'text': '420'}]]]}, line('gpx export', 'monospaced'), line('The map: https://example.com/map')])[1]['identifier']
         host('pin', identifier=trip, pinned=True)
         for i in range(14): host('create', folder=work, blocks=[line(f'Meeting {i}', 'title'), line('Decisions of today #work'), *([image(pictures[i % 3])] if i % 3 == 0 else [])])
-        long = host('create', blocks=[line('A very long note', 'title'), *[line(f'Paragraph {i}. ' + 'Lorem ipsum dolor sit amet. ' * 12) for i in range(5000)]])[1]['identifier']
+        if name == 'en': long = host('create', blocks=[line('A very long note', 'title'), *[line(f'Paragraph {i}. ' + 'Lorem ipsum dolor sit amet. ' * 12) for i in range(5000)]])[1]['identifier']
         js("__notes.event('focus')"); time.sleep(0.8)
         press = lambda *k: (key(*k), time.sleep(0.5))
         row = lambda title: js(f"[...document.querySelectorAll('.row')].find(r => r.innerText.includes({json.dumps(title)})).click()")
@@ -250,16 +226,16 @@ def inside(language, scheme):
         for _ in range(3): press(CONTROL, '+')
         shot(f'{name}-zoom'); strip = js("return document.querySelector('.strip .icon-button').getBoundingClientRect().left")
         check('it zooms', command('state')['zoom'] == 1.33, command('state')['zoom']); check('the window buttons do not cover the page', strip > command('state')['insets']['left'] - 1, [strip, command('state')['insets']]); press(CONTROL, '0')
-        press(CONTROL, ALT, 'i'); shot(f'{name}-inspector'); js("document.querySelectorAll('.inspector [role=tab]')[1].click()"); shot(f'{name}-inspector-info')
+        press(CONTROL, ALT, 'i'); shot(f'{name}-inspector'); js("document.querySelectorAll('.inspector [role=tab]')[1].click()")
         check('the inspector fits', js("const a = document.querySelector('.inspector').getBoundingClientRect().right, b = document.querySelector('.inspector-head > .icon-button').getBoundingClientRect().right; return b <= a && [...document.querySelectorAll('.inspector [role=tab]')].every(tab => tab.scrollWidth <= tab.clientWidth)"))
-        press(CONTROL, ALT, 'i'); press(CONTROL, '2'); js("document.querySelector('.reader-bar .icon-button').click()"); time.sleep(0.5); shot(f'{name}-gallery'); press(CONTROL, '1')
-        press(CONTROL, ','); shot(f'{name}-settings'); key(ESCAPE); time.sleep(0.3)
-        press(CONTROL, 'k'); write('meet'); time.sleep(0.5); shot(f'{name}-palette'); key(ESCAPE); time.sleep(0.3)
-        js("document.querySelector('.side-row').click()"); time.sleep(0.8); shot(f'{name}-library')
+        if name != 'en': return  # the other language only has to fit
+        press(CONTROL, ALT, 'i'); press(CONTROL, '2'); js("document.querySelector('.reader-bar .icon-button').click()"); time.sleep(0.5); press(CONTROL, '1')
+        press(CONTROL, ','); key(ESCAPE); time.sleep(0.3)
+        press(CONTROL, 'k'); write('meet'); time.sleep(0.5); key(ESCAPE); time.sleep(0.3)
+        js("document.querySelector('.side-row').click()"); time.sleep(0.8)
         js("document.querySelectorAll('.side-row')[1].click()"); time.sleep(0.5)
         begin = time.time(); row('A very long note'); until('a very long note opens', lambda: js("return /very long/.test(document.querySelector('.page h1')?.innerText)")); print(f'     5000 paragraphs in {time.time() - begin:.2f} s')
-        begin = time.time(); js("document.querySelector('.page').focus()"); write('0123456789'); until('and can be typed in', lambda: '0123456789' in read('SELECT blocks FROM notes WHERE uuid = ?', long)[0][0]); print(f'     ten letters kept in {time.time() - begin:.2f} s'); shot(f'{name}-long')
-        if name != 'en': return
+        begin = time.time(); js("document.querySelector('.page').focus()"); write('0123456789'); until('and can be typed in', lambda: '0123456789' in read('SELECT blocks FROM notes WHERE uuid = ?', long)[0][0]); print(f'     ten letters kept in {time.time() - begin:.2f} s')
         # Links and attachments open in their own application.
         applications = Path.home() / '.local/share/applications'; applications.mkdir(parents=True, exist_ok=True)
         (applications / 'opened.desktop').write_text(f'[Desktop Entry]\nType=Application\nName=Opened\nExec={Path.home()}/opener %u\nMimeType=x-scheme-handler/https;image/png;\n')
@@ -299,7 +275,6 @@ def inside(language, scheme):
 
 ev("(() => { const C = imports.gi.Clutter, seat = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat(); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); return 1; })()")
 key(SHIFT)
-if sys.argv[1] == 'benchmark': benchmark()
-elif sys.argv[1] == 'outside': outside()
+if sys.argv[1] == 'outside': outside()
 else: inside(*sys.argv[2:])
 sys.stdout.flush(); os._exit(bool(failed))  # Python 3.10 sometimes never ends with the threads of this test

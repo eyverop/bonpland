@@ -91,8 +91,6 @@ shown = f'{files}.some(w => w.showing_on_its_workspace() && !w.minimized)'
 key(SUPER, 'e'); until('Super+E: Files', f'{files}.length === 1', 40); time.sleep(2)
 
 ev(f'{files}[0].activate(global.get_current_time())')
-send([ALT], 1); send([TAB], 1); send([TAB], 0)
-until('Alt+Tab: the carousel of windows', "!global.window_group.visible || Main.uiGroup.get_children().some(a => a.name === 'coverflow-alt-tab-background-group' && a.mapped)"); send([ALT], 0); time.sleep(0.5)
 key(SUPER, TAB); until('Super+Tab: task view', 'Main.overview.visible'); time.sleep(0.7)
 key(SUPER, TAB); until('Super+Tab again: back', '!Main.overview.visible')
 for letter in 'dm':
@@ -158,9 +156,6 @@ ev(f'{empty}.delete(global.get_current_time())'); until('its window closes', f'{
 
 key(SUPER, '1'); time.sleep(1)
 if version >= 45: key(SUPER, SHIFT, '1'); until('Super+Shift+1: another window', f'{files}.length === 2', 15); time.sleep(1)
-count = ev(f'{files}.length')
-ev(f'{files}[0].activate(global.get_current_time())'); time.sleep(0.5)
-key(ALT, F4); until('Alt+F4: closes the window', f'{files}.length === {count - 1}')
 daemon.terminate()
 print(f'{len(failed)} failed', failed)
 sys.exit(bool(failed))

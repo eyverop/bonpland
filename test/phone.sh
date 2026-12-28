@@ -4,6 +4,7 @@
 set -Eeuo pipefail
 export LANG=C.UTF-8 XDG_CURRENT_DESKTOP=ubuntu:GNOME XDG_SESSION_TYPE=wayland # as in a real session
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/end.sh"
 bad=0
 warn() { echo "$*"; }
 problem() { echo "FAIL: $*" >&2; bad=1; }
@@ -59,7 +60,7 @@ gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus -m org.fre
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/phone-shell.log 2>&1 & shell_pid=$!
 # Whatever stops this test, the next one needs the name of GNOME Shell on the bus.
 stopped() { # CODE COMMAND
-  kill "$shell_pid" 2>/dev/null || true; wait "$shell_pid" 2>/dev/null || true
+  end "$shell_pid" || true
   (( $1 == 0 )) || echo "FAIL: the phone stopped at: $2" >&2
 }
 trap 'stopped $? "$BASH_COMMAND"' EXIT
@@ -122,12 +123,6 @@ notify-send -a Tester 'Update ready' 'from the computer' # as applications do: o
 told() { grep -q 'Update ready' /out/phone-told.log; }
 until_true 10 told || problem "a notification of the computer does not arrive"
 
-ask 'Main.messageTray.getSources().forEach(s => s.destroy()); (Main.panel.statusArea.quickSettings ?? Main.panel.statusArea.aggregateMenu).menu.open(false)' >/dev/null || true
-sleep 2; shot menu
-ask "(() => { const walk = a => { if (a.title === 'GSConnect' && a.menu) a.menu.open(false); a.get_children().forEach(walk); }; walk(Main.uiGroup); })()" >/dev/null || true
-sleep 2; shot devices
-ask '(Main.panel.statusArea.quickSettings ?? Main.panel.statusArea.aggregateMenu).menu.close(false)' >/dev/null || true
-
 if dpkg -s python3-nautilus >/dev/null 2>&1; then # "Send to" in Files, which must stay open
   WAYLAND_DISPLAY=wayland-0 nautilus --new-window /tmp >/out/phone-files.log 2>&1 &
   sleep 8; pgrep -u "$EUID" -x nautilus >/dev/null || problem "Files closes with GSConnect: $(tail -5 /out/phone-files.log)"
@@ -144,7 +139,7 @@ sleep 3
 gsettings set org.gnome.shell enabled-extensions "$enabled"
 
 grep -hE 'JS ERROR|GSConnect|gsconnect' /out/phone-shell.log | sort | uniq -c | head -20 || true
-kill "$shell_pid"; wait "$shell_pid" || true
+end "$shell_pid" || bad=1
 sudo ufw --force disable >/dev/null
 sudo pkill -u pocket || true
 (( bad == 0 )) || { tail -40 /out/phone-pocket.log; journalctl --user -n 40 --no-pager | grep -i gsconnect || true; exit 1; }

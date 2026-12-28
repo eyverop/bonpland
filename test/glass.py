@@ -1,14 +1,9 @@
 """glass.py: Liquid Glass and the look of the icons on a running GNOME Shell: each switch applies at once, the glass bends what is behind it,
-and off it leaves nothing. Then the switches in Settings. With "shots", only pictures to look at."""
+and off it leaves nothing. Then the switches in Settings."""
 import json, os, statistics, subprocess, sys, time
 from pathlib import Path
 import gi
 from gi.repository import Gio, GLib
-
-if sys.argv[1:] == ['window']:  # with one in front, the widgets are glass
-    gi.require_version('Gtk', '4.0')
-    from gi.repository import Gtk
-    Gtk.init(); Gtk.Window(title='window', default_width=900, default_height=560).present(); GLib.MainLoop().run()
 
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import GdkPixbuf
@@ -61,10 +56,6 @@ class Picture:
 
 now = 'imports.gi.GLib.get_monotonic_time()'
 def point(x, y): ev(f'global.P.notify_absolute_motion({now}, {x}, {y})')
-def key(value):
-    for down in (1, 0): ev(f'global.K.notify_keyval({now}, {value}, {down})')
-    time.sleep(0.6)
-
 
 until('GNOME Shell starts', '!Main.layoutManager._startingUp && !!Main.extensionManager.lookup("bonpland@eyverop")?.stateObj?._parts', 60)
 ev('Main.overview.hide()'); time.sleep(3)
@@ -88,47 +79,13 @@ def put(wait=1.5, **values):
 
 
 def scheme(dark):
-    look['color-scheme'] = 'prefer-dark' if dark else 'default'
+    wanted = 'prefer-dark' if dark else 'default'
+    if look['color-scheme'] == wanted: return
+    look['color-scheme'] = wanted
     Gio.Settings.sync(); time.sleep(4)
 
 
-def scenes(name):
-    point(960, 400); time.sleep(0.5)
-    Picture(f'{name}-desktop')
-    menus = [a for a in ('dateMenu', 'quickSettings') if ev(f'!!Main.panel.statusArea.{a}')]
-    for menu in menus:
-        ev(f'Main.panel.statusArea.{menu}.menu.open()'); time.sleep(1.2)
-        Picture(f'{name}-{menu}')
-        ev(f'Main.panel.statusArea.{menu}.menu.close()'); time.sleep(0.6)
-
-
 until('the dock is there', '!!dock()', 20)
-if sys.argv[1:] == ['shots']:
-    print('monitor', ev('box(dock())'), ev('dock().get_theme_node().get_background_color().to_string?.() ?? "?"'), ev('dock().style ?? ""'), ev('dock().style_class ?? ""'))
-    print('icons', ev('icons().map(i => [i.name ?? "", i.constructor.name, ...box(i)].join(" "))'))
-    for dark in (False, True):
-        tone = 'dark' if dark else 'light'
-        scheme(dark)
-        for style in ('clear', 'tinted'):
-            put(glass_style=style); scenes(f'{tone}-{style}')
-        put(glass_style='clear')
-        window = subprocess.Popen([sys.executable, __file__, 'window']); time.sleep(3)
-        for style in ('clear', 'tinted'): put(glass_style=style); Picture(f'{tone}-{style}-window')
-        put(glass_style='clear', liquid_glass=False); Picture(f'{tone}-off-window'); put(liquid_glass=True); window.kill(); time.sleep(1)
-        call('/org/gnome/Shell', 'org.gnome.Shell.ShowOSD', GLib.Variant('(a{sv})', ({'icon': GLib.Variant('s', 'audio-volume-high-symbolic'), 'level': GLib.Variant('d', 0.6)},))); time.sleep(0.7)
-        Picture(f'{tone}-osd'); time.sleep(2)
-        ev("Main.notify('Liquid Glass', 'A banner with something to read in it')"); time.sleep(1.2); Picture(f'{tone}-banner'); time.sleep(5)
-        ev("const a = Main.uiGroup.get_children().find(a => a.name === 'searchLight'); const e = Main.extensionManager.lookup('search-light@icedman.github.com')?.stateObj; e?._toggle_search_light?.(); 1"); time.sleep(1.5)
-        Picture(f'{tone}-search'); key(0xff1b)
-        put(liquid_glass=False); scenes(f'{tone}-off'); put(liquid_glass=True)
-        for style in ('dark', 'clear', 'tinted'):
-            put(icon_style=style); Picture(f'{tone}-icons-{style}')
-            if dark != (style == 'dark'):
-                ev('Main.overview.showApps()'); time.sleep(2.5); Picture(f'{tone}-icons-{style}-apps'); ev('Main.overview.hide()'); time.sleep(1.5)
-        put(icon_style='default')
-    sys.exit()
-
-
 # A wallpaper whose red tells the column and whose green tells the row: what the glass shows says where it took it from.
 def ramp(path):
     line = bytearray(1920 * 3)
@@ -149,19 +106,6 @@ def spread(pixels):  # how much colour there is
 
 def difference(a, b, box):
     return statistics.mean(abs(i - j) for p, q in zip(a.box(*box), b.box(*box)) for i, j in zip(p, q))
-
-
-def busy():  # the time of the processor that GNOME Shell and its drawing threads have used, in ms
-    pid = subprocess.run(['pgrep', '-xo', 'gnome-shell'], capture_output=True, text=True, check=True).stdout.strip()
-    return sum(map(int, Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[11:13])) * 1000 / os.sysconf('SC_CLK_TCK')
-
-
-def cost(frames=80):  # of drawing the whole screen once: there is no graphics card here
-    start = busy()
-    ev("""globalThis.done = false; let left = %d; const s = global.stage;
-      const id = s.connect('after-paint', () => { if (--left) s.queue_redraw(); else { s.disconnect(id); globalThis.done = true; } }); s.queue_redraw(); 1""" % frames)
-    until(f'{frames} frames are drawn', 'done', 90)
-    return (busy() - start) / frames
 
 
 background = Gio.Settings.new('org.gnome.desktop.background')
@@ -192,11 +136,9 @@ show = lambda p: abs(p.at(x + w * 0.7, middle)[0] - p.at(x + w * 0.3, middle)[0]
 check('tinted shows less of it than clear', show(tinted) < show(clear) * 0.75, f'{show(clear)} and {show(tinted)}')
 put(glass_style='clear', glass_blur=100); blurred = Picture('ramp-blurred')
 check('the blur changes the picture', difference(clear, blurred, (x, y, w, h)) > 0.2, f'{difference(clear, blurred, (x, y, w, h)):.2f}')
-put(glass_blur=30); glass = cost()
-put(liquid_glass=False); off = Picture('ramp-off'); plain = cost()
+put(glass_blur=30); put(liquid_glass=False); off = Picture('ramp-off')
 check('off, there is no effect left', not surfaces(), surfaces())
 check('off, nothing is bent', bend(off) < 20, f'{bend(off):.0f} px')
-print(f'    a frame of the whole screen takes {plain:.0f} ms of processor without glass, {glass:.0f} ms with it')
 put(liquid_glass=True, glass_blur=0); check('on again, it is as before', difference(clear, Picture('ramp-back'), (x, y, w, h)) < 0.5)
 ev('O.forEach(a => a.set_opacity(255)); 1')
 
@@ -212,14 +154,12 @@ put(icon_tint='blue'); check('and another one at once', difference(red, Picture(
 put(icon_style='clear'); clear = Picture('icons-clear')
 check('clear icons lose their colour', spread(clear.box(*area)) < colour * 0.3, f'{colour:.0f} and {spread(clear.box(*area)):.0f}')
 put(icon_style='dark'); check('dark icons are darker', statistics.mean(map(sum, Picture('icons-dark').box(*area))) < statistics.mean(map(sum, usual.box(*area))) - 20)
-ev('Main.overview.showApps(); 1'); time.sleep(2)
 dressed = "all(a => a.get_effect?.('bonpland-icon')).length"
-check('the icons of Applications too', ev(dressed) > 8, ev(dressed))
+ev('Main.overview.showApps(); 1'); until('the icons of Applications too', f'{dressed} > 8')
 ev('Main.overview.hide(); 1'); time.sleep(1.5)
 ev("Main.extensionManager.disableExtension('bonpland@eyverop'); 1"); time.sleep(2)
 check('without the extension nothing stays on the icons', ev(dressed) == 0)
-ev("Main.extensionManager.enableExtension('bonpland@eyverop'); 1"); time.sleep(5)
-check('and its settings come back with it', ev(dressed) > 0 and ours['icon-style'] == 'dark')
+ev("Main.extensionManager.enableExtension('bonpland@eyverop'); 1"); until('and its settings come back with it', lambda: ev(dressed) > 0 and ours['icon-style'] == 'dark'); time.sleep(1.5)
 put(icon_style='default', icon_tint='accent', glass_blur=0)
 check('with the default look there is no effect on them', ev(dressed) == 0)
 check('and they are as before', difference(usual, Picture('icons-back'), area) < 1.5, f"{difference(usual, Picture('icons-back'), area):.2f}")
@@ -229,7 +169,9 @@ ours.reset('glass-blur')
 def wall(name, colour):
     plain = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 64, 64); plain.fill(colour << 8 | 255); plain.savev(f'/tmp/{name}.png', 'png', [], [])
     for key_ in ('picture-uri', 'picture-uri-dark'): background[key_] = f'file:///tmp/{name}.png'
-    Gio.Settings.sync(); time.sleep(3)
+    Gio.Settings.sync(); end = time.time() + 5
+    while far(Picture('wall').at(100, 500), (colour >> 16, colour >> 8 & 255, colour & 255)) > 3 and time.time() < end: time.sleep(0.2)
+    time.sleep(1)  # the blur follows the wallpaper
 
 
 def light(colour): return sum(k * ((c / 255 / 12.92) if c <= 10 else ((c / 255 + 0.055) / 1.055) ** 2.4) for k, c in zip((0.2126, 0.7152, 0.0722), colour))
@@ -255,10 +197,14 @@ for dark in (False, True):
     tone = 'dark' if dark else 'light'; scheme(dark)
     subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL); time.sleep(2)
     wall('red', 0xd01818)
+    if Path.home().joinpath('.config/xdg-desktop-portal/portals.conf').is_file():
+        subprocess.run(['gdbus', 'call', '--session', '-d', 'org.freedesktop.portal.Desktop', '-o', '/org/freedesktop/portal/desktop', '-m', 'org.freedesktop.portal.Settings.Read', 'org.freedesktop.appearance', 'color-scheme'], check=True)
     files = program('nautilus', ['nautilus', str(Path.home())]); red = Picture(f'sidebar-{tone}-red')
     wall('blue', 0x1830d0); blue = Picture(f'sidebar-{tone}-blue')
     check(f'{tone}: the wallpaper shows through the sidebar of Files', far(low_left(red, 'nautilus'), low_left(blue, 'nautilus')) > 20, [low_left(red, 'nautilus'), low_left(blue, 'nautilus')])
     check(f'{tone}: and not through its content', far(low_right(red, 'nautilus'), low_right(blue, 'nautilus')) < 2, low_right(red, 'nautilus'))
+    content = low_right(red, 'nautilus')
+    check(f'{tone}: Files uses the requested style', (light(content) < 0.5) == dark, content)
     X, Y, W, H = frame('nautilus')
     for picture, where in ((red, 'red'), (blue, 'blue')): # inside the round corner as outside the window, shadow and all
         gaps = [far(picture.at(X + (3 if left else W - 4), Y + (2 if top else H - 3)), picture.at(X + (-2 if left else W + 1), Y + (2 if top else H - 3))) for left in (1, 0) for top in (1, 0)]
@@ -271,16 +217,9 @@ for dark in (False, True):
         ink = tuple((255 * 0.87 if dark else 0) + c * (0.13 if dark else 0.15) for c in behind)
         a, b = sorted((light(ink), light(behind)), reverse=True); worst = min(worst, (a + 0.05) / (b + 0.05))
     check(f'{tone}: its names can be read over any wallpaper', worst >= 4.5, f'{worst:.1f}')
-    for name in ('picture-uri', 'picture-uri-dark'): background[name] = before[name]
-    time.sleep(3); Picture(f'sidebar-{tone}-files')
-    ev(f'(() => {{ const w = {window("nautilus")}; try {{ w.maximize(3); }} catch {{ w.maximize(); }} }})()'); time.sleep(2); Picture(f'sidebar-{tone}-maximized')
-    ev(f'(() => {{ const w = {window("nautilus")}; try {{ w.unmaximize(3); }} catch {{ w.unmaximize(); }} }})()'); time.sleep(2)
-    ev('Main.overview.show()'); time.sleep(2.5); Picture(f'sidebar-{tone}-overview'); ev('Main.overview.hide()'); time.sleep(1.5)
     wall('red', 0xd01818); put(liquid_glass=False); red = low_left(Picture(f'sidebar-{tone}-off'), 'nautilus'); wall('blue', 0x1830d0); blue = low_left(Picture(f'sidebar-{tone}-off-blue'), 'nautilus')
     check(f'{tone}: without Liquid Glass the sidebar is solid', far(red, blue) < 3, [red, blue]); put(liquid_glass=True)
     subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL); time.sleep(1.5)
-    for name in ('picture-uri', 'picture-uri-dark'): background[name] = before[name]
-    settings = program('settings', ['/usr/bin/gnome-control-center', 'mouse']); Picture(f'sidebar-{tone}-settings'); settings.kill(); time.sleep(1.5)
     calculator = program('calculator', ['gnome-calculator']); wall('red', 0xd01818); red = Picture(f'solid-{tone}-red'); X, Y, W, H = frame('calculator')
     wall('blue', 0x1830d0); blue = Picture(f'solid-{tone}-blue'); inside = (X + 24, Y + 24, W - 48, H - 48)
     check(f'{tone}: a window without a sidebar is solid', difference(red, blue, inside) < 1, f'{difference(red, blue, inside):.2f}'); calculator.kill(); time.sleep(1)
@@ -315,20 +254,15 @@ if os.path.exists('/usr/local/bin/gnome-control-center'):
         subprocess.run(['pkill', '-x', 'gnome-control-c']); time.sleep(2)
     ways = {
         'from a terminal': lambda: subprocess.Popen(['gnome-control-center', 'background']),
-        'by D-Bus': lambda: bus.call_sync('org.gnome.Settings', '/org/gnome/Settings', 'org.gtk.Actions', 'Activate',
-            GLib.Variant('(sava{sv})', ('launch-panel', [GLib.Variant('(sav)', ('background', []))], {})), None, Gio.DBusCallFlags.NONE, 20000, None),
         'from the desktop': lambda: ev("imports.gi.Shell.AppSystem.get_default().lookup_app('gnome-background-panel.desktop').activate(); 1"),
     }
     def page(name): # the window, without the clock
         return Picture(f'settings-{name}').box(480, 150, 960, 620, 4)
     def differ(a, b): return sum(max(abs(i - j) for i, j in zip(p, q)) > 24 for p, q in zip(a, b)) / len(a)
     for name, way in ways.items():
-        close(); way(); time.sleep(5)
-        if name == 'by D-Bus': # accessibility does not see this one: it has to look like the one that has the switch
-            until(f'Settings, {name}, has the switch', lambda: differ(page('D-Bus'), first) < 0.02, 15); continue
+        close(); way()
         found = until(f'Settings, {name}, has the switch', switch, 15)
-        shown = page(name.split()[-1])
-        if name == 'from a terminal': first = shown
+        if name == 'from a terminal': time.sleep(3); first = page('terminal')
     def click(node):
         box = node.get_extents(Atspi.CoordType.WINDOW); left, top = ev('(() => { const r = global.display.focus_window.get_frame_rect(); return [r.x, r.y]; })()')
         point(left + box.x + box.width / 2, top + box.y + box.height / 2); time.sleep(0.3)
@@ -338,7 +272,7 @@ if os.path.exists('/usr/local/bin/gnome-control-center'):
         click(found)
         check('it turns the glass off', not ours['liquid-glass'] and not surfaces())
         click(found); check('and on', ours['liquid-glass'])
-    close(); subprocess.Popen(['/usr/bin/gnome-control-center', 'background']); time.sleep(6)
-    check('without our module Settings opens too', any(True for _ in seen()) and not switch()); plain = differ(page('plain'), first); check('and it looks different', plain > 0.03, round(plain, 3)); close()
+    close(); subprocess.Popen(['/usr/bin/gnome-control-center', 'background'])
+    until('without our module Settings opens too', lambda: any(True for _ in seen()), 15); time.sleep(3); check('and has no switch', not switch()); plain = differ(page('plain'), first); check('and it looks different', plain > 0.03, round(plain, 3)); close()
 
 sys.exit(bool(failed))

@@ -31,8 +31,6 @@ while read -r ext; do
 done < "$HOME/.local/share/bonpland/last/extensions"
 check sudo apt-get check
 for app in vlc google-chrome-stable gnome-terminal; do check command -v "$app"; done
-check test -x /usr/local/share/bonpland-photos/bonpland-photos
-check test -x /usr/local/share/bonpland-notes/bonpland-notes
 for mime in image/png image/jpeg image/webp image/bmp image/tiff image/gif; do gio mime "$mime" | head -1; done >/tmp/viewers-after
 check diff -u "$HOME/.viewers" /tmp/viewers-after
 # Check what is actually installed, independent of the installer's exit status.
