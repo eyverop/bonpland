@@ -59,11 +59,12 @@ On a fresh Debian 13 with GNOME, the [Debian setup guide (Spanish)](DEBIAN-ES.md
 | Look | MacTahoe theme for the shell, GTK and Firefox, its icons and cursor, SF Pro and SF Mono, and a blue accent. Light and dark follow the Dark Style switch and blend over the whole screen |
 | Wallpaper | An original Golden Gate wallpaper, light and dark |
 | Top bar | System menu and the menus of the application on the left, clock and notifications on the right, glass menus |
-| Control Center | Quick settings arranged like the Control Center of macOS |
+| Control Center | Quick settings arranged like the Control Center of macOS. Each switch is one pill: its arrow opens the menu, and the rest turns it on or off |
 | Dock | Animated, with Files, Notes, Chrome, Terminal, Downloads, Trash and the grid of applications |
 | Widgets | Calendar, clock, battery and weather on the desktop, which turn into glass while you work in a window. The weather appears when GNOME Weather has a city. A right click removes one |
-| Applications | Files, Settings, System Monitor and the other GTK 4 windows with the shapes and colours of macOS 27, light and dark. VLC is installed too |
-| Windows | Buttons on the left, rounded corners in every application, lamp effect when minimizing, Mission Control, search with <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Space</kbd> |
+| Applications | Files, Settings, System Monitor and the other GTK 4 windows with the shapes and colours of macOS 27 and a translucent sidebar, light and dark. VLC is installed too |
+| Windows | Buttons on the left, rounded corners in every application, lamp effect when minimizing, Mission Control, a carousel of windows with <kbd>Alt</kbd>+<kbd>Tab</kbd>, search with <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Space</kbd> |
+| Lock screen | From GNOME 46, <kbd>Super</kbd>+<kbd>L</kbd> shows the date and time at the top, and your picture and the password at the bottom, over your wallpaper. GNOME still asks for the password: neither it nor the time before locking changes |
 | Extras | Clipboard history, window layouts, a link with your phone, scrolling with the wheel button, new documents from Files |
 | Also themed | Login screen, Flatpak applications, the terminal, volume in the top right corner; the space bar previews a file. Every variant of the theme is in Tweaks |
 
@@ -145,7 +146,8 @@ The ones of Windows 11. A key you already use for a shortcut of your own stays y
 | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Snip, record, copy text or pick a colour |
 | <kbd>Super</kbd>+<kbd>V</kbd> · <kbd>Super</kbd>+<kbd>Z</kbd> | Clipboard history · window layouts |
 | <kbd>Super</kbd>+<kbd>arrows</kbd> | Move the window to a side, maximize it or put it back |
-| <kbd>Super</kbd>+<kbd>Tab</kbd> · <kbd>Alt</kbd>+<kbd>Tab</kbd> | All the windows · applications |
+| <kbd>Super</kbd>+<kbd>Tab</kbd> · <kbd>Alt</kbd>+<kbd>Tab</kbd> | All the windows · carousel of windows |
+| <kbd>Super</kbd>+<kbd>L</kbd> | Lock the screen |
 | <kbd>Super</kbd>+<kbd>D</kbd> or <kbd>Super</kbd>+<kbd>M</kbd> | Show the desktop |
 | <kbd>Super</kbd>+<kbd>E</kbd> · <kbd>Super</kbd>+<kbd>I</kbd> · <kbd>Super</kbd>+<kbd>U</kbd> | Files · Settings · Accessibility |
 | <kbd>Super</kbd>+<kbd>R</kbd> · <kbd>Super</kbd>+<kbd>S</kbd> | Run a command · search |
@@ -203,16 +205,16 @@ It keeps what you changed: settings, colours, the dock, shortcuts, templates and
 
 ## Compatibility
 
-Every change is installed on these versions in a clean container, where a real GNOME Shell starts and the extensions are checked. The links download the official image (64-bit PC) directly:
+Every change is installed on these versions in a clean container, where a real GNOME Shell starts and the extensions are checked. The login and lock screens and the desktop of Debian run in [virtual machines](.github/workflows/iso-vm.yml). The links download the official image (64-bit PC) directly:
 
 | System | GNOME | Result | Download |
 |---|---|---|---|
-| 22.04 LTS | 42 | No desktop widgets, rounded corners in every application, clock on the right, system menu, application menus, Mission Control or volume in the corner. The snipping bar is the one of GNOME, the clipboard only keeps text, which you paste with <kbd>Ctrl</kbd>+<kbd>V</kbd>, and the wheel scrolls only in browsers | [ISO, 4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 22.04 LTS | 42 | No desktop widgets, rounded corners in every application, clock on the right, system menu, application menus, Mission Control, volume in the corner or lock screen of its own. The snipping bar is the one of GNOME, the clipboard only keeps text, which you paste with <kbd>Ctrl</kbd>+<kbd>V</kbd>, and the wheel scrolls only in browsers | [ISO, 4.8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
 | 24.04 LTS | 46 | Everything but the application menus and, in Files, *Send to phone* | [ISO, 6.3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | Everything. Canonical no longer updates this version | [ISO, 5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | Everything | [ISO, 6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
 | 26.10 | 51 | No Dash2Dock or Search Light, which do not support GNOME 51 yet: Ubuntu Dock stays, at the bottom | [ISO, 6.6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
-| Debian 13 | 48 | Everything but the login screen. In Files, a click of the wheel also opens the file under it. Checked by hand, not on every change | [ISO, 0.8 GB](https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso) |
+| Debian 13 | 48 | Everything. In Files, a click of the wheel also opens the file under it | [ISO, 0.8 GB](https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso) |
 
 Debian is the lightest one, and its image is in the [releases of this repository](https://github.com/eyverop/bonpland/releases/tag/debian-13.8.0), unchanged and checked against the signature of Debian: its image downloads the rest while it installs. Leave the root password empty in the installer, so that your user can use `sudo`, choose GNOME, and before the line above run `sudo apt install curl`.
 
@@ -230,9 +232,11 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 Your previous default browser and text editor come back; Chrome with its data and VLC stay installed.
 
-It also puts back Ubuntu's login screen and removes Notes, but not what you wrote in it, the templates that are still empty and the ports that it opened in the firewall for the phone. Then log out and back in. The extensions, themes, icons and packages stay on the disk, unused.
+It also puts back the login screen of Ubuntu or Debian and removes Notes, but not what you wrote in it, the templates that are still empty and the ports that it opened in the firewall for the phone. Then log out and back in. The extensions, themes, icons and packages stay on the disk, unused.
 
 The login screen is one for the whole computer, so the other users see it too. On Ubuntu 22.04 and 24.04 it shares its style with the desktop, so their top bar and menus change as well. When Ubuntu updates its own theme, that screen goes back to normal: run the update line to theme it.
+
+On Debian 13 it stays themed after an update. When GNOME itself is updated, run the update line to rebuild that screen with its new files.
 
 ### The whole system
 
@@ -252,7 +256,7 @@ Choose the copy called "Before bonpland" and accept the options it proposes. To 
 
 ## Credits and licences
 
-The look is the work of others, downloaded from their own pages when you run the script: [MacTahoe theme](https://github.com/vinceliuice/MacTahoe-gtk-theme) and [icons](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) and [Search Light](https://github.com/icedman/search-light) by icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) and [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) by Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) by Unmade, [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator) by Tudmotu, [Tiling Shell](https://github.com/domferr/tilingshell) by domferr, [Rounded Window Corners Reborn](https://github.com/flexagoon/rounded-window-corners) by flexagoon, [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect) by Andy Holmes, [Timeshift](https://github.com/linuxmint/timeshift) by Linux Mint, the interface of Notes, from [NotesCTL](https://github.com/viticci/notesctl), and the authors of each extension. San Francisco is Apple's font and has its own licence; this repository does not include it. Not affiliated with Apple or Canonical.
+The look is the work of others, downloaded from their own pages when you run the script: [MacTahoe theme](https://github.com/vinceliuice/MacTahoe-gtk-theme) and [icons](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) and [Search Light](https://github.com/icedman/search-light) by icedman, [Coverflow Alt-Tab](https://github.com/dsheeler/CoverflowAltTab) by dsheeler, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) and [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) by Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) by Unmade, [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator) by Tudmotu, [Tiling Shell](https://github.com/domferr/tilingshell) by domferr, [Rounded Window Corners Reborn](https://github.com/flexagoon/rounded-window-corners) by flexagoon, [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect) by Andy Holmes, [Timeshift](https://github.com/linuxmint/timeshift) by Linux Mint, the interface of Notes, from [NotesCTL](https://github.com/viticci/notesctl), and the authors of each extension. San Francisco is Apple's font and has its own licence; this repository does not include it. Not affiliated with Apple or Canonical.
 
 Google Chrome is Google's software, under its own terms.
 
