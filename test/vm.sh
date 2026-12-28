@@ -7,6 +7,13 @@ vm=(qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 6G -display none -vga non
   -monitor unix:/tmp/monitor,server=on,wait=off -daemonize -pidfile /tmp/vmpid)
 mon() { echo "$*" | socat -t 0.35 - UNIX-CONNECT:/tmp/monitor >/dev/null; }
 shot() { mon "screendump /tmp/$1.ppm"; sleep 1; convert "/tmp/$1.ppm" "out/$1.png"; rm "/tmp/$1.ppm"; identify -ping -format '%f %wx%h\n' "out/$1.png"; }
+appears() { # NAME BEFORE [SECONDS]: the picture NAME, once a good part of the screen is no longer as in BEFORE. Without a graphics card it takes a while
+  local end=$(( SECONDS + ${3:-20} )) changed
+  while shot "$1"; changed=$(compare -metric AE -fuzz 12% "out/$1.png" "out/$2.png" null: 2>&1 || true); changed=${changed%% *}; ! awk -v n="${changed:-0}" 'BEGIN { exit !(n > 200000) }'; do
+    (( SECONDS < end )) || { echo "FAIL: $1 does not appear"; return 1; }
+  done
+  sleep 2; shot "$1" # without its animation
+}
 opts=(-i /tmp/vm-key -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/vm-host -o ConnectTimeout=5 -o BatchMode=yes)
 guest() { ssh -p 2222 "${opts[@]}" tester@127.0.0.1 "$@"; }
 gui() { guest "export WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=GNOME XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus; $*"; }
@@ -219,14 +226,18 @@ verify)
   gui 'systemd-run --user --collect google-chrome-stable --no-first-run --no-default-browser-check'
   sleep 12; shot chrome
   # Hold the actual Alt+Tab keys long enough to see the previews in the framebuffer.
-  mon 'sendkey alt-tab 6000'; sleep 4; shot coverflow; sleep 4
-  shot switch-result
-  key meta_l-tab 4; shot mission; key esc
-  key meta_l-d 2
+  mon 'sendkey alt-tab 20000'; held=$SECONDS
+  appears coverflow chrome 17 || rc=1
+  sleep $(( held + 20 > SECONDS ? held + 20 - SECONDS : 0 ))
+  appears switch-result coverflow || rc=1
+  key meta_l-tab; appears mission switch-result || rc=1
+  key esc; appears after-mission mission || rc=1
+  key meta_l-d 5
   gui 'gsettings set org.gnome.desktop.background picture-uri "file://$HOME/.local/share/backgrounds/MacTahoe/MacTahoe-day.jpeg"
-    gsettings set org.gnome.desktop.background picture-uri-dark "file://$HOME/.local/share/backgrounds/MacTahoe/MacTahoe-night.jpeg"
-    systemd-run --user --collect gnome-calendar'
-  sleep 6; shot glass-calendar
+    gsettings set org.gnome.desktop.background picture-uri-dark "file://$HOME/.local/share/backgrounds/MacTahoe/MacTahoe-night.jpeg"'
+  sleep 5; shot glass-wallpaper
+  gui 'systemd-run --user --collect gnome-calendar'
+  appears glass-calendar glass-wallpaper 40 || rc=1
   gui 'gio launch "$HOME/.local/share/applications/org.gnome.Calculator.desktop" >/dev/null 2>&1' # or ssh waits until it is closed
   sleep 5; shot glass-calculator
   gui 'gsettings --schemadir "$HOME/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas" set org.gnome.shell.extensions.bonpland liquid-glass false'
