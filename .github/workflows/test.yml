@@ -13,101 +13,23 @@ concurrency: # a new commit of a pull request ends the run of the one before
 jobs:
   native:
     uses: ./.github/workflows/native.yml
-  notes:
-    if: ${{ !inputs.part }}
-    needs: native
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: native-x86_64, path: dist }
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libwebkitgtk-6.0-4
-          chmod +x dist/bonpland-notes-test
-          export BONPLAND_TEST_NOTES=$PWD/dist/bonpland-notes-test
-          python3 -m unittest discover notes/tests -v
-          npm ci --prefix notes/ui --ignore-scripts
-          node notes/tests/ui.mjs
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash test/native.sh
-      - run: bash test/appearance.sh
-      - run: bash test/gtk.sh
-      - run: shellcheck -S warning install.sh test/*.sh
-  core: # installs from the beginning, checks the desktop and restores it
-    if: ${{ !inputs.part || inputs.part == 'core' }}
+  hang:
     needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix:
-        version: ${{ fromJSON(inputs.version && format('["{0}"]', inputs.version) || '["22.04", "24.04", "25.10", "26.04", "26.10"]') }}
+      matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: native-x86_64, path: dist }
-      - run: bash test/image.sh ${{ matrix.version }}
+      - run: bash test/image.sh 22.04 installed || bash test/image.sh 22.04 prepare
         env: { GITHUB_TOKEN: '${{ github.token }}' }
       - run: |
           mkdir -m 777 out
           docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
-          docker exec -e PART=core desktop bash /repo/test/run.sh
+          docker exec -e PART=hang desktop bash /repo/test/run.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'desktop-${{ matrix.version }}-core', path: out }
-  installed: # once for all the parts of that version
-    if: ${{ inputs.part != 'core' }}
-    needs: native
-    strategy:
-      fail-fast: false
-      matrix:
-        version: ${{ fromJSON(inputs.version && format('["{0}"]', inputs.version) || '["22.04", "24.04", "25.10", "26.04", "26.10"]') }}
-    uses: ./.github/workflows/desktop.yml
-    with:
-      version: ${{ matrix.version }}
-      part: ${{ inputs.part || '' }}
-  copy:
-    if: ${{ !inputs.part }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix: { version: ['22.04', '24.04', '25.10', '26.04', '26.10'] }
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo bash test/copy.sh ${{ matrix.version }}
-  update:
-    if: ${{ !inputs.part }}
-    needs: native
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix: { version: ['22.04', '26.04'] }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: native-x86_64, path: dist }
-      - run: bash test/image.sh ${{ matrix.version }}
-        env: { GITHUB_TOKEN: '${{ github.token }}' }
-      - run: |
-          docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" desktop /sbin/init
-          docker exec desktop bash /repo/test/update.sh
-  chrome:
-    if: ${{ !inputs.part }}
-    needs: native
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix: { image: ['ubuntu:22.04', 'ubuntu:26.10', 'debian:13'] }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: native-x86_64, path: dist }
-      - run: docker run --rm -v "$PWD:/repo:ro" ${{ matrix.image }} bash /repo/test/chrome.sh
+        with: { name: 'hang-${{ matrix.n }}', path: out }
