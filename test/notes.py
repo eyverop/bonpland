@@ -85,8 +85,8 @@ def painted():  # the gold folders of the sidebar or the mark of a tab, not the 
     call('/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot.ScreenshotWindow', GLib.Variant('(bbbs)', (False, False, False, '/tmp/window.png')))
     small = GdkPixbuf.Pixbuf.new_from_file('/tmp/window.png'); data, step, width = small.get_pixels(), small.get_n_channels(), small.get_width()
     row = small.get_rowstride()
-    # A shadow can put the yellow minimize button below row 44 while WebKit is still blank.
-    return sum(1 for y in range(0, 200, 2)
+    # A shadow can put the yellow minimize button below row 44 while WebKit is still blank. The icons are thin lines: all of them count.
+    return sum(1 for y in range(0, min(400, small.get_height()), 2)
                for at in range(y * row + (0 if y >= 90 else 130 * step), y * row + width * step, 2 * step)
                if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110) > 8
 
