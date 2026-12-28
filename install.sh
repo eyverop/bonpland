@@ -264,7 +264,7 @@ CSS
     changed_settings > "$work/changed.ini"
     dconf load / < "$work/changed.ini"
     # The setup program takes Coverflow Alt-Tab out unless it is in the list: an update asks for it where it is on.
-    mapfile -t new < <({ printf '%s\n' "${extensions[@]}" | grep -vxFf "$last/extensions"; gsettings get org.gnome.shell enabled-extensions | grep -o 'CoverflowAltTab@palatis.blogspot.com'; } | awk '!seen[$0]++')
+    mapfile -t new < <({ printf '%s\n' "${extensions[@]}" | grep -vxFf "$last/extensions" || true; gsettings get org.gnome.shell enabled-extensions | grep -o 'CoverflowAltTab@palatis.blogspot.com'; } | awk '!seen[$0]++')
     enable_extensions "${new[@]}"
   else
     # What the video leaves untouched must be at its default too.
