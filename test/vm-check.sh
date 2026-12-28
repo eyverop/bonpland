@@ -20,7 +20,7 @@ check test -s "$HOME/.config/gtk-4.0/gtk.css"
 check systemctl --user is-active bonpland-style.service
 gnome-extensions list --active | sort > /tmp/active
 cat /tmp/active
-check test "$(wc -l < "$HOME/.local/share/bonpland/last/extensions")" -eq 14
+check test "$(wc -l < "$HOME/.local/share/bonpland/last/extensions")" -eq 15
 while read -r ext; do
   if [[ $ext == bonpland-lock@eyverop ]]; then
     check key org.gnome.shell enabled-extensions "$ext"

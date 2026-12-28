@@ -79,7 +79,7 @@ grep -q '^edge-distance=0.5$' "$last/settings.ini" && grep -q compiz-alike "$las
 same "the application switcher" "$(gsettings get org.gnome.desktop.wm.keybindings switch-applications)" "['<Alt>Tab']"
 [[ $(gsettings get $media custom-keybindings) == "['/mine/', "*bonpland-monitor*bonpland-emoji*bonpland-accessibility* ]] || fail "shortcuts: $(gsettings get $media custom-keybindings)"
 templates=$(xdg-user-dir TEMPLATES); [[ -e "$templates/Text Document.txt" ]] || fail "no templates: $(ls "$templates")"
-for name in clipboard-indicator@tudmotu.com tilingshell@ferrarodomenico.com gsconnect@andyholmes.github.io; do [[ $now == *"$name"* ]] || fail "$name is not in $now"; done
+for name in CoverflowAltTab@palatis.blogspot.com clipboard-indicator@tudmotu.com tilingshell@ferrarodomenico.com gsconnect@andyholmes.github.io; do [[ $now == *"$name"* ]] || fail "$name is not in $now"; done
 wheel=bonpland-scroll.service
 grep -q autoScroll "$profile/user.js" || fail "Firefox does not scroll with the wheel button"
 # The next update leaves out the ones that the user removed.
@@ -90,14 +90,14 @@ gio mime text/plain mine-text.desktop >/dev/null
 command -v vlc >/dev/null || fail "the update does not bring VLC"
 sudo apt-get remove -y -qq vlc vlc-bin >/dev/null
 rm -rf "$extensions/gsconnect@andyholmes.github.io"
-gsettings set org.gnome.shell enabled-extensions "['clipboard-indicator@tudmotu.com', 'tiling-assistant@ubuntu.com']"; gsettings set org.gnome.shell disabled-extensions "['tilingshell@ferrarodomenico.com']"
+gsettings set org.gnome.shell enabled-extensions "['clipboard-indicator@tudmotu.com', 'tiling-assistant@ubuntu.com', 'CoverflowAltTab@palatis.blogspot.com']"; gsettings set org.gnome.shell disabled-extensions "['tilingshell@ferrarodomenico.com']"
 dconf write /org/gnome/shell/extensions/clipboard-indicator/history-size 50
 [[ ! -e /etc/systemd/system/$wheel ]] || sudo systemctl disable --now $wheel
 old_files=~/.local/share/nautilus-python/extensions/bonpland-files.py # what the module of Files replaces
 mkdir -p "${old_files%/*}"; touch "$old_files"
 SECONDS=0; BONPLAND_SOURCE=$here/.. bash /tmp/new.sh --update; echo "updated again in ${SECONDS}s"
 same "shortcuts that the user removed" "$(gsettings get $media custom-keybindings)" "['/mine/']"
-same "extensions that the user chose" "$(gsettings get org.gnome.shell enabled-extensions)" "['clipboard-indicator@tudmotu.com', 'tiling-assistant@ubuntu.com']"
+same "extensions that the user chose" "$(gsettings get org.gnome.shell enabled-extensions)" "['clipboard-indicator@tudmotu.com', 'tiling-assistant@ubuntu.com', 'CoverflowAltTab@palatis.blogspot.com']"
 same "the length of the history" "$(dconf read /org/gnome/shell/extensions/clipboard-indicator/history-size)" 50
 [[ ! -e $extensions/gsconnect@andyholmes.github.io ]] || fail "GSConnect is back"
 [[ ! -e "$templates/Text Document.txt" ]] || fail "a template that the user removed is back"

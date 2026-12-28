@@ -246,10 +246,18 @@ key(SUPER, UP); at('Super+Up', 0, 0, 1, 1); check('Super+Up maximizes', bool(ev(
 key(SUPER, DOWN); time.sleep(0.5); check('Super+Down leaves it as it was', not ev(f'{editor}.{full}()') and place()[2] < W * .9, place())
 
 # What was there before.
-reset(); hold(ALT, 1); key(TAB)
-switcher = until('Alt+Tab opens', "Main.uiGroup.get_children().filter(a => a.mapped && /SwitcherPopup/.test(a.constructor.name)).map(a => a.constructor.name)[0]")
-check('and switches applications', switcher == 'AppSwitcherPopup', switcher); time.sleep(0.4); shot('alt-tab'); hold(ALT, 0); time.sleep(0.6)
-check('to the other one', ev('global.display.focus_window?.title') == 'other', ev('global.display.focus_window?.title'))
+reset(); carousel = "!global.window_group.visible || Main.uiGroup.get_children().some(a => a.name === 'coverflow-alt-tab-background-group' && a.mapped)"
+interface = Gio.Settings.new('org.gnome.desktop.interface'); before = interface.get_string('color-scheme')
+for scheme, target in ('prefer-dark', 'other'), ('default', 'editor'):
+    interface.set_string('color-scheme', scheme); Gio.Settings.sync(); time.sleep(3)
+    hold(ALT, 1); key(TAB); until('Alt+Tab opens the carousel', carousel); time.sleep(0.6); shot(f'alt-tab-{scheme}')
+    check('and the bar stays', ev('Main.layoutManager.panelBox.opacity') == 255)
+    hold(ALT, 0); until('letting go goes to the other window', f"global.display.focus_window?.title === '{target}'")
+    until('and it closes', f'!({carousel}) && global.window_group.visible')
+hold(ALT, 1); key(TAB); key(TAB); hold(ALT, 0); until('all the way round it stays in the same one', f"!({carousel}) && global.display.focus_window?.title === 'editor'")
+interface.set_string('color-scheme', before); Gio.Settings.sync()
+errors = [line for line in open('/out/windows-use.log', errors='replace') if 'CoverflowAltTab@' in line]
+check('without errors', not errors, errors[:5])
 settings = lambda schema, name: Gio.Settings.new(schema).get_value(name).print_(False)
 check('the buttons are on the left', settings('org.gnome.desktop.wm.preferences', 'button-layout') == "'close,minimize,maximize:'")
 check('GNOME does not move windows too', settings('org.gnome.mutter', 'edge-tiling') == 'false')

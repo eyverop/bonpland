@@ -123,6 +123,7 @@ main() {
   # On GNOME 42 it hides its object, and Dash2Dock cannot tell it where the icon is.
   patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js 's/^function init() {}/function init() { return new CompizMagicLampEffectExtension(); }/; s/\(dashIcon = .*y: \)\(monitor.*\), width: 0, height: 0}/\1transformed_position[1], width: 0, height: \2 - transformed_position[1]}/'
   patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js '/this.icon.y = .*iconMonitor.height/{N;s/.*/if (this.icon.y + this.icon.height < this.iconMonitor.height - 1) this.icon.height = this.iconMonitor.height - this.icon.y - this.icon.height \/ 2;/}' # Ubuntu Dock gives the whole icon
+  add_extension CoverflowAltTab@palatis.blogspot.com dsheeler/CoverflowAltTab
   add_extension kiwi@kemma            # clock on the right
   add_extension kiwimenu@kemma        # system menu on the left
   add_extension global-menu@unmade.space # menus of the application next to it
@@ -260,11 +261,12 @@ CSS
   if [[ -n $update ]]; then
     changed_settings > "$work/changed.ini"
     dconf load / < "$work/changed.ini"
-    mapfile -t new < <(printf '%s\n' "${extensions[@]}" | grep -vxFf "$last/extensions")
+    # The setup program takes Coverflow Alt-Tab out unless it is in the list: an update asks for it where it is on.
+    mapfile -t new < <({ printf '%s\n' "${extensions[@]}" | grep -vxFf "$last/extensions"; gsettings get org.gnome.shell enabled-extensions | grep -o 'CoverflowAltTab@palatis.blogspot.com'; } | awk '!seen[$0]++')
     enable_extensions "${new[@]}"
   else
     # What the video leaves untouched must be at its default too.
-    for name in blur-my-shell dash2dock-lite search-light; do dconf reset -f "/org/gnome/shell/extensions/$name/"; done
+    for name in blur-my-shell coverflowalttab dash2dock-lite search-light; do dconf reset -f "/org/gnome/shell/extensions/$name/"; done
     dconf load / < "$work/settings.ini"
     enable_extensions "${extensions[@]}"
   fi
@@ -1015,7 +1017,7 @@ accent-color='blue'
 button-layout='close,minimize,maximize:'
 titlebar-font='SF Pro Display Bold 11'
 
-# macOS: a row of applications, where the video has a 3D carousel of windows.
+# Coverflow Alt-Tab takes this one, for the 3D carousel of windows of the video. Without it, a row of applications as in macOS.
 # From here, the shortcuts of Windows 11. The ones that GNOME already has are not here.
 [org/gnome/desktop/wm/keybindings]
 switch-applications=['<Alt>Tab']
@@ -1081,6 +1083,12 @@ top-edge-maximize=true
 quarter-tiling-threshold=uint32 15
 show-indicator=false
 override-alt-tab=false
+
+# Every window, also those of the same application and of the other desktops, and the bar stays.
+[org/gnome/shell/extensions/coverflowalttab]
+hide-panel=false
+current-workspace-only='all-currentfirst'
+$( (( shell < 45 )) || echo switch-application-behaves-like-switch-windows=true)
 
 # macOS: also when a window fills the screen, but not in full screen. libadwaita gets the same radius from gtk/base.css, at no cost.
 # With an older settings-version it goes back to its own values.

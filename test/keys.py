@@ -92,7 +92,7 @@ key(SUPER, 'e'); until('Super+E: Files', f'{files}.length === 1', 40); time.slee
 
 ev(f'{files}[0].activate(global.get_current_time())')
 send([ALT], 1); send([TAB], 1); send([TAB], 0)
-until('Alt+Tab: applications', "Main.uiGroup.get_children().some(a => a.mapped && /AppSwitcherPopup/.test(a.constructor.name))"); send([ALT], 0); time.sleep(0.5)
+until('Alt+Tab: the carousel of windows', "!global.window_group.visible || Main.uiGroup.get_children().some(a => a.name === 'coverflow-alt-tab-background-group' && a.mapped)"); send([ALT], 0); time.sleep(0.5)
 key(SUPER, TAB); until('Super+Tab: task view', 'Main.overview.visible'); time.sleep(0.7)
 key(SUPER, TAB); until('Super+Tab again: back', '!Main.overview.visible')
 for letter in 'dm':
