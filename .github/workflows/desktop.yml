@@ -1,0 +1,39 @@
+# Each Ubuntu starts its own tests as soon as its image is ready.
+name: desktop
+on:
+  workflow_call:
+    inputs:
+      version: { required: true, type: string }
+      part: { required: true, type: string }
+permissions: { contents: read, packages: write }
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: native-x86_64, path: dist }
+      - run: bash test/image.sh ${{ inputs.version }} prepare
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+  part:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.part && format('["{0}"]', inputs.part) || inputs.version == '22.04' && '["snip", "tools", "photos"]' || '["snip", "tools", "glass", "photos"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: native-x86_64, path: dist }
+      - run: bash test/image.sh ${{ inputs.version }} installed
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+      - run: |
+          mkdir -m 777 out
+          docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
+          docker exec -e PART=${{ matrix.part }} desktop bash /repo/test/run.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'desktop-${{ inputs.version }}-${{ matrix.part }}', path: out }

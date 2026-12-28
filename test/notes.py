@@ -85,7 +85,10 @@ def painted():  # the gold folders of the sidebar or the mark of a tab, not the 
     call('/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot.ScreenshotWindow', GLib.Variant('(bbbs)', (False, False, False, '/tmp/window.png')))
     small = GdkPixbuf.Pixbuf.new_from_file('/tmp/window.png'); data, step, width = small.get_pixels(), small.get_n_channels(), small.get_width()
     row = small.get_rowstride()
-    return sum(1 for y in range(0, 200, 2) for at in range(y * row + (0 if y > 44 else 130 * step), y * row + width * step, 2 * step) if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110) > 8
+    # A shadow can put the yellow minimize button below row 44 while WebKit is still blank.
+    return sum(1 for y in range(0, 200, 2)
+               for at in range(y * row + (0 if y >= 90 else 130 * step), y * row + width * step, 2 * step)
+               if data[at] > 220 and 140 < data[at + 1] < 215 and data[at + 2] < 110) > 8
 
 
 def close_button():
@@ -107,7 +110,11 @@ def outside():
     until('the first note says hello', lambda: read('SELECT title FROM notes')[0][0] == 'Welcome to Notes')  # the page writes it, a moment after it is drawn
     check('nobody else can read the notes', DATA.stat().st_mode & 0o77 == 0, oct(DATA.stat().st_mode))
     shot('welcome')
-    key(CONTROL, 't'); time.sleep(0.4)
+    def new_tab():
+        tabs, active = session()
+        return len(tabs) == 2 and active == tabs[-1][0]
+    key(CONTROL, 't')
+    until('the new tab is active', new_tab)
     write('Shopping list\nFor Sunday\n[] Apples\nPears'); time.sleep(0.6)
     until('what was typed is kept', lambda: [b['style'] for b in note('Shopping list')] == ['title', 'body', 'checklist', 'checklist'])
     file = Path('/tmp/todo.txt'); file.write_bytes(b'first\r\nsecond\r\n')
@@ -122,11 +129,15 @@ def outside():
     until('the same tabs come back', lambda: session() == before)
     write('and '); until('with the cursor where it was', lambda: read('SELECT text FROM drafts')[0][0] == 'zero and first\nsecond\n')
     check('the file has not changed', file.read_bytes() == b'first\r\nsecond\r\n')
-    key(CONTROL, SHIFT, 0xff09); time.sleep(0.4); write(' and grapes'); shot('tab-before')
+    key(CONTROL, SHIFT, 0xff09)
+    until('back on the shopping list', lambda: session()[1] == before[0][-2][0])
+    write(' and grapes'); shot('tab-before')
     begin = time.time(); key(ALT, 0xffc1)
     until('it closes without asking', lambda: not windows() and not running()); print(f'     closed in {time.time() - begin:.2f} s')
     check('with the last words', text(note('Shopping list')).endswith('Pears and grapes'), text(note('Shopping list')))
-    start(); key(CONTROL, 0xff09); time.sleep(0.4); key(CONTROL, 's')
+    start(); key(CONTROL, 0xff09)
+    until('back on the file', lambda: session()[1] == before[1])
+    key(CONTROL, 's')
     until('the file is saved when asked', lambda: file.read_bytes() == b'zero and first\r\nsecond\r\n')
     copy = Path('/tmp/copy.txt'); copy.unlink(missing_ok=True)
     main = ev(f'{WINDOW}.meta_window.get_id()'); focused = 'global.display.focus_window?.get_id()'
