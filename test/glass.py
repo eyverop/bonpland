@@ -193,30 +193,36 @@ def low_left(p, name): X, Y, W, H = frame(name); return average(p.box(X + 60, Y 
 def low_right(p, name): X, Y, W, H = frame(name); return average(p.box(X + W - 160, Y + H - 50, 80, 30))
 
 
-def details(tag):
-    print(tag, 'theme', look['gtk-theme'], 'icons', look['icon-theme'], 'requested', look['color-scheme'], flush=True)
-    subprocess.run(['pgrep', '-ax', 'nautilus'])
-    subprocess.run(['systemctl', '--user', 'is-active', 'bonpland-style'])
-    subprocess.run(['gsettings', 'list-recursively', 'org.gnome.nautilus.preferences'],stdout=open('/out/prefs.txt','w'))
-def sample(tag):
-    p = Picture(tag)
-    print(tag, 'left',low_left(p,'nautilus'),'right',low_right(p,'nautilus'),flush=True)
-def quit_files():
-    subprocess.run(['nautilus','-q']);time.sleep(2);details('after quit')
-def launch(tag):
-    details('before '+tag)
-    files = program('nautilus', ['nautilus', str(Path.home())])
-    details('after '+tag);sample(tag)
-subprocess.run(['dpkg-query','-W','nautilus','libgtk-4-1','libadwaita-1-0'])
-scheme(False);quit_files();wall('red',0xd01818);launch('light')
-scheme(True);sample('live-dark');quit_files();launch('dark')
-time.sleep(4);sample('later')
-quit_files()
-subprocess.run(['pkill','-x','nautilus']);time.sleep(1)
-launch('cold-dark')
-quit_files();scheme(False);launch('cold-light');quit_files();scheme(True);launch('second-dark')
-quit_files()
-sys.exit(bool(failed))
+for dark in (False, True):
+    tone = 'dark' if dark else 'light'; scheme(dark)
+    subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL); time.sleep(2)
+    wall('red', 0xd01818)
+    if Path.home().joinpath('.config/xdg-desktop-portal/portals.conf').is_file():
+        subprocess.run(['gdbus', 'call', '--session', '-d', 'org.freedesktop.portal.Desktop', '-o', '/org/freedesktop/portal/desktop', '-m', 'org.freedesktop.portal.Settings.Read', 'org.freedesktop.appearance', 'color-scheme'], check=True)
+    files = program('nautilus', ['nautilus', str(Path.home())]); red = Picture(f'sidebar-{tone}-red')
+    wall('blue', 0x1830d0); blue = Picture(f'sidebar-{tone}-blue')
+    check(f'{tone}: the wallpaper shows through the sidebar of Files', far(low_left(red, 'nautilus'), low_left(blue, 'nautilus')) > 20, [low_left(red, 'nautilus'), low_left(blue, 'nautilus')])
+    check(f'{tone}: and not through its content', far(low_right(red, 'nautilus'), low_right(blue, 'nautilus')) < 2, low_right(red, 'nautilus'))
+    content = low_right(red, 'nautilus')
+    check(f'{tone}: Files uses the requested style', (light(content) < 0.5) == dark, content)
+    X, Y, W, H = frame('nautilus')
+    for picture, where in ((red, 'red'), (blue, 'blue')): # inside the round corner as outside the window, shadow and all
+        gaps = [far(picture.at(X + (3 if left else W - 4), Y + (2 if top else H - 3)), picture.at(X + (-2 if left else W + 1), Y + (2 if top else H - 3))) for left in (1, 0) for top in (1, 0)]
+        check(f'{tone}: its corners are clean over {where}', max(gaps) < 14, gaps)
+    worst = 9999
+    for name, colour in (('white', 0xffffff), ('black', 0)):
+        wall(name, colour); p = Picture(f'sidebar-{tone}-{name}'); behind = low_left(p, 'nautilus'); X, Y, W, H = frame('nautilus')
+        chosen = max(far(p.at(X + 180, Y + down), behind) for down in range(60, 420, 6)) # right of the names
+        check(f'{tone}: the chosen row shows over {name}', chosen > 8, f'{chosen:.0f}')
+        ink = tuple((255 * 0.87 if dark else 0) + c * (0.13 if dark else 0.15) for c in behind)
+        a, b = sorted((light(ink), light(behind)), reverse=True); worst = min(worst, (a + 0.05) / (b + 0.05))
+    check(f'{tone}: its names can be read over any wallpaper', worst >= 4.5, f'{worst:.1f}')
+    wall('red', 0xd01818); put(liquid_glass=False); red = low_left(Picture(f'sidebar-{tone}-off'), 'nautilus'); wall('blue', 0x1830d0); blue = low_left(Picture(f'sidebar-{tone}-off-blue'), 'nautilus')
+    check(f'{tone}: without Liquid Glass the sidebar is solid', far(red, blue) < 3, [red, blue]); put(liquid_glass=True)
+    subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL); time.sleep(1.5)
+    calculator = program('calculator', ['gnome-calculator']); wall('red', 0xd01818); red = Picture(f'solid-{tone}-red'); X, Y, W, H = frame('calculator')
+    wall('blue', 0x1830d0); blue = Picture(f'solid-{tone}-blue'); inside = (X + 24, Y + 24, W - 48, H - 48)
+    check(f'{tone}: a window without a sidebar is solid', difference(red, blue, inside) < 1, f'{difference(red, blue, inside):.2f}'); calculator.kill(); time.sleep(1)
 listed = "(() => { const s = imports.gi.Gio.SettingsSchemaSource.new_from_directory(Main.extensionManager.lookup('blur-my-shell@aunetx').dir.get_child('schemas').get_path(), null, false); return new imports.gi.Gio.Settings({settings_schema: s.lookup('org.gnome.shell.extensions.blur-my-shell.applications', false)}).get_strv('whitelist'); })()"
 check('an application that was not in the list is now', any('alculator' in name for name in ev(listed)), ev(listed))
 for name, value in before.items(): background[name] = value
