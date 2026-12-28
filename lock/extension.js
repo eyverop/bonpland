@@ -58,19 +58,21 @@ export default class LockStyle extends Extension {
     clock.insert_child_at_index(profile, 0);
 
     const position = () => {
+      // Reading the box makes Shell measure now. Without it, the sizes are not of the screen but of what they would like to be.
+      const box = stack.get_allocation_box();
       later = 0;
       // Keep the usual layout if large text, a small monitor or notifications
       // leave too little space. Never clip or replace a password entry.
       const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
       const free = monitor.height - (dialog._notificationsBox?.height ?? 0);
-      const y = free - stack.height - 52 * scale;
+      const y = free - box.get_height() - 52 * scale;
       // Each layout has its own height: the margin keeps them from taking turns.
       const margin = layer.visible ? 40 : 200;
       const fits = y > heading.height + margin * scale && monitor.width > heading.width;
       layer.visible = fits;
       profile.visible = fits;
       clock._time.visible = clock._date.visible = !fits;
-      stack.translation_y = fits ? Math.max(0, y - stack.y) : 0;
+      stack.translation_y = fits ? Math.max(0, y - box.y1) : 0;
       return GLib.SOURCE_REMOVE;
     };
     // Not while Shell is still allocating: the sizes are half done, and what is shown then does not get a place.
