@@ -249,7 +249,8 @@ key(SUPER, DOWN); time.sleep(0.5); check('Super+Down leaves it as it was', not e
 reset(); carousel = "!global.window_group.visible || Main.uiGroup.get_children().some(a => a.name === 'coverflow-alt-tab-background-group' && a.mapped)"
 interface = Gio.Settings.new('org.gnome.desktop.interface'); before = interface.get_string('color-scheme')
 for scheme, target in ('prefer-dark', 'other'), ('default', 'editor'):
-    interface.set_string('color-scheme', scheme); Gio.Settings.sync(); time.sleep(3)
+    interface.set_string('color-scheme', scheme); Gio.Settings.sync(); time.sleep(5)
+    if scheme == 'default': ev('imports.gi.St.Settings.get().enable_animations || imports.gi.St.Settings.get().uninhibit_animations()')  # first without them, as in a virtual machine
     hold(ALT, 1); key(TAB); until('Alt+Tab opens the carousel', carousel); time.sleep(0.6); shot(f'alt-tab-{scheme}')
     check('and the bar stays', ev('Main.layoutManager.panelBox.opacity') == 255)
     hold(ALT, 0); until('letting go goes to the other window', f"global.display.focus_window?.title === '{target}'")
