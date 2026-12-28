@@ -224,6 +224,66 @@ put(icon_style='default', icon_tint='accent', glass_blur=0)
 check('with the default look there is no effect on them', ev(dressed) == 0)
 check('and they are as before', difference(usual, Picture('icons-back'), area) < 1.5, f"{difference(usual, Picture('icons-back'), area):.2f}")
 ours.reset('glass-blur')
+
+# The sidebars of the windows: the wallpaper shows through them, and only there.
+def wall(name, colour):
+    plain = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 64, 64); plain.fill(colour << 8 | 255); plain.savev(f'/tmp/{name}.png', 'png', [], [])
+    for key_ in ('picture-uri', 'picture-uri-dark'): background[key_] = f'file:///tmp/{name}.png'
+    Gio.Settings.sync(); time.sleep(3)
+
+
+def light(colour): return sum(k * ((c / 255 / 12.92) if c <= 10 else ((c / 255 + 0.055) / 1.055) ** 2.4) for k, c in zip((0.2126, 0.7152, 0.0722), colour))
+def average(pixels): return tuple(statistics.mean(p[i] for p in pixels) for i in range(3))
+def far(a, b): return max(abs(i - j) for i, j in zip(a, b))
+def window(name): return f"global.get_window_actors().map(a => a.meta_window).find(w => /{name}/i.test(w.get_wm_class() ?? ''))"
+
+
+def program(name, command):
+    started = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    until(f'{name} opens', f'!!{window(name)}', 40); time.sleep(3)
+    ev(f'(() => {{ const w = {window(name)}; w.unmaximize?.(3); w.move_resize_frame(true, 460, 180, 1000, 640); w.activate(global.get_current_time()); }})()'); time.sleep(2)
+    point(1900, 1000)
+    return started
+
+
+def frame(name): return ev(f'(() => {{ const r = {window(name)}.get_frame_rect(); return [r.x, r.y, r.width, r.height]; }})()')
+def low_left(p, name): X, Y, W, H = frame(name); return average(p.box(X + 60, Y + H - 50, 80, 30))   # under the list of the sidebar
+def low_right(p, name): X, Y, W, H = frame(name); return average(p.box(X + W - 160, Y + H - 50, 80, 30))
+
+
+for dark in (False, True):
+    tone = 'dark' if dark else 'light'; scheme(dark)
+    subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL); time.sleep(2)
+    wall('red', 0xd01818)
+    files = program('nautilus', ['nautilus', str(Path.home())]); red = Picture(f'sidebar-{tone}-red')
+    wall('blue', 0x1830d0); blue = Picture(f'sidebar-{tone}-blue')
+    check(f'{tone}: the wallpaper shows through the sidebar of Files', far(low_left(red, 'nautilus'), low_left(blue, 'nautilus')) > 20, [low_left(red, 'nautilus'), low_left(blue, 'nautilus')])
+    check(f'{tone}: and not through its content', far(low_right(red, 'nautilus'), low_right(blue, 'nautilus')) < 2, low_right(red, 'nautilus'))
+    X, Y, W, H = frame('nautilus')
+    for picture, where in ((red, 'red'), (blue, 'blue')): # inside the round corner as outside the window, shadow and all
+        gaps = [far(picture.at(X + (3 if left else W - 4), Y + (2 if top else H - 3)), picture.at(X + (-2 if left else W + 1), Y + (2 if top else H - 3))) for left in (1, 0) for top in (1, 0)]
+        check(f'{tone}: its corners are clean over {where}', max(gaps) < 14, gaps)
+    worst = 9999
+    for name, colour in (('white', 0xffffff), ('black', 0)):
+        wall(name, colour); behind = low_left(Picture(f'sidebar-{tone}-{name}'), 'nautilus')
+        ink = tuple((255 * 0.87 if dark else 0) + c * (0.13 if dark else 0.15) for c in behind)
+        a, b = sorted((light(ink), light(behind)), reverse=True); worst = min(worst, (a + 0.05) / (b + 0.05))
+    check(f'{tone}: its names can be read over any wallpaper', worst >= 4.5, f'{worst:.1f}')
+    for name in ('picture-uri', 'picture-uri-dark'): background[name] = before[name]
+    time.sleep(3); Picture(f'sidebar-{tone}-files')
+    ev(f'(() => {{ const w = {window("nautilus")}; try {{ w.maximize(3); }} catch {{ w.maximize(); }} }})()'); time.sleep(2); Picture(f'sidebar-{tone}-maximized')
+    ev(f'(() => {{ const w = {window("nautilus")}; try {{ w.unmaximize(3); }} catch {{ w.unmaximize(); }} }})()'); time.sleep(2)
+    ev('Main.overview.show()'); time.sleep(2.5); Picture(f'sidebar-{tone}-overview'); ev('Main.overview.hide()'); time.sleep(1.5)
+    wall('red', 0xd01818); put(liquid_glass=False); red = low_left(Picture(f'sidebar-{tone}-off'), 'nautilus'); wall('blue', 0x1830d0); blue = low_left(Picture(f'sidebar-{tone}-off-blue'), 'nautilus')
+    check(f'{tone}: without Liquid Glass the sidebar is solid', far(red, blue) < 3, [red, blue]); put(liquid_glass=True)
+    subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL); time.sleep(1.5)
+    for name in ('picture-uri', 'picture-uri-dark'): background[name] = before[name]
+    settings = program('settings', ['/usr/bin/gnome-control-center', 'mouse']); Picture(f'sidebar-{tone}-settings'); settings.kill(); time.sleep(1.5)
+    calculator = program('calculator', ['gnome-calculator']); wall('red', 0xd01818); red = Picture(f'solid-{tone}-red'); X, Y, W, H = frame('calculator')
+    wall('blue', 0x1830d0); blue = Picture(f'solid-{tone}-blue'); inside = (X + 24, Y + 24, W - 48, H - 48)
+    check(f'{tone}: a window without a sidebar is solid', difference(red, blue, inside) < 1, f'{difference(red, blue, inside):.2f}'); calculator.kill(); time.sleep(1)
+listed = "(() => { const s = imports.gi.Gio.SettingsSchemaSource.new_from_directory(Main.extensionManager.lookup('blur-my-shell@aunetx').dir.get_child('schemas').get_path(), null, false); return new imports.gi.Gio.Settings({settings_schema: s.lookup('org.gnome.shell.extensions.blur-my-shell.applications', false)}).get_strv('whitelist'); })()"
+check('an application that was not in the list is now', any('alculator' in name for name in ev(listed)), ev(listed))
 for name, value in before.items(): background[name] = value
 
 # Settings.

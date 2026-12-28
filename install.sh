@@ -940,7 +940,11 @@ install_firefox_theme() {
 }
 
 add_window_style() { # Settings, Files and the rest of the GTK 4 windows, as in macOS 27, and the coloured icons of Settings.
-  bash "$source/gtk/install.sh" || failure "The Golden Gate style of the windows could not be added."
+  local glass=()
+  # Without Blur my Shell, or with the one of GNOME 42, which cannot round what it blurs, the sidebars stay solid.
+  if (( shell >= 46 )) && [[ -d $data/gnome-shell/extensions/blur-my-shell@aunetx && $(gsettings get org.gnome.shell enabled-extensions) == *"'blur-my-shell@aunetx'"* \
+    && $(gsettings get org.gnome.shell disabled-extensions) != *"'blur-my-shell@aunetx'"* ]]; then glass=(--glass); fi
+  bash "$source/gtk/install.sh" "${glass[@]}" || failure "The Golden Gate style of the windows could not be added."
   rm -f "$data/bonpland/icons.py"
   "$setup" icons || failure "The icons of Settings could not be drawn."
 }
@@ -1121,15 +1125,21 @@ name='MacTahoe-Light'
 [org/gnome/shell/extensions/blur-my-shell]
 settings-version=3
 
+# The sidebars of glass (gtk/glass.css): the wallpaper blurred once for all the windows, also behind the one in use, as in the video.
+# The own extension sets the colours and adds the applications that are not in the list.
 [org/gnome/shell/extensions/blur-my-shell/applications]
 blur=true
 customize=true
 sigma=48
 brightness=1.0
 opacity=255
-dynamic-opacity=true
-blur-on-overview=false
+dynamic-opacity=false
+static-blur=true
+blur-on-overview=true
+corner-radius=18
+corner-when-maximized=true
 enable-all=false
+$( (( shell < 46 )) || echo "whitelist=['org.gnome.Nautilus', 'org.gnome.Settings', 'org.gnome.tweaks', 'org.gnome.SystemMonitor', 'net.nokyan.Resources', 'com.mattjakeman.ExtensionManager']")
 
 [org/gnome/shell/extensions/blur-my-shell/panel]
 blur=true

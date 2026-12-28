@@ -40,6 +40,20 @@ function glass(dark, tinted, blur) {
   };
 }
 
+// Behind the sidebars of the windows, whose own colour is see-through (gtk/glass.css). Without glass, a plain sheet of that colour.
+function sidebar(dark, tinted, on) {
+  return {
+    name: GLib.Variant.new_string('bonpland (sidebars)'),
+    effects: new GLib.Variant('av', [
+      effect('dual_kawase_blur', {unscaled_radius: number(96), brightness: number(dark ? 0.6 : 1)}),
+      effect('color', {
+        color: new GLib.Variant('(dddd)', [...(dark ? [0.165, 0.161, 0.157] : [0.929, 0.929, 0.925]), !on ? 1 : tinted ? 0.6 : 0.3]),
+        blend_mode: GLib.Variant.new_int32(0),
+      }),
+    ]),
+  };
+}
+
 export class Liquid {
   constructor(settings) {
     this._settings = settings;
@@ -53,13 +67,14 @@ export class Liquid {
       this._all = open('');
       this._parts = [open('.popup'), open('.dash-to-dock')];
       this._bar = open('.panel');
+      this._windows = open('.applications');
       if (!this._parts.every(part => part.settings_schema.has_key('pipeline-light'))) throw new Error('it is too old');
     } catch (error) {
       console.log(`bonpland: no Liquid Glass without Blur my Shell: ${error.message}`);
       return;
     }
     this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
-    this._interface.connectObject('changed::color-scheme', () => this._plain(), this);
+    this._interface.connectObject('changed::color-scheme', () => { this._paint(); this._plain(); }, this);
     this._settings.connectObject('changed::glass-style', () => this._paint(), 'changed::glass-blur', () => this._soon(),
       'changed::liquid-glass', () => this._switch(), this);
     this._paint();
@@ -68,6 +83,13 @@ export class Liquid {
         if (/^pipeline_(default|dock)(_light)?$/.test(part.get_string(`pipeline-${style}`))) part.set_string(`pipeline-${style}`, `bonpland_${style}`);
       }
     }
+    if (/^pipeline_(default|migrated_dynamic_blur)/.test(this._windows.get_string('pipeline'))) {
+      this._windows.set_string('pipeline', 'bonpland_window');
+      this._windows.set_boolean('pipeline-auto-mode', false);
+    }
+    this._seen = new Set();
+    global.window_manager.connectObject('map', (_, actor) => this._list(actor.meta_window), this);
+    global.get_window_actors().forEach(actor => this._list(actor.meta_window));
     if (this._settings.get_boolean('liquid-glass')) this._plain();
     else this._switch();
     Main.uiGroup.connectObject('child-added', (_, actor) => this._offer(actor), this);
@@ -81,8 +103,22 @@ export class Liquid {
     this._interface?.disconnectObject(this);
     this._plain(true);
     Main.uiGroup.disconnectObject(this);
+    global.window_manager.disconnectObject(this);
     for (const actor of Main.uiGroup.get_children()) this._surface(actor)?.remove_style_class_name(TARGET);
-    this._timer = this._late = this._all = this._bar = this._parts = this._interface = this._classes = null;
+    this._timer = this._late = this._all = this._bar = this._windows = this._seen = this._parts = this._interface = this._classes = null;
+  }
+
+  // Every GTK 4 application takes our style, so Blur my Shell has to know them all. Chrome only borrows GTK, and paints itself.
+  _list(window) {
+    const name = window.get_wm_class();
+    if (!name || this._seen.has(name)) return;
+    this._seen.add(name);
+    const listed = this._windows.get_strv('whitelist');
+    if (listed.includes(name)) return;
+    try {
+      const maps = new TextDecoder().decode(GLib.file_get_contents(`/proc/${window.get_pid()}/maps`)[1]);
+      if (maps.includes('libgtk-4.so') && !maps.includes('org.chromium.')) this._windows.set_strv('whitelist', [...listed, name]);
+    } catch {} // of another user, or already closed
   }
 
   // The dock of Dash2Dock and the search of Search Light, which are not in the lists of Blur my Shell.
@@ -106,6 +142,7 @@ export class Liquid {
 
   _switch() {
     const on = this._settings.get_boolean('liquid-glass');
+    this._paint();
     if (on) this._plain(); // first: it puts the same classes again
     [...this._parts, this._bar].forEach(part => part.set_boolean('blur', on)); // off, none of its effects is left
     if (!on) this._plain();
@@ -132,6 +169,7 @@ export class Liquid {
     const pipelines = this._all.get_value('pipelines').deepUnpack();
     pipelines.bonpland_light = glass(false, tinted, blur);
     pipelines.bonpland_dark = glass(true, tinted, blur);
+    pipelines.bonpland_window = sidebar(this._interface.get_string('color-scheme') === 'prefer-dark', tinted, this._settings.get_boolean('liquid-glass'));
     const value = new GLib.Variant('a{sa{sv}}', pipelines);
     if (!value.equal(this._all.get_value('pipelines'))) this._all.set_value('pipelines', value);
   }

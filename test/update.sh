@@ -71,6 +71,7 @@ same "a value of the new version" "$(dconf read /org/gnome/shell/extensions/dash
 now=$(gsettings get org.gnome.shell enabled-extensions)
 [[ $now == "${before%]}"* && $now != *blur-my-shell* ]] || fail "extensions: $before became $now"
 [[ ! -e $extensions/compiz-alike-magic-lamp-effect@hermes83.github.com ]] || fail "an extension that the user removed is back"
+! grep -q 'Sidebars of glass' ~/.config/gtk-4.0/gtk-Light.css || fail "see-through sidebars with nothing to blur them"
 grep -q '"mine"' "$profile/user.js" || fail "the preferences of Firefox are lost"
 grep -q mine "$profile/chrome/customChrome.css" || fail "the own style of Firefox is lost"
 (( $(gnome-shell --version | grep -oE '[0-9]+' | head -1) < 45 )) || cmp "$here/../extension/snip.js" "$extensions/bonpland@eyverop/snip.js" || fail "the own extension is not the new one"
