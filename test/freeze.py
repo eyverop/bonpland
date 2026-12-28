@@ -5,11 +5,12 @@ import subprocess, sys, time
 from gi.repository import Gio, GLib
 
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
-WRITER = """
+WRITER = """ # with a pause, so that GNOME Shell has time to read them
+import time
 from gi.repository import Gio
 look, value = Gio.Settings.new('org.gnome.desktop.interface'), 100
 while True:
-    value = value % 2000 + 100; look.set_int('cursor-blink-time', value); Gio.Settings.sync()
+    value = value % 2000 + 100; look.set_int('cursor-blink-time', value); Gio.Settings.sync(); time.sleep(0.004)
 """
 
 
