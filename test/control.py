@@ -46,18 +46,18 @@ def click(box):
 ev("""(() => {
   const C = imports.gi.Clutter;
   global.P = global.stage.context.get_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);
-  global.control = Main.panel.statusArea.quickSettings.menu;
+  globalThis.control = Main.panel.statusArea.quickSettings.menu;
   const all = a => [a, ...a.get_children().flatMap(all)];
   const box = a => [...a.get_transformed_position(), ...a.get_transformed_size()];
   const clear = a => a.get_theme_node().get_background_color().alpha === 0;
   const has = (a, name) => a.has_style_class_name?.(name);
-  global.pills = () => control._grid.get_children().filter(a => a.visible && has(a, 'quick-toggle-has-menu')).map(a => {
+  globalThis.pills = () => control._grid.get_children().filter(a => a.visible && has(a, 'quick-toggle-has-menu')).map(a => {
     const parts = all(a), arrow = a._menuButton, inside = parts.find(b => has(b, 'quick-toggle'));
     const title = parts.find(b => has(b, 'quick-toggle-title'));
     return {title: a.title, on: a.checked, box: box(a), arrow: arrow.visible ? box(arrow) : null, inside: box(inside),
       one: clear(inside) && (!arrow.visible || clear(arrow)), cut: title.clutter_text.get_layout().is_ellipsized(), round: a.get_theme_node().get_border_radius(0) * 2 >= a.height};
   });
-  global.phone = () => control._grid.get_children().find(a => a.title === 'GSConnect');
+  globalThis.phone = () => control._grid.get_children().find(a => a.title === 'GSConnect');
   control.open(false); return 1; })()""")
 time.sleep(1.5)
 shot('control')
