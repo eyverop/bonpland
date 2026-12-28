@@ -197,10 +197,14 @@ for dark in (False, True):
     tone = 'dark' if dark else 'light'; scheme(dark)
     subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL); time.sleep(2)
     wall('red', 0xd01818)
+    if Path.home().joinpath('.config/xdg-desktop-portal/portals.conf').is_file():
+        subprocess.run(['gdbus', 'call', '--session', '-d', 'org.freedesktop.portal.Desktop', '-o', '/org/freedesktop/portal/desktop', '-m', 'org.freedesktop.portal.Settings.Read', 'org.freedesktop.appearance', 'color-scheme'], check=True)
     files = program('nautilus', ['nautilus', str(Path.home())]); red = Picture(f'sidebar-{tone}-red')
     wall('blue', 0x1830d0); blue = Picture(f'sidebar-{tone}-blue')
     check(f'{tone}: the wallpaper shows through the sidebar of Files', far(low_left(red, 'nautilus'), low_left(blue, 'nautilus')) > 20, [low_left(red, 'nautilus'), low_left(blue, 'nautilus')])
     check(f'{tone}: and not through its content', far(low_right(red, 'nautilus'), low_right(blue, 'nautilus')) < 2, low_right(red, 'nautilus'))
+    content = low_right(red, 'nautilus')
+    check(f'{tone}: Files uses the requested style', (light(content) < 0.5) == dark, content)
     X, Y, W, H = frame('nautilus')
     for picture, where in ((red, 'red'), (blue, 'blue')): # inside the round corner as outside the window, shadow and all
         gaps = [far(picture.at(X + (3 if left else W - 4), Y + (2 if top else H - 3)), picture.at(X + (-2 if left else W + 1), Y + (2 if top else H - 3))) for left in (1, 0) for top in (1, 0)]
