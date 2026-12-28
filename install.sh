@@ -128,7 +128,7 @@ main() {
   # That way, version 93 (GNOME 51) forgets to go to the window; its author has fixed it, for a later version.
   patch_extension CoverflowAltTab@palatis.blogspot.com switcher.js '/gi:\/\/St/,$ {
     s/^\( \{8\}if (this\._initialDelayTimeoutId === 0\)) {$/\1 \&\& St.Settings.get().enable_animations) {/
-    /^    _activateSelected/,/^    }/ s/if (this\._parent === null) {/if (!this.isDestroyed()) {/
+    /^    _activateSelected/,/^    }/ s/if (this\._parent === null) {/if (this._parent === null \&\& !this.isDestroyed()) {/
     /^    _showDesktop/,/^    }/ s/this\.animateClosed(.*);/this._activateWithoutSelection();/
     /^ \{8\}} else {$/ { N; s/\n\( *\)this\.destroy();$/\n\1if (reason === CloseReason.ACTIVATE_SELECTED \&\& this._windows[this._currentIndex]) this._manager.activateSelectedWindow(this._windows[this._currentIndex]);&/ }
   }'
