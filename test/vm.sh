@@ -232,9 +232,14 @@ verify)
   gui 'gsettings --schemadir "$HOME/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas" set org.gnome.shell.extensions.bonpland liquid-glass false'
   sleep 3; shot glass-disabled
   gui 'gsettings --schemadir "$HOME/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas" set org.gnome.shell.extensions.bonpland liquid-glass true
-    gsettings set org.gnome.desktop.interface color-scheme prefer-dark'
-  sleep 6; shot glass-night
-  key meta_l-e 4; shot glass-files
+    gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+    pkill -x gnome-calendar; pkill -x gnome-calculato; sleep 2
+    systemd-run --user --collect gnome-calendar' # before GTK 4.20 an open window keeps the other style
+  sleep 6
+  gui 'gio launch "$HOME/.local/share/applications/org.gnome.Calculator.desktop" >/dev/null 2>&1'
+  sleep 5; shot glass-night
+  gui 'pkill -x gnome-calendar; pkill -x gnome-calculato; systemd-run --user --collect nautilus --new-window'
+  sleep 6; shot glass-files
   key meta_l-d 2
   gui 'gsettings set org.gnome.desktop.background picture-uri "file://$HOME/.local/share/backgrounds/bonpland/bonpland-light.jpg"
     gsettings set org.gnome.desktop.background picture-uri-dark "file://$HOME/.local/share/backgrounds/bonpland/bonpland-dark.jpg"
