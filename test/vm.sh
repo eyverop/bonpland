@@ -127,12 +127,33 @@ EOF
   gui 'cd .repo && BONPLAND_SKIP_CHROME=1 BONPLAND_SOURCE=$PWD bash install.sh' 2>&1 | tee out/setup.log
   reboot installed
   shot desktop-dark
-  lock dark
-  gui 'gsettings set org.gnome.desktop.interface color-scheme default'
-  sleep 6
-  shot desktop-light
-  key meta_l-a 3; shot control; key esc 2
-  lock light
+  if [[ $PROBE == files ]]; then
+    gui 'dpkg-query -W nautilus libgtk-4-1 libadwaita-1-0; systemctl --user is-active xdg-desktop-portal; systemd-run --user --collect nautilus --new-window "$HOME"'
+    for tone in prefer-dark default prefer-dark; do
+      gui "gsettings set org.gnome.desktop.interface color-scheme $tone"; sleep 5
+      gui 'pgrep -x nautilus; gsettings get org.gnome.desktop.interface gtk-theme; gdbus call --session -d org.freedesktop.portal.Desktop -o /org/freedesktop/portal/desktop -m org.freedesktop.portal.Settings.Read org.freedesktop.appearance color-scheme || true'
+      shot "files-$tone-$SECONDS"
+    done
+    gui 'nautilus -q; sleep 2; systemd-run --user --collect nautilus --new-window "$HOME"'
+    sleep 5; shot files-reopened
+    exit
+  fi
+  [[ $PROBE != control ]] || gui 'gnome-extensions disable bonpland-lock@eyverop'
+  status() {
+    echo "probe $1"
+    gui 'gsettings get org.gnome.desktop.interface color-scheme; gsettings get org.gnome.desktop.interface gtk-theme; ps -C gnome-shell -o pid,etime,pcpu,stat,wchan; timeout 4 gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.freedesktop.DBus.Properties.Get org.gnome.Shell Mode' || {
+      gui 'journalctl -b --no-pager _COMM=gnome-shell -n 75; sudo journalctl -b -k -p warning --no-pager -n 15' > out/hung.log
+      return 1
+    }
+  }
+  for n in 1 2 3; do
+    status before; lock "dark-$n"
+    gui 'gsettings set org.gnome.desktop.interface color-scheme default'
+    sleep 6; shot "light-$n"; status after
+    key meta_l-a 3; shot "control-$n"; key esc 2
+    lock "light-$n"; status unlocked
+    gui 'gsettings set org.gnome.desktop.interface color-scheme prefer-dark'; sleep 6
+  done
   ;;
 
 install)
