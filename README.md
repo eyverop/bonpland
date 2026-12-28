@@ -214,7 +214,7 @@ Every change is installed on these versions in a clean container, where a real G
 | 25.10 | 49 | Everything. Canonical no longer updates this version | [ISO, 5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | Everything | [ISO, 6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
 | 26.10 | 51 | No Dash2Dock or Search Light, which do not support GNOME 51 yet: Ubuntu Dock stays, at the bottom | [ISO, 6.6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
-| Debian 13 | 48 | Everything. In Files, a click of the wheel also opens the file under it | [ISO, 0.8 GB](https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso) |
+| Debian 13 | 48 | Everything | [ISO, 0.8 GB](https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso) |
 
 Debian is the lightest one, and its image is in the [releases of this repository](https://github.com/eyverop/bonpland/releases/tag/debian-13.8.0), unchanged and checked against the signature of Debian: its image downloads the rest while it installs. Leave the root password empty in the installer, so that your user can use `sudo`, choose GNOME, and before the line above run `sudo apt install curl`.
 

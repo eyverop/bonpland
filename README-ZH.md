@@ -214,7 +214,7 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 | 25.10 | 49 | 全部功能。Canonical 已停止更新此版本 | [ISO，5.7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | 全部功能 | [ISO，6.5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
 | 26.10 | 51 | 没有 Dash2Dock 和 Search Light（尚不支持 GNOME 51），保留 Ubuntu Dock，位于底部 | [ISO，6.6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
-| Debian 13 | 48 | 全部功能。在“文件”中，按下滚轮也会打开指针下的文件 | [ISO，0.8 GB](https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso) |
+| Debian 13 | 48 | 全部功能 | [ISO，0.8 GB](https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso) |
 
 Debian 最轻巧，其镜像可在[本仓库的发布页](https://github.com/eyverop/bonpland/releases/tag/debian-13.8.0)下载，未经修改，并已用 Debian 的签名验证：镜像在安装过程中下载其余部分。安装时请将 root 密码留空，这样你的用户才能使用 `sudo`，选择 GNOME，并在运行上面的命令之前执行 `sudo apt install curl`。
 
