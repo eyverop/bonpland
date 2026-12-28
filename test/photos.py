@@ -202,7 +202,7 @@ class Page:
 
     def end(self):
         if self.app.poll() is None: self.command('close')
-        check('it ends', self.app.wait(timeout=15) == 0 and not windows())
+        code = self.app.wait(timeout=15); check('it ends', code == 0, code); until('and its window goes', lambda: not windows(), 3) # GNOME Shell takes it away a moment after
 
 
 def tools(language, scheme):
@@ -255,7 +255,7 @@ def tools(language, scheme):
     page.label('Flip vertically', 'Voltear en vertical'); page.settle(); page.command('close')
     until('it asks before it loses a change', lambda: page.js("return !!document.querySelector('.dialog')")); shot(f'{name}-close'); time.sleep(6); check('and waits', windows()); key(ESCAPE); time.sleep(0.3)
     check('it can stay', windows()); page.command('close'); time.sleep(0.5); before = copy.read_bytes()
-    page.label('Don’t Save', 'No guardar'); check('it ends', page.app.wait(timeout=15) == 0 and not windows() and copy.read_bytes() == before)
+    page.label('Don’t Save', 'No guardar'); page.app.wait(timeout=15); page.end(); check('without saving', copy.read_bytes() == before)
 
 
 def models(language, scheme):

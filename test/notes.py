@@ -270,7 +270,7 @@ def inside(language, scheme):
     except Exception as error:
         import traceback; traceback.print_exc(); check('every step', False, repr(error)); shot(f'{name}-stopped')
     if notes.poll() is None: command('close')
-    check('it ends', notes.wait(timeout=15) == 0 and not windows())
+    code = notes.wait(timeout=15); check('it ends', code == 0, code); until('and its window goes', lambda: not windows(), 3) # as in photos.py
 
 
 ev("(() => { const C = imports.gi.Clutter, seat = (C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat(); global.KB = seat.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE); global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); return 1; })()")
