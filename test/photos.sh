@@ -2,6 +2,7 @@
 # Photos, from the menu of Files to every tool, on the desktop that run.sh has installed, which calls this.
 set -Eeuo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/end.sh"
 dir=/usr/local/share/bonpland-photos
 cmp "$dir/index.html" "$here/../photos/index.html"
 # vm-check verifies the guest binary against the public or local manifest.
@@ -35,5 +36,5 @@ if grep -qx 'VERSION_ID="26.04"' /etc/os-release; then # the models are 170 MB: 
 fi
 gsettings set org.gnome.desktop.interface color-scheme default
 grep -E 'JS ERROR' /out/photos-shell.log | sort | uniq -c | head || true
-kill "$pid"; wait "$pid" || true
+end "$pid" || bad=1
 (( bad == 0 )) || { echo "FAIL: Photos, see above" >&2; exit 1; }

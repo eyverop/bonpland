@@ -4,6 +4,7 @@
 set -Eeuo pipefail
 export LANG=C.UTF-8 XDG_CURRENT_DESKTOP=ubuntu:GNOME XDG_SESSION_TYPE=wayland # as in a real session
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/end.sh"
 bad=0
 warn() { echo "$*"; }
 problem() { echo "FAIL: $*" >&2; bad=1; }
@@ -59,7 +60,7 @@ gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus -m org.fre
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/phone-shell.log 2>&1 & shell_pid=$!
 # Whatever stops this test, the next one needs the name of GNOME Shell on the bus.
 stopped() { # CODE COMMAND
-  kill "$shell_pid" 2>/dev/null || true; wait "$shell_pid" 2>/dev/null || true
+  end "$shell_pid" || true
   (( $1 == 0 )) || echo "FAIL: the phone stopped at: $2" >&2
 }
 trap 'stopped $? "$BASH_COMMAND"' EXIT
@@ -138,7 +139,7 @@ sleep 3
 gsettings set org.gnome.shell enabled-extensions "$enabled"
 
 grep -hE 'JS ERROR|GSConnect|gsconnect' /out/phone-shell.log | sort | uniq -c | head -20 || true
-kill "$shell_pid"; wait "$shell_pid" || true
+end "$shell_pid" || bad=1
 sudo ufw --force disable >/dev/null
 sudo pkill -u pocket || true
 (( bad == 0 )) || { tail -40 /out/phone-pocket.log; journalctl --user -n 40 --no-pager | grep -i gsconnect || true; exit 1; }
