@@ -59,11 +59,12 @@ Con un Debian 13 y GNOME recién instalado, la [posinstalación de Debian](DEBIA
 | Aspecto | Tema MacTahoe para la shell, GTK y Firefox, sus iconos y cursor, SF Pro y SF Mono, y acento azul. Claro y oscuro siguen el interruptor Estilo oscuro y se funden en toda la pantalla |
 | Fondo | Un fondo Golden Gate propio, claro y oscuro |
 | Barra superior | Menú del sistema y menús de la aplicación a la izquierda, reloj y avisos a la derecha, menús de vidrio |
-| Centro de control | Los ajustes rápidos ordenados como el Centro de control de macOS |
+| Centro de control | Los ajustes rápidos ordenados como el Centro de control de macOS. Cada interruptor es una sola pastilla: su flecha abre el menú y el resto lo activa o desactiva |
 | Dock | Animado, con Archivos, Notes, Chrome, Terminal, Descargas, Papelera y la cuadrícula de aplicaciones |
 | Widgets | Calendario, reloj, batería y tiempo en el escritorio, que se vuelven de vidrio mientras trabajas en una ventana. El tiempo aparece cuando GNOME Meteo tiene una ciudad. Con el clic derecho se quitan |
-| Aplicaciones | Archivos, Configuración, Monitor del sistema y las demás ventanas GTK 4 con las formas y los colores de macOS 27, en claro y oscuro. También se instala VLC |
-| Ventanas | Botones a la izquierda, esquinas redondeadas en todas las aplicaciones, efecto lámpara al minimizar, Mission Control y buscador con <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Espacio</kbd> |
+| Aplicaciones | Archivos, Configuración, Monitor del sistema y las demás ventanas GTK 4 con las formas y los colores de macOS 27 y la barra lateral translúcida, en claro y oscuro. También se instala VLC |
+| Ventanas | Botones a la izquierda, esquinas redondeadas en todas las aplicaciones, efecto lámpara al minimizar, Mission Control, carrusel de ventanas con <kbd>Alt</kbd>+<kbd>Tab</kbd> y buscador con <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Espacio</kbd> |
+| Pantalla de bloqueo | Desde GNOME 46, <kbd>Super</kbd>+<kbd>L</kbd> muestra la fecha y la hora arriba, y tu foto y la contraseña abajo, sobre tu fondo. La contraseña la sigue pidiendo GNOME: no cambian ni ella ni el tiempo de espera |
 | Además | Historial del portapapeles, diseños de ventanas, conexión con el teléfono, desplazamiento con la rueda y documentos nuevos desde Archivos |
 | También | Pantalla de inicio de sesión, aplicaciones Flatpak, la terminal y el volumen en la esquina superior derecha; la barra espaciadora previsualiza un archivo. Todas las variantes del tema están en Retoques |
 
@@ -145,7 +146,8 @@ Los de Windows 11. Si ya usas una tecla en un atajo tuyo, se queda el tuyo.
 | <kbd>Super</kbd>+<kbd>Mayús</kbd>+<kbd>S</kbd> | Recortar, grabar, copiar texto o tomar un color |
 | <kbd>Super</kbd>+<kbd>V</kbd> · <kbd>Super</kbd>+<kbd>Z</kbd> | Historial del portapapeles · diseños de ventanas |
 | <kbd>Super</kbd>+<kbd>flechas</kbd> | Llevar la ventana a un lado, maximizarla o devolverla |
-| <kbd>Super</kbd>+<kbd>Tab</kbd> · <kbd>Alt</kbd>+<kbd>Tab</kbd> | Todas las ventanas · aplicaciones |
+| <kbd>Super</kbd>+<kbd>Tab</kbd> · <kbd>Alt</kbd>+<kbd>Tab</kbd> | Todas las ventanas · carrusel de ventanas |
+| <kbd>Super</kbd>+<kbd>L</kbd> | Bloquear la pantalla |
 | <kbd>Super</kbd>+<kbd>D</kbd> o <kbd>Super</kbd>+<kbd>M</kbd> | Mostrar el escritorio |
 | <kbd>Super</kbd>+<kbd>E</kbd> · <kbd>Super</kbd>+<kbd>I</kbd> · <kbd>Super</kbd>+<kbd>U</kbd> | Archivos · Configuración · Accesibilidad |
 | <kbd>Super</kbd>+<kbd>R</kbd> · <kbd>Super</kbd>+<kbd>S</kbd> | Ejecutar una orden · buscar |
@@ -203,16 +205,16 @@ Conserva lo que hayas cambiado: ajustes, colores, el dock, los atajos, plantilla
 
 ## Compatibilidad
 
-Cada cambio se instala en estas versiones en un contenedor limpio, donde arranca un GNOME Shell real y se comprueban las extensiones. Los enlaces descargan directamente la imagen oficial (PC de 64 bits):
+Cada cambio se instala en estas versiones en un contenedor limpio, donde arranca un GNOME Shell real y se comprueban las extensiones. El inicio de sesión, el bloqueo y el escritorio de Debian se prueban en [máquinas virtuales](.github/workflows/iso-vm.yml). Los enlaces descargan directamente la imagen oficial (PC de 64 bits):
 
 | Sistema | GNOME | Resultado | Descarga |
 |---|---|---|---|
-| 22.04 LTS | 42 | Sin widgets de escritorio, esquinas redondeadas en todas las aplicaciones, reloj a la derecha, menú del sistema, menús de la aplicación, Mission Control ni volumen en la esquina. La barra de recorte es la de GNOME, el portapapeles solo guarda texto, que se pega con <kbd>Ctrl</kbd>+<kbd>V</kbd>, y la rueda solo desplaza en los navegadores | [ISO, 4,8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
+| 22.04 LTS | 42 | Sin widgets de escritorio, esquinas redondeadas en todas las aplicaciones, reloj a la derecha, menú del sistema, menús de la aplicación, Mission Control, volumen en la esquina ni pantalla de bloqueo propia. La barra de recorte es la de GNOME, el portapapeles solo guarda texto, que se pega con <kbd>Ctrl</kbd>+<kbd>V</kbd>, y la rueda solo desplaza en los navegadores | [ISO, 4,8 GB](https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso) |
 | 24.04 LTS | 46 | Todo menos los menús de la aplicación y, en Archivos, enviar al teléfono desde el menú | [ISO, 6,3 GB](https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso) |
 | 25.10 | 49 | Todo. Canonical ya no actualiza esta versión | [ISO, 5,7 GB](https://releases.ubuntu.com/25.10/ubuntu-25.10-desktop-amd64.iso) |
 | 26.04 LTS | 50 | Todo | [ISO, 6,5 GB](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
 | 26.10 | 51 | Sin Dash2Dock ni Search Light, que aún no admiten GNOME 51: se queda Ubuntu Dock, abajo | [ISO, 6,6 GB](https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso) |
-| Debian 13 | 48 | Todo menos la pantalla de inicio de sesión. En Archivos, el clic de la rueda también abre el archivo que tenga debajo. Comprobado a mano, no en cada cambio | [ISO, 0,8 GB](https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso) |
+| Debian 13 | 48 | Todo. En Archivos, el clic de la rueda también abre el archivo que tenga debajo | [ISO, 0,8 GB](https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso) |
 
 Debian es la más ligera, y su imagen está en las [descargas de este repositorio](https://github.com/eyverop/bonpland/releases/tag/debian-13.8.0), sin cambios y comprobada con la firma de Debian: su imagen descarga el resto mientras se instala. En el instalador deja vacía la contraseña de root, para que tu usuario pueda usar `sudo`, elige GNOME y, antes de la línea de arriba, ejecuta `sudo apt install curl`.
 
@@ -230,9 +232,11 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 Vuelven tu navegador y tu editor de texto predeterminados de antes; Chrome, con sus datos, y VLC se quedan instalados.
 
-También devuelve la pantalla de inicio de sesión de Ubuntu y quita Notes, pero no lo que escribiste en ella, las plantillas que sigan vacías y los puertos que abrió en el cortafuegos para el teléfono. Después cierra la sesión y vuelve a entrar. Las extensiones, los temas, los iconos y los paquetes se quedan en el disco, sin usarse.
+También devuelve la pantalla de inicio de sesión de Ubuntu o de Debian y quita Notes, pero no lo que escribiste en ella, las plantillas que sigan vacías y los puertos que abrió en el cortafuegos para el teléfono. Después cierra la sesión y vuelve a entrar. Las extensiones, los temas, los iconos y los paquetes se quedan en el disco, sin usarse.
 
 La pantalla de inicio de sesión es una para todo el equipo, así que los demás usuarios también la ven. En Ubuntu 22.04 y 24.04 comparte el estilo con el escritorio, así que también cambian su barra superior y sus menús. Cuando Ubuntu actualiza su propio tema, esa pantalla vuelve a la normal: ejecuta la línea de actualizar para cambiarla.
+
+En Debian 13 se conserva después de una actualización. Cuando se actualice GNOME, ejecuta la línea de actualizar para rehacer esa pantalla con sus archivos nuevos.
 
 ### El sistema entero
 
@@ -252,7 +256,7 @@ Elige la copia llamada «Before bonpland» y acepta las opciones que propone. Pa
 
 ## Créditos y licencias
 
-El aspecto es obra de otras personas y se descarga de sus propias páginas al ejecutar el script: [tema MacTahoe](https://github.com/vinceliuice/MacTahoe-gtk-theme) e [iconos](https://github.com/vinceliuice/MacTahoe-icon-theme) de vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) y [Search Light](https://github.com/icedman/search-light) de icedman, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) y [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) de Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) de Unmade, [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator) de Tudmotu, [Tiling Shell](https://github.com/domferr/tilingshell) de domferr, [Rounded Window Corners Reborn](https://github.com/flexagoon/rounded-window-corners) de flexagoon, [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect) de Andy Holmes, [Timeshift](https://github.com/linuxmint/timeshift) de Linux Mint, la interfaz de Notes, de [NotesCTL](https://github.com/viticci/notesctl), y los autores de cada extensión. San Francisco es la fuente de Apple y tiene su propia licencia; este repositorio no la incluye. Sin relación con Apple ni Canonical.
+El aspecto es obra de otras personas y se descarga de sus propias páginas al ejecutar el script: [tema MacTahoe](https://github.com/vinceliuice/MacTahoe-gtk-theme) e [iconos](https://github.com/vinceliuice/MacTahoe-icon-theme) de vinceliuice, [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) y [Search Light](https://github.com/icedman/search-light) de icedman, [Coverflow Alt-Tab](https://github.com/dsheeler/CoverflowAltTab) de dsheeler, [Kiwi](https://extensions.gnome.org/extension/8276/kiwi-is-not-apple/) y [Kiwi Menu](https://extensions.gnome.org/extension/8697/kiwi-menu/) de Arnis K, [Global Menu](https://github.com/Unmade760/orbit-global-menu) de Unmade, [Clipboard Indicator](https://github.com/Tudmotu/gnome-shell-extension-clipboard-indicator) de Tudmotu, [Tiling Shell](https://github.com/domferr/tilingshell) de domferr, [Rounded Window Corners Reborn](https://github.com/flexagoon/rounded-window-corners) de flexagoon, [GSConnect](https://github.com/GSConnect/gnome-shell-extension-gsconnect) de Andy Holmes, [Timeshift](https://github.com/linuxmint/timeshift) de Linux Mint, la interfaz de Notes, de [NotesCTL](https://github.com/viticci/notesctl), y los autores de cada extensión. San Francisco es la fuente de Apple y tiene su propia licencia; este repositorio no la incluye. Sin relación con Apple ni Canonical.
 
 Google Chrome es software de Google, con sus propios términos.
 

@@ -1,6 +1,6 @@
 # Debian 13 con el escritorio Mac de Bonpland
 
-El script [debian-gnome.py](debian-gnome.py) prepara el sistema y ejecuta el [instalador original](install.sh) de esta misma copia de Bonpland. El aspecto Golden Gate (MacTahoe, SF Pro, SF Mono, el fondo, los botones de ventana, los menús, el dock, Alt+Tab y Notes) lo pone Bonpland. Como en Ubuntu, en amd64 también instala Google Chrome y lo deja como navegador predeterminado; para conservar el tuyo, antepón `BONPLAND_SKIP_CHROME=1` a la orden.
+El script [debian-gnome.py](debian-gnome.py) prepara el sistema y ejecuta el [instalador original](install.sh) de esta misma copia de Bonpland. El aspecto Golden Gate (MacTahoe, SF Pro, SF Mono, el fondo, los botones de ventana, los menús, el dock, Alt+Tab, el inicio de sesión, el bloqueo, Notes y Fotos) lo pone Bonpland. Como en Ubuntu, en amd64 también instala Google Chrome y lo deja como navegador predeterminado; para conservar el tuyo, antepón `BONPLAND_SKIP_CHROME=1` a la orden.
 
 ## Después de instalar la ISO
 
@@ -11,7 +11,6 @@ El script [debian-gnome.py](debian-gnome.py) prepara el sistema y ejecuta el [in
    sudo apt update && sudo apt install -y git
    git clone https://github.com/eyverop/bonpland.git
    cd bonpland
-   test -f debian-gnome.py || git switch feat/gnome-postinstall-debian13
    ```
 
 3. Puedes consultar los cambios con `/usr/bin/python3 debian-gnome.py --plan`. Para instalar, ejecuta
@@ -26,6 +25,26 @@ El escritorio de Bonpland ya incluye el historial del portapapeles, en Super+V. 
 
 Si solo quieres el aspecto Mac, sigue la [instalación habitual](README-ES.md#instalar).
 
+## Así se ve
+
+![Escritorio de Debian 13 con la barra, los widgets y el dock](.github/shots/debian-desktop.jpg)
+
+### Inicio de sesión y bloqueo
+
+El inicio de sesión muestra el fondo oscuro de Bonpland y es el mismo para todas las cuentas del equipo. **Super+L** bloquea tu sesión sobre tu propio fondo, claro u oscuro, con la fecha y la hora arriba. Pulsa una tecla y escribe la contraseña abajo, en el cuadro de GNOME. Tu contraseña no cambia. Con el contraste alto se queda la pantalla de bloqueo normal.
+
+![Pantalla de bloqueo de Debian con la fecha y la hora arriba y la contraseña abajo](.github/shots/debian-lock.jpg)
+
+Este script oculta las notificaciones en la pantalla de bloqueo. El tiempo antes de bloquearse sigue siendo el tuyo, salvo que uses `--sin-bloqueo`.
+
+### Fotos
+
+En Archivos, haz clic derecho sobre una imagen y elige **Editar** para recortarla, mejorarla, ponerle un filtro o quitar un objeto. Para quitar un objeto, rodéalo en **Reparar**: la primera vez pide permiso para descargar el modelo, que funciona en tu equipo. Con **Volver al original** recuperas la imagen aunque ya la hayas guardado. El doble clic sigue abriendo tu visor de siempre.
+
+![Fotos en Debian con una imagen abierta](.github/shots/debian-photos.jpg)
+
+La foto es de la NASA, de dominio público, y viene de [scikit-image](https://github.com/scikit-image/scikit-image/blob/v0.22.0/skimage/data/astronaut.png).
+
 ## Qué toma del video
 
 En [Debian 13.5 – GNOME, de Aprendamos Linux Juntos](https://www.youtube.com/watch?v=9CRyrLXXymA), el autor instala Debian en VirtualBox, prepara el sistema, selecciona aplicaciones y personaliza el escritorio.
@@ -39,7 +58,7 @@ En [Debian 13.5 – GNOME, de Aprendamos Linux Juntos](https://www.youtube.com/w
 | [21:50](https://youtu.be/9CRyrLXXymA?t=1310) | Herramientas, fuentes, códecs y Flatpak | exFAT, HFS+, NTFS, GDebi, Synaptic, 7-Zip, RAR, FFmpeg, GStreamer, fuentes adicionales, btop, htop, Fastfetch, Flathub y complemento para Software |
 | [24:58](https://youtu.be/9CRyrLXXymA?t=1498) | Sustitución de aplicaciones | VLC y Thunderbird desde Debian, Easyflatpak para el sistema, Brave y ONLYOFFICE para el usuario desde Flathub. Bonpland ya instala el Gestor de extensiones desde Debian |
 | [32:20](https://youtu.be/9CRyrLXXymA?t=1940) | Favoritos, tipografías, ventanas y preferencias | Bonpland elige el aspecto Mac. Se activa **No molestar**, se ocultan las notificaciones en la pantalla de bloqueo y se desactiva la ubicación |
-| [37:50](https://youtu.be/9CRyrLXXymA?t=2270) | Extensiones y solución para Desktop Icons NG | Utilidades opcionales compatibles con el perfil de Bonpland. Se omiten Yaru, la barra transparente del tutorial, Dash to Dock y Coverflow |
+| [37:50](https://youtu.be/9CRyrLXXymA?t=2270) | Extensiones y solución para Desktop Icons NG | Utilidades opcionales compatibles con el perfil de Bonpland. Se omiten Yaru, la barra transparente del tutorial y Dash to Dock. El carrusel de Coverflow para Alt+Tab ya lo pone Bonpland |
 | [51:20](https://youtu.be/9CRyrLXXymA?t=3080) | Comprobación del sistema y prueba de Brave | Tras reiniciar, ejecuta `fastfetch` y abre Brave desde Aplicaciones |
 
 El script usa `git` para las herramientas de Git y `hfsplus` como en la terminal del video. El índice amd64 de Trixie no incluye el paquete adicional `hfsutils` que figura en la descripción. Si las cabeceras exactas del kernel de la ISO ya no están disponibles, usa `linux-headers-amd64`, salvo al compilar Guest Additions.
@@ -59,6 +78,8 @@ Puedes combinar las opciones en la misma ejecución. Para ver primero el efecto 
 
 ## Recuperar ajustes
 
-Cierra Firefox y ejecuta `bash install.sh --restore` desde el repositorio. Bonpland restaura su copia más antigua del escritorio, incluidos los ajustes de GNOME que cambiaron desde entonces. Se conservan los paquetes, los archivos de extensiones, los remotos de Flatpak y los cambios del sistema.
+Cierra Firefox y ejecuta `bash install.sh --restore` desde el repositorio. Bonpland restaura su copia más antigua del escritorio, incluidos los ajustes de GNOME que cambiaron desde entonces. Se conservan los paquetes, los archivos de extensiones, los remotos de Flatpak y los demás cambios del sistema. La pantalla de inicio de sesión vuelve a ser la de Debian.
+
+El tema original de esa pantalla se guarda aparte con `dpkg-divert`, así que las actualizaciones de Debian no borran el de Bonpland. Cuando se actualice GNOME, ejecuta la [línea de actualizar](README-ES.md#actualizar) para rehacerlo con los archivos nuevos.
 
 Si activaste `--grub`, puedes retirar solo ese cambio con `sudo rm /etc/default/grub.d/99-bonpland.cfg && sudo update-grub`. El complemento de APT, cuando hizo falta, está en `/etc/apt/sources.list.d/bonpland-trixie.sources`. Si decides retirarlo, comprueba que los paquetes instalados sigan teniendo una fuente de actualizaciones y ejecuta `sudo apt update`.
