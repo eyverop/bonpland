@@ -219,7 +219,7 @@ verify)
   gui 'systemd-run --user --collect google-chrome-stable --no-first-run --no-default-browser-check'
   sleep 12; shot chrome
   # Hold the actual Alt+Tab keys long enough to see the previews in the framebuffer.
-  mon 'sendkey alt-tab 2400'; sleep 0.8; shot coverflow; sleep 2
+  mon 'sendkey alt-tab 6000'; sleep 4; shot coverflow; sleep 4
   shot switch-result
   key meta_l-tab 4; shot mission; key esc
   key meta_l-d 2
