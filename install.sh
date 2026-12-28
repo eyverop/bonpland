@@ -125,12 +125,14 @@ main() {
   patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js '/this.icon.y = .*iconMonitor.height/{N;s/.*/if (this.icon.y + this.icon.height < this.iconMonitor.height - 1) this.icon.height = this.iconMonitor.height - this.icon.y - this.icon.height \/ 2;/}' # Ubuntu Dock gives the whole icon
   add_extension CoverflowAltTab@palatis.blogspot.com dsheeler/CoverflowAltTab
   # Without animations its closing removes what it is still using, so then it goes the short way, as after a quick Alt+Tab.
-  # That way, version 93 (GNOME 51) forgets to go to the window; its author has fixed it, for a later version.
+  # Version 93 (GNOME 51) goes to the window when the closing ends, if it gets there: at once, as the others do.
   patch_extension CoverflowAltTab@palatis.blogspot.com switcher.js '/gi:\/\/St/,$ {
     s/^\( \{8\}if (this\._initialDelayTimeoutId === 0\)) {$/\1 \&\& St.Settings.get().enable_animations) {/
-    /^    _activateSelected/,/^    }/ s/if (this\._parent === null) {/if (this._parent === null \&\& !this.isDestroyed()) {/
-    /^    _showDesktop/,/^    }/ s/this\.animateClosed(.*);/this._activateWithoutSelection();/
-    /^ \{8\}} else {$/ { N; s/\n\( *\)this\.destroy();$/\n\1if (reason === CloseReason.ACTIVATE_SELECTED \&\& this._windows[this._currentIndex]) this._manager.activateSelectedWindow(this._windows[this._currentIndex]);&/ }
+    /^    _activateSelected/,/^    }/ {
+      s/if (this\._parent === null) {/if (this._parent === null \&\& !this.isDestroyed()) {/
+      /if (win) { *$/ { N; /activateSelectedWindow/! s/\n/&            this._manager.activateSelectedWindow(win);&/ }
+    }
+    /^    _onPreviewAnimationComplete/,/^    }/ { /activateSelectedWindow/d }
   }'
   add_extension kiwi@kemma            # clock on the right
   add_extension kiwimenu@kemma        # system menu on the left
