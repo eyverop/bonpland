@@ -124,8 +124,15 @@ EOF
     fi
     sudo systemctl set-default graphical.target; sudo loginctl enable-linger tester; xdg-user-dirs-update'
   tar --exclude=.git --exclude=out -cf - . | guest 'mkdir .repo && tar -C .repo -xf -'
-  gui 'cd .repo && BONPLAND_SKIP_CHROME=1 BONPLAND_SOURCE=$PWD bash install.sh' 2>&1 | tee out/setup.log
-  reboot installed
+  # Control: the same machine without bonpland, started again four times.
+  for n in 1 2 3 4; do
+    gui 'sudo systemctl reboot' || true
+    sleep 12; up=
+    for _ in {1..30}; do if guest true 2>/dev/null; then up=1; break; fi; sleep 3; done
+    echo "PLAIN boot $n: ${up:-HUNG}"; shot "plain-$n"
+    [[ $up ]] || exit 1
+  done
+  exit 0
   shot desktop-dark
   lock dark
   gui 'gsettings set org.gnome.desktop.interface color-scheme default'
