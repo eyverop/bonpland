@@ -37,4 +37,7 @@
 }
 .unlock-dialog.bonpland-lock StEntry:focus { border-color: rgba(255, 255, 255, 0.8); }
 .unlock-dialog.bonpland-lock StEntry StLabel.hint-text { color: rgba(255, 255, 255, 0.86); }
+/* Since GNOME 51 the entry ends in an arrow that submits, after the eye. install.sh gives it its size. */
+.unlock-dialog.bonpland-lock .login-dialog-prompt-entry-area StEntry:ltr { padding-right: 42px; }
+.unlock-dialog.bonpland-lock .login-dialog-prompt-entry-area StEntry:rtl { padding-left: 42px; }
 .unlock-dialog.bonpland-lock .login-dialog-message { color: white; font-size: 14px; }

@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const MODE = Clutter.AnimationMode.EASE_IN_OUT_CUBIC;
@@ -12,10 +13,19 @@ export class Style {
     this._cover.run = () => this._blend();
     this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
     this._changed = this._interface.connect('changed::color-scheme', () => this._blend()); // an application, a schedule or a command
+    // Without a preference, the GNOME of Debian takes dark menus with light windows. As on Ubuntu, they are light.
+    this._dark = Main.sessionMode.colorScheme === 'prefer-dark';
+    if (this._dark) this._prefer('prefer-light');
+  }
+
+  _prefer(scheme) {
+    Main.sessionMode.colorScheme = scheme;
+    St.Settings.get().notify('color-scheme'); // the theme and Blur my Shell look again
   }
 
   disable() {
     this._interface.disconnect(this._changed);
+    if (this._dark) this._prefer('prefer-dark');
     delete this._cover.run; // the one of its class is back
     this._cover = this._interface = null;
   }

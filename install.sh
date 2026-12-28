@@ -169,6 +169,20 @@ main() {
 
   step "Building the MacTahoe theme (this is the slow part)"
   git clone -q --depth 1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$work/theme"
+  # GNOME 51: the password ends in an arrow, and the login options are a button. The theme knows neither, and drew them huge, one over the eye.
+  cat >> "$work/theme/src/sass/gnome-shell/common/_login-dialog.scss" <<'CSS'
+
+.login-dialog, .unlock-dialog {
+  .login-dialog-prompt-entry-area StEntry:ltr { padding-right: 38px !important; }
+  .login-dialog-prompt-entry-area StEntry:rtl { padding-left: 38px !important; }
+  .login-dialog-default-button-well:ltr { margin-right: 8px; }
+  .login-dialog-default-button-well:rtl { margin-left: 8px; }
+  .next-button, .login-dialog-auth-menu-button { border: none; border-radius: 99px; color: white; box-shadow: none; }
+  .next-button { padding: 4px; background-color: transparent; }
+  .login-dialog-auth-menu-button { padding: 12px; background-color: rgba(255, 255, 255, 0.12); }
+  .next-button StIcon, .login-dialog-auth-menu-button StIcon { icon-size: 16px; }
+}
+CSS
   quiet "$work/theme/install.sh" -t all -a normal -a alt -s standard -s nord -b "$@"
   # GTK 4 has only one place, and with every variant above it would get the first one by name: Nord, with dull window buttons.
   quiet "$work/theme/install.sh" -t blue -b -l "$@"

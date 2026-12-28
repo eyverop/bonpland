@@ -63,6 +63,8 @@ ev("""(() => {
   control.open(false); return 1; })()""")
 time.sleep(1.5)
 shot('control')
+look = 'dark' if 'dark' in os.environ['PHOTO_SCHEME'] else 'light'
+check(f'the menus are {look} like the windows', ev('Main.getStyleVariant()') == look, ev('Main.getStyleVariant()'))
 pills = ev('pills()')
 check('there are switches with a menu', any(p['arrow'] for p in pills))
 for p in pills:
