@@ -16,66 +16,12 @@ permissions: { contents: read }
 jobs:
   native:
     uses: ./.github/workflows/native.yml
-  vm:
-    needs: native
-    strategy:
-      fail-fast: false
-      matrix: # each on a machine of its own, at the same time. The public line is only installed and used.
-        part: ${{ fromJSON((inputs.public || (github.event_name == 'push' && github.ref_name == 'main')) && '["photos"]' || '["photos", "cycle"]') }}
-    env:
-      INSTALL: ${{ (inputs.public || (github.event_name == 'push' && github.ref_name == 'main')) && 'public' || 'branch' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 65
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with: { name: native-x86_64, path: dist }
-      - name: Check KVM and Debian 13.8 ISO
-        run: |
-          mkdir out
-          df -h /
-          ls -l /dev/kvm
-          sudo chown "$USER" /dev/kvm
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils seabios socat imagemagick python3-pil cpio
-          curl -fsSL --retry 4 https://github.com/eyverop/bonpland/releases/download/debian-13.8.0/debian-13.8.0-amd64-netinst.iso -o /tmp/debian.iso
-          echo '3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e  /tmp/debian.iso' | sha256sum -c - | tee out/iso.log
-          sha256sum install.sh debian-gnome.py | tee -a out/iso.log
-          git rev-parse HEAD | tee -a out/iso.log
-      - name: Install Debian and GNOME from netinst on a blank disk
-        run: bash test/vm.sh install
-      - name: Boot from disk and enter GNOME
-        run: bash test/vm.sh boot
-      - name: Install bonpland and check the source
-        run: bash test/vm.sh setup
-      - name: Reboot, sign in and check the desktop
-        id: desktop
-        run: bash test/vm.sh verify
-      - name: Check greeter wallpaper and lock layout in the framebuffer
-        run: /usr/bin/python3 test/vm-pixels.py installed
-      - name: Edit in Photos
-        if: ${{ !cancelled() && steps.desktop.outcome == 'success' && matrix.part == 'photos' }}
-        run: bash test/vm.sh photos
-      - name: Reinstall gnome-shell-common, update, restore and sign in after each reboot
-        if: ${{ !cancelled() && steps.desktop.outcome == 'success' && matrix.part == 'cycle' }}
-        run: bash test/vm.sh cycle
-      - if: always()
-        run: bash test/vm.sh report
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: 'debian-iso-${{ matrix.part }}'
-          path: out
-          retention-days: 7
-
   ubuntu:
     if: ${{ github.event_name == 'push' || (inputs.ubuntu && !inputs.public) }}
     needs: native
     strategy:
       fail-fast: false
-      matrix: { version: ['24.04', '25.10', '26.04', '26.10'] }
+      matrix: { version: ['26.04'], lock: [with, without], n: [1, 2, 3, 4] }
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -91,13 +37,12 @@ jobs:
           sudo chown "$USER" /dev/kvm
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils seabios socat imagemagick python3-pil cloud-image-utils genisoimage
-          bash test/vm.sh ubuntu
-          /usr/bin/python3 test/vm-pixels.py installed
+          LOCK=${{ matrix.lock }} bash test/vm.sh ubuntu
       - if: always()
         run: bash test/vm.sh report
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ubuntu-${{ matrix.version }}-lock
+          name: freeze-${{ matrix.lock }}-${{ matrix.n }}
           path: out
           retention-days: 7

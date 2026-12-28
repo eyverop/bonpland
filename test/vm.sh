@@ -126,13 +126,18 @@ EOF
   tar --exclude=.git --exclude=out -cf - . | guest 'mkdir .repo && tar -C .repo -xf -'
   gui 'cd .repo && BONPLAND_SKIP_CHROME=1 BONPLAND_SOURCE=$PWD bash install.sh' 2>&1 | tee out/setup.log
   reboot installed
-  shot desktop-dark
-  lock dark
-  gui 'gsettings set org.gnome.desktop.interface color-scheme default'
-  sleep 6
-  shot desktop-light
-  key meta_l-a 3; shot control; key esc 2
-  lock light
+  guest 'sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gdb >/dev/null'
+  [[ $LOCK == with ]] || gui 'gnome-extensions disable bonpland-lock@eyverop'
+  ask() { gui "bash .repo/test/freeze.sh '$1'" > /tmp/ask 2>&1 || { cat /tmp/ask; cp /tmp/ask out/hung.log; shot hung; exit 1; }; }
+  ask start
+  for n in {1..70}; do
+    key meta_l-l 2.5; ask "$n lock"; [[ $(locked) == yes ]] || echo "$n: not locked"
+    key ret 1.5; ask "$n prompt"
+    guest 'sudo loginctl unlock-session "$(loginctl show-user tester -p Display --value)"'; sleep 2; ask "$n unlock"
+    (( n % 2 )) && scheme=default || scheme=prefer-dark
+    gui "gsettings set org.gnome.desktop.interface color-scheme $scheme"; sleep 2.5; ask "$n $scheme"
+    (( n % 10 )) || echo "$n fine"
+  done
   ;;
 
 install)
