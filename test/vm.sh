@@ -226,9 +226,10 @@ verify)
   gui 'systemd-run --user --collect google-chrome-stable --no-first-run --no-default-browser-check'
   sleep 12; shot chrome
   # Hold the actual Alt+Tab keys long enough to see the previews in the framebuffer.
-  mon 'sendkey alt-tab 20000'; held=$SECONDS
-  appears coverflow chrome 17 || rc=1
-  sleep $(( held + 20 > SECONDS ? held + 20 - SECONDS : 0 ))
+  # QEMU waits the whole time after every press and every release: Tab goes down at 6 s, Alt comes up at 18 and other keys wait until 24.
+  mon 'sendkey alt-tab 6000'; held=$SECONDS
+  appears coverflow chrome 14 || rc=1
+  sleep $(( held + 25 > SECONDS ? held + 25 - SECONDS : 0 ))
   appears switch-result coverflow || rc=1
   key meta_l-tab; appears mission switch-result || rc=1
   key esc; appears after-mission mission || rc=1
