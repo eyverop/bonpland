@@ -73,6 +73,8 @@ function drawing(draw) {
   return area;
 }
 
+let clock; // only one, and never let go: it has settings inside that nobody else can release. See disable() in extension.js.
+
 export class Widgets {
   constructor(settings, icons) {
     this._settings = settings;
@@ -104,7 +106,7 @@ export class Widgets {
     Main.panel.statusArea.dateMenu?.menu.addMenuItem(this._switch);
 
     // It follows the time, the time zone and waking up. It speaks once a minute.
-    this._clock = new GnomeDesktop.WallClock();
+    this._clock = clock ??= new GnomeDesktop.WallClock();
     this._clock.connectObject('notify::clock', () => this._tick(), this);
     this._interface.connectObject('changed::color-scheme', () => this._render(), this);
     this._background.connectObject('changed', () => this._render(true), this);
