@@ -244,7 +244,7 @@ CSS
   chrome=
   if [[ ${BONPLAND_SKIP_CHROME:-0} != 1 ]]; then
     step "Google Chrome · Golden Gate"
-    { bash "$source/chrome/install.sh" "${update:-install}" </dev/null && { [[ ! -x /usr/bin/google-chrome-stable ]] || chrome=1; }; } || failure "Chrome setup failed. Check the messages above before restarting."
+    { bash "$source/chrome/install.sh" "${update:+update}" </dev/null && { [[ ! -x /usr/bin/google-chrome-stable ]] || chrome=1; }; } || failure "Chrome setup failed. Check the messages above before restarting."
   fi
   add_scroll # after the theme, which writes user.js again
   connect_flatpak
