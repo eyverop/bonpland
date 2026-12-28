@@ -164,6 +164,8 @@ main() {
   patch_extension clipboard-indicator@tudmotu.com keyboard.js 's/^    #device;/&\n    #create;/; s/this.#device = seat/this.#create = () => seat/
     s/^    #notify (key, state) {/&\n        this.#device ??= this.#create();/; s/this.#device.run_dispose/this.#device?.run_dispose/'
   add_extension tilingshell@ferrarodomenico.com # Super+Z and the edges of the screen
+  # Where the pointer drags a window to is seen before painting it: with the effect of the windows and no fast graphics card, the edges did nothing.
+  patch_extension tilingshell@ferrarodomenico.com components/tilingsystem/tilingManager.js '/PRIORITY_DEFAULT_IDLE,$/{N;/_movingWindowTimerDuration/s/_IDLE,/,/}'
   # GNOME 51 has no such setting: that way of scaling is the only one there.
   patch_extension tilingshell@ferrarodomenico.com utils/ui.js 's/return mutterSettings.get_strv(/return !mutterSettings.settings_schema.has_key("experimental-features") || mutterSettings.get_strv(/'
   # Only the layouts in the menu of the window, without three more lines about the current one, and the keyboard reaches them too.
