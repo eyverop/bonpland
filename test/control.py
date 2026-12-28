@@ -45,6 +45,7 @@ def click(box):
     time.sleep(0.6)
 
 
+until('GNOME Shell starts', '!Main.layoutManager._startingUp', 60)
 ev("""(() => {
   const C = imports.gi.Clutter;
   global.P = (global.stage.context?.get_backend?.() ?? C.get_default_backend()).get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);
@@ -60,7 +61,10 @@ ev("""(() => {
       one: clear(inside) && (!arrow.visible || clear(arrow)), cut: title.clutter_text.get_layout().is_ellipsized(), round: a.get_theme_node().get_border_radius(0) * 2 >= a.height};
   });
   globalThis.phone = () => control._grid.get_children().find(a => a.title === 'GSConnect');
-  control.open(false); return 1; })()""")
+  return 1; })()""")
+# The pointer starts in the corner, over the menu of the apple, which would open instead.
+ev('global.P.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), 960, 700)'); time.sleep(0.3)
+ev('control.open(false)')
 until('the switches have their place', '(p => p.length > 0 && p.every(a => [...a.box, ...a.inside, ...a.arrow ?? []].every(Number.isFinite)))(pills())')
 time.sleep(1.5)
 shot('control')
