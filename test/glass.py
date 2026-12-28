@@ -265,7 +265,9 @@ for dark in (False, True):
         check(f'{tone}: its corners are clean over {where}', max(gaps) < 14, gaps)
     worst = 9999
     for name, colour in (('white', 0xffffff), ('black', 0)):
-        wall(name, colour); behind = low_left(Picture(f'sidebar-{tone}-{name}'), 'nautilus')
+        wall(name, colour); p = Picture(f'sidebar-{tone}-{name}'); behind = low_left(p, 'nautilus'); X, Y, W, H = frame('nautilus')
+        chosen = max(far(p.at(X + 180, Y + down), behind) for down in range(60, 420, 6)) # right of the names
+        check(f'{tone}: the chosen row shows over {name}', chosen > 8, f'{chosen:.0f}')
         ink = tuple((255 * 0.87 if dark else 0) + c * (0.13 if dark else 0.15) for c in behind)
         a, b = sorted((light(ink), light(behind)), reverse=True); worst = min(worst, (a + 0.05) / (b + 0.05))
     check(f'{tone}: its names can be read over any wallpaper', worst >= 4.5, f'{worst:.1f}')
