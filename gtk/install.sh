@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Adds the Golden Gate style of bonpland to the GTK 4 theme, between two marks. Safe to run again, and the rest of the file is left as it is.
 #   bash gtk/install.sh            add or refresh
+#   bash gtk/install.sh --glass    the same, with sidebars of glass, for a desktop that blurs what is behind them
 #   bash gtk/install.sh --remove   take it out
 set -Eeuo pipefail
 
@@ -8,12 +9,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 css=${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0
 begin='/* bonpland golden */' end='/* end bonpland golden */'
 
+glass=${1:-}
 block() { # STYLE: the colours of that style first, then base.css, then every other sheet
   local file
   printf '%s\n' "$begin"
   cat "$here/${1,,}.css" "$here/base.css"
   for file in "$here"/*.css; do
-    case ${file##*/} in light.css | dark.css | base.css) ;; *) cat "$file" ;; esac
+    case ${file##*/} in light.css | dark.css | base.css) ;; glass.css) [[ $glass != --glass ]] || cat "$file" ;; *) cat "$file" ;; esac
   done
   printf '%s\n' "$end"
 }

@@ -282,6 +282,10 @@ source = Gio.SettingsSchemaSource.new_from_directory(
 get = lambda name: Gio.Settings.new_full(source.lookup(name, False), None, None)
 for part, sigma, brightness in ('applications', 48, 1.0), ('panel', 0, 1.0), ('appfolder', 30, 1.0):
     s = get(f'{base}.{part}')
+    if part == 'applications' and s.props.settings_schema.has_key('static-blur'):
+        print(part, s.get_string('pipeline'), s.get_strv('whitelist'))
+        assert s.get_boolean('static-blur') and not s.get_boolean('dynamic-opacity') and s.get_string('pipeline') == 'bonpland_window' and 'org.gnome.Nautilus' in s.get_strv('whitelist')
+        continue
     if 'pipeline' in s.props.settings_schema.list_keys() and 'pipelines' in get(base).props.settings_schema.list_keys():
         effect = get(base).get_value('pipelines').unpack()[s.get_string('pipeline')]['effects'][0]
         effect = effect.get('params', effect)
