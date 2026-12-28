@@ -202,12 +202,9 @@ main() {
 .popup-separator-menu-item { padding: 0; }
 .popup-separator-menu-item .popup-separator-menu-item-separator { height: 1px; margin: 5px 10px; background-color: rgba(128, 128, 128, 0.28); }
 .bms-popup-background-dark .popup-separator-menu-item .popup-separator-menu-item-separator { background-color: rgba(255, 255, 255, 0.16); }
-/* Control Center: rounded tiles of glass, a blue circle for what is on, sliders in their own tile. */
+/* Control Center: sliders in their own tile. The extension has the style of the switches. */
 .quick-settings { border-radius: 30px !important; padding: 14px !important; }
 .quick-settings-grid { spacing-rows: 10px; spacing-columns: 10px; }
-.quick-toggle, .quick-toggle-has-menu { min-height: 48px; border-radius: 26px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 3px 9px 0 rgba(0, 0, 0, 0.12) !important; }
-.quick-toggle-has-menu .quick-toggle { box-shadow: none !important; }
-.quick-toggle-has-menu .quick-toggle:checked .quick-toggle-icon { background-color: #007aff; color: white; }
 .quick-settings .quick-slider { border-radius: 22px; padding: 4px 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24); }
 .quick-settings .quick-slider .slider { -barlevel-height: 6px; -slider-handle-radius: 9px; -barlevel-active-background-color: white; }
 .quick-settings .icon-button { border-radius: 99px; }

@@ -30,6 +30,63 @@
 .bonpland-snip-stop:hover, .bonpland-snip-stop:focus { background-color: #ff6961; }
 .bonpland-snip-stop StIcon { icon-size: 14px; margin-right: 5px; }
 
+/* Control Center: each switch is one pill of glass, with a blue circle while it is on. Blur my Shell paints the two halves of the ones with a menu,
+   hence the long selectors. The arrow stays as the end of the pill that opens the menu. GNOME 46 has other names for the pill and its arrow. */
+.popup-menu-content.quick-settings .quick-toggle.button,
+.popup-menu-content.quick-settings .quick-toggle-has-menu,
+.popup-menu-content.quick-settings .quick-menu-toggle { min-width: 188px; max-width: 188px; min-height: 60px; padding: 0 !important; border: none; border-radius: 99px; background-color: rgba(255, 255, 255, 0.15) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 3px 9px 0 rgba(0, 0, 0, 0.12) !important; }
+.popup-menu-content.quick-settings .quick-toggle.button:hover,
+.popup-menu-content.quick-settings .quick-toggle-has-menu:hover,
+.popup-menu-content.quick-settings .quick-menu-toggle:hover { background-color: rgba(255, 255, 255, 0.2) !important; }
+.popup-menu-content.quick-settings .quick-toggle.button:active,
+.popup-menu-content.quick-settings .quick-toggle-has-menu:active,
+.popup-menu-content.quick-settings .quick-menu-toggle:active { background-color: rgba(255, 255, 255, 0.26) !important; }
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle.button,
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle.button:hover,
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle.button:active,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle.button,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle.button:hover,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle.button:active { min-width: auto; max-width: auto; background-color: transparent !important; box-shadow: none !important; }
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button.icon-button,
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button.icon-button:hover,
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button.icon-button:active,
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button.icon-button:checked:hover,
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button.icon-button:checked:active,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle-arrow.icon-button,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle-arrow.icon-button:hover,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle-arrow.icon-button:active,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle-arrow.icon-button:checked:hover,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle-arrow.icon-button:checked:active { min-width: 0; min-height: 0; margin: 0; padding: 0 16px 0 8px; border: none; border-radius: 99px; background-color: transparent !important; box-shadow: none !important; }
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button.icon-button:rtl,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle-arrow.icon-button:rtl { padding: 0 8px 0 16px; }
+.popup-menu-content.quick-settings .quick-toggle.button:focus,
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle.button:focus,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle.button:focus,
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button.icon-button:focus,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle-arrow.icon-button:focus { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75) !important; }
+.popup-menu-content.quick-settings .quick-toggle.button > StBoxLayout { padding: 0 14px 0 10px; spacing: 8px; }
+.popup-menu-content.quick-settings .quick-toggle.button:rtl > StBoxLayout { padding: 0 10px 0 14px; }
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle.button > StBoxLayout,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle.button > StBoxLayout { padding: 0 0 0 10px; }
+.popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle.button:rtl > StBoxLayout,
+.popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle.button:rtl > StBoxLayout { padding: 0 10px 0 0; }
+.popup-menu-content.quick-settings .quick-toggle.button .quick-toggle-icon { min-width: 40px; min-height: 40px; border-radius: 99px; background-color: rgba(128, 128, 128, 0.3); }
+.popup-menu-content.quick-settings .quick-toggle.button:checked .quick-toggle-icon { color: white; background-color: #007aff; }
+.bms-popup-background-dark .popup-menu-content.quick-settings .quick-toggle.button,
+.bms-popup-background-dark .popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button.icon-button,
+.bms-popup-background-dark .popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle-arrow.icon-button { color: white; }
+.bms-popup-background-light .popup-menu-content.quick-settings .quick-toggle.button,
+.bms-popup-background-light .popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button.icon-button,
+.bms-popup-background-light .popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle-arrow.icon-button { color: rgba(0, 0, 0, 0.85); }
+.bonpland-plain.bms-popup-background-light .popup-menu-content.quick-settings .quick-toggle.button,
+.bonpland-plain.bms-popup-background-light .popup-menu-content.quick-settings .quick-toggle-has-menu,
+.bonpland-plain.bms-popup-background-light .popup-menu-content.quick-settings .quick-menu-toggle { background-color: rgba(0, 0, 0, 0.06) !important; }
+.bonpland-plain.bms-popup-background-light .popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle.button,
+.bonpland-plain.bms-popup-background-light .popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle.button { background-color: transparent !important; }
+/* What runs in the background: a line of text over all the width, not a switch. */
+.popup-menu-content.quick-settings .quick-toggle.button.background-apps-quick-toggle { min-width: auto; max-width: auto; min-height: 40px; }
+.popup-menu-content.quick-settings .quick-toggle.button.background-apps-quick-toggle .quick-toggle-icon { min-width: 0; min-height: 0; background-color: transparent; }
+
 /* The widgets of the desktop. Sizes of macOS: 164 px squares, text in px so that it does not follow the size of the font. */
 .bonpland-widget, .bonpland-widget-drawing { width: 164px; height: 164px; }
 .bonpland-widget { border-radius: 26px; }

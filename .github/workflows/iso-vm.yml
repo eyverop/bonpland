@@ -8,6 +8,10 @@ on:
         description: Install from the public line instead of this checkout
         type: boolean
         default: false
+      ubuntu:
+        description: Also the login and lock screens of Ubuntu
+        type: boolean
+        default: true
 permissions: { contents: read }
 jobs:
   native:
@@ -63,7 +67,7 @@ jobs:
           retention-days: 7
 
   ubuntu:
-    if: ${{ !inputs.public }}
+    if: ${{ github.event_name == 'push' || (inputs.ubuntu && !inputs.public) }}
     needs: native
     strategy:
       fail-fast: false

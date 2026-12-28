@@ -1,0 +1,83 @@
+"""The switches of Control Center in a real GNOME Shell: one pill each, whose end with the arrow opens the menu and the rest turns it on and off.
+Photos.sh runs it in the virtual machine. It only turns GSConnect on and off: the network is what the test itself uses."""
+import json, os, sys, time
+from pathlib import Path
+from gi.repository import Gio, GLib
+
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+failed = []
+
+
+def ev(code):
+    ok, value = bus.call_sync('org.gnome.Shell', '/org/gnome/Shell', 'org.gnome.Shell', 'Eval', GLib.Variant('(s)', (code,)), None, Gio.DBusCallFlags.NONE, 20000, None).unpack()
+    if not ok: raise RuntimeError(f'{value}: {code[:200]}')
+    return json.loads(value) if value else None
+
+
+def check(what, good, detail=''):
+    print('ok  ' if good else 'FAIL', what, detail, flush=True)
+    if not good: failed.append(what)
+
+
+def until(what, code, seconds=8):
+    end = time.time() + seconds
+    while time.time() < end:
+        if ev(code): return check(what, True)
+        time.sleep(0.2)
+    check(what, False, 'it never happened')
+
+
+def shot(name):
+    flag = Path('/tmp/captured'); flag.unlink(missing_ok=True)
+    print(f"SCREEN:{os.environ['PHOTO_SCHEME']}-{name}", flush=True)
+    for _ in range(200):
+        if flag.exists(): return
+        time.sleep(0.1)
+    raise TimeoutError(name)
+
+
+def click(box):
+    now = 'imports.gi.GLib.get_monotonic_time()'
+    ev(f'global.P.notify_absolute_motion({now}, {box[0] + box[2] / 2}, {box[1] + box[3] / 2})'); time.sleep(0.3)
+    for down in (1, 0): ev(f'global.P.notify_button({now}, 1, {down})'); time.sleep(0.05)
+    time.sleep(0.6)
+
+
+ev("""(() => {
+  const C = imports.gi.Clutter;
+  global.P = global.stage.context.get_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);
+  global.control = Main.panel.statusArea.quickSettings.menu;
+  const all = a => [a, ...a.get_children().flatMap(all)];
+  const box = a => [...a.get_transformed_position(), ...a.get_transformed_size()];
+  const clear = a => a.get_theme_node().get_background_color().alpha === 0;
+  const has = (a, name) => a.has_style_class_name?.(name);
+  global.pills = () => control._grid.get_children().filter(a => a.visible && has(a, 'quick-toggle-has-menu')).map(a => {
+    const parts = all(a), arrow = a._menuButton, inside = parts.find(b => has(b, 'quick-toggle'));
+    const title = parts.find(b => has(b, 'quick-toggle-title'));
+    return {title: a.title, on: a.checked, box: box(a), arrow: arrow.visible ? box(arrow) : null, inside: box(inside),
+      one: clear(inside) && (!arrow.visible || clear(arrow)), cut: title.clutter_text.get_layout().is_ellipsized(), round: a.get_theme_node().get_border_radius(0) * 2 >= a.height};
+  });
+  global.phone = () => control._grid.get_children().find(a => a.title === 'GSConnect');
+  control.open(false); return 1; })()""")
+time.sleep(1.5)
+shot('control')
+pills = ev('pills()')
+check('there are switches with a menu', any(p['arrow'] for p in pills))
+for p in pills:
+    x, y, w, h = p['box']
+    check(f"{p['title']} is one round pill", p['one'] and p['round'], p)
+    for part in filter(None, (p['inside'], p['arrow'])):
+        check('  with nothing out of it', part[0] >= x - 1 and part[1] >= y - 1 and part[0] + part[2] <= x + w + 1 and part[1] + part[3] <= y + h + 1)
+phone = next(p for p in pills if p['title'] == 'GSConnect')
+check('the name of the phone fits', not phone['cut'])
+on = phone['on']
+click(phone['arrow'])
+check('its arrow opens the menu', ev('phone().menu.isOpen') and ev('phone().checked') == on)
+shot('control-menu')
+ev('phone().menu.close(false)'); time.sleep(0.5)
+for state in (not on, on):
+    click(phone['inside'])
+    until(f"the rest turns it {'on' if state else 'off'}", f"phone().checked === {str(state).lower()} && !phone().menu.isOpen")
+    if state != on: shot('control-other')
+ev('control.close(false)')
+sys.exit(bool(failed))

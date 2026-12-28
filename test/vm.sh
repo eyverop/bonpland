@@ -131,6 +131,7 @@ EOF
   gui 'gsettings set org.gnome.desktop.interface color-scheme default'
   sleep 6
   shot desktop-light
+  key meta_l-a 3; shot control; key esc 2
   lock light
   ;;
 
