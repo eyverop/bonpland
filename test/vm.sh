@@ -218,8 +218,28 @@ verify)
   shot notes
   gui 'systemd-run --user --collect google-chrome-stable --no-first-run --no-default-browser-check'
   sleep 12; shot chrome
+  # Hold the actual Alt+Tab keys long enough to see the previews in the framebuffer.
+  mon 'sendkey alt-tab 2400'; sleep 0.8; shot coverflow; sleep 2
+  shot switch-result
   key meta_l-tab 4; shot mission; key esc
   key meta_l-d 2
+  gui 'gsettings set org.gnome.desktop.background picture-uri "file://$HOME/.local/share/backgrounds/MacTahoe/MacTahoe-day.jpeg"
+    gsettings set org.gnome.desktop.background picture-uri-dark "file://$HOME/.local/share/backgrounds/MacTahoe/MacTahoe-night.jpeg"
+    systemd-run --user --collect gnome-calendar'
+  sleep 6; shot glass-calendar
+  gui 'gio launch "$HOME/.local/share/applications/org.gnome.Calculator.desktop"'
+  sleep 5; shot glass-calculator
+  gui 'gsettings --schemadir "$HOME/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas" set org.gnome.shell.extensions.bonpland liquid-glass false'
+  sleep 3; shot glass-disabled
+  gui 'gsettings --schemadir "$HOME/.local/share/gnome-shell/extensions/bonpland@eyverop/schemas" set org.gnome.shell.extensions.bonpland liquid-glass true
+    gsettings set org.gnome.desktop.interface color-scheme prefer-dark'
+  sleep 6; shot glass-night
+  key meta_l-e 4; shot glass-files
+  key meta_l-d 2
+  gui 'gsettings set org.gnome.desktop.background picture-uri "file://$HOME/.local/share/backgrounds/bonpland/bonpland-light.jpg"
+    gsettings set org.gnome.desktop.background picture-uri-dark "file://$HOME/.local/share/backgrounds/bonpland/bonpland-dark.jpg"
+    gsettings set org.gnome.desktop.interface color-scheme default'
+  sleep 5
   exit "$rc"
   ;;
 photos)
@@ -249,7 +269,14 @@ report)
   [[ ! -e /tmp/boot.log ]] || tail -c 200000 /tmp/boot.log > out/boot.log # why it did not start, when it does not
   [[ ! -S /tmp/monitor ]] || shot last || true
   if [[ -S /tmp/monitor ]]; then
-    gui 'df -h /; sudo dpkg --audit; gnome-extensions list --active; journalctl --user -b --no-pager _COMM=gnome-shell | grep -E "JS ERROR|error in extension" || true' >out/session.log 2>&1 || true
+    gui 'df -h /; sudo dpkg --audit
+      ps -C gnome-shell -L -o pid,lwp,stat,pcpu,wchan:24,comm
+      loginctl list-sessions
+      gsettings get org.gnome.desktop.interface color-scheme
+      timeout 5 gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.freedesktop.DBus.Peer.Ping || echo "Shell did not answer"
+      timeout 5 gnome-extensions list --active || echo "No active extension list"
+      journalctl --user -b -n 80 --no-pager _COMM=gnome-shell
+      sudo journalctl -k -b --no-pager -g "drm|gpu|hang|oom|stall" | tail -40' >out/session.log 2>&1 || true
     mon quit || true
   fi
   rm -f /tmp/seed /tmp/seed.img /tmp/vm-pass /tmp/vm-key /tmp/preseed.cfg /tmp/initrd.gz

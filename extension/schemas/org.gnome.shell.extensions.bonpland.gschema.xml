@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Changed in Settings, Appearance (appearance/lib.rs), and read by glass.js and icons.js. -->
+<!-- Changed in Settings, Appearance (appearance/lib.rs), and read by liquid.js and icons.js. -->
 <schemalist>
   <schema id="org.gnome.shell.extensions.bonpland" path="/org/gnome/shell/extensions/bonpland/">
     <key name="liquid-glass" type="b">
       <default>true</default>
-      <summary>The dock, the menus and the widgets are glass</summary>
+      <summary>Windows, dock, menus and widgets are glass</summary>
     </key>
     <key name="glass-style" type="s">
       <choices><choice value="clear"/><choice value="tinted"/></choices>

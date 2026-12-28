@@ -40,12 +40,12 @@ function glass(dark, tinted, blur) {
   };
 }
 
-// Behind the sidebars of the windows, whose own colour is see-through (gtk/glass.css). Without glass, a plain sheet of that colour.
-function sidebar(dark, tinted, on) {
+// Behind the translucent surfaces in gtk/glass.css. Without glass, a plain sheet of that colour.
+function windowGlass(dark, tinted, blur, on) {
   return {
-    name: GLib.Variant.new_string('bonpland (sidebars)'),
+    name: GLib.Variant.new_string('bonpland (windows)'),
     effects: new GLib.Variant('av', [
-      ...(on ? [effect('dual_kawase_blur', {unscaled_radius: number(96), brightness: number(dark ? 0.6 : 1)})] : []),
+      ...(on ? [effect('dual_kawase_blur', {unscaled_radius: number(blur * 2), brightness: number(dark ? 0.6 : 1)})] : []),
       effect('color', {
         color: new GLib.Variant('(dddd)', [...(dark ? [0.165, 0.161, 0.157] : [0.929, 0.929, 0.925]), !on ? 1 : tinted ? 0.5 : 0.1]),
         blend_mode: GLib.Variant.new_int32(0),
@@ -169,7 +169,7 @@ export class Liquid {
     const pipelines = this._all.get_value('pipelines').deepUnpack();
     pipelines.bonpland_light = glass(false, tinted, blur);
     pipelines.bonpland_dark = glass(true, tinted, blur);
-    pipelines.bonpland_window = sidebar(this._interface.get_string('color-scheme') === 'prefer-dark', tinted, this._settings.get_boolean('liquid-glass'));
+    pipelines.bonpland_window = windowGlass(this._interface.get_string('color-scheme') === 'prefer-dark', tinted, blur, this._settings.get_boolean('liquid-glass'));
     const value = new GLib.Variant('a{sa{sv}}', pipelines);
     if (!value.equal(this._all.get_value('pipelines'))) this._all.set_value('pipelines', value);
   }
