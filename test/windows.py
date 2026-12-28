@@ -256,6 +256,7 @@ for scheme, target in ('prefer-dark', 'other'), ('default', 'editor'):
     hold(ALT, 0); until('letting go goes to the other window', f"global.display.focus_window?.title === '{target}'")
     until('and it closes', f'!({carousel}) && global.window_group.visible')
 hold(ALT, 1); key(TAB); key(TAB); hold(ALT, 0); until('all the way round it stays in the same one', f"!({carousel}) && global.display.focus_window?.title === 'editor'")
+hold(ALT, 1); hold(TAB, 1); hold(ALT, 0); hold(TAB, 0); until('a quick Alt+Tab, without the carousel, goes to the other one', "global.display.focus_window?.title === 'other'")
 interface.set_string('color-scheme', before); Gio.Settings.sync()
 errors = [line for line in open('/out/windows-use.log', errors='replace') if 'CoverflowAltTab@' in line]
 check('without errors', not errors, errors[:5])
