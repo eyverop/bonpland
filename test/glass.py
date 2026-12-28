@@ -258,7 +258,7 @@ if os.path.exists('/usr/local/bin/gnome-control-center'):
     for name, way in ways.items():
         close(); way()
         found = until(f'Settings, {name}, has the switch', switch, 15)
-        if name == 'from a terminal': time.sleep(1); first = page('terminal')
+        if name == 'from a terminal': time.sleep(3); first = page('terminal')
     def click(node):
         box = node.get_extents(Atspi.CoordType.WINDOW); left, top = ev('(() => { const r = global.display.focus_window.get_frame_rect(); return [r.x, r.y]; })()')
         point(left + box.x + box.width / 2, top + box.y + box.height / 2); time.sleep(0.3)

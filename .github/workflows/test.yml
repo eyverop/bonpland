@@ -75,6 +75,7 @@ jobs:
         with: { name: native-x86_64, path: dist }
       - run: bash test/image.sh ${{ matrix.version }} installed
   part:
+    if: ${{ !cancelled() && needs.installed.result != 'skipped' }} # one Ubuntu that fails does not stop the others
     needs: installed
     runs-on: ubuntu-latest
     timeout-minutes: 20

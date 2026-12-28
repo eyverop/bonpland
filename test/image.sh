@@ -10,7 +10,7 @@ sum() { sha256sum | cut -c1-12; }
 
 if [[ ${2:-} == installed ]]; then
   # Everything that is not a test or a guide decides what gets installed.
-  key=$({ git ls-files -z -- . ':!test' ':!notes/tests' ':!.github' ':!*.md' | xargs -0 cat; cat dist/*; sed '/^# The parts of the desktop/q' test/run.sh; } | sum)
+  key=$({ git ls-files -z -- . ':!test' ':!notes/tests' ':!.github' ':!*.md' | xargs -0 cat; cat dist/* test/image.sh; sed '/^# The parts of the desktop/q' test/run.sh; } | sum)
   image=$registry:$version-$week-installed-$key
   if docker pull -q "$image"; then docker tag "$image" desktop; exit; fi
 fi
