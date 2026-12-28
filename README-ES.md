@@ -224,7 +224,7 @@ Debian es la más ligera, y su imagen está en las [descargas de este repositori
 
 Necesita el escritorio GNOME, el normal de Ubuntu. En Kubuntu, Xubuntu o Ubuntu Server se detiene sin cambiar nada.
 
-Los menús de una aplicación salen de sus atajos de teclado. En 22.04 y 24.04, una aplicación que ya estaba abierta cambia entre claro y oscuro al cerrarla y volver a abrirla.
+Los menús de una aplicación salen de sus atajos de teclado. En Ubuntu 22.04 y 24.04 y en Debian 13, una aplicación que ya estaba abierta cambia entre claro y oscuro al cerrarla y volver a abrirla.
 
 ## Volver atrás
 

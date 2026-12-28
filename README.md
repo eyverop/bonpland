@@ -224,7 +224,7 @@ Debian is the lightest one, and its image is in the [releases of this repository
 
 It needs the GNOME desktop, the standard one in Ubuntu. On Kubuntu, Xubuntu or Ubuntu Server it stops without changing anything.
 
-The menus of an application come from its keyboard shortcuts, and on 22.04 and 24.04 an application that is already open changes between light and dark when you close it and open it again.
+The menus of an application come from its keyboard shortcuts, and on Ubuntu 22.04 and 24.04 and on Debian 13 an application that is already open changes between light and dark when you close it and open it again.
 
 ## Go back
 
