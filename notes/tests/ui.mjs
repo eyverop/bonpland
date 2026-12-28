@@ -265,6 +265,18 @@ try {
       for (let i = 1; i <= 40; i++) await page.mouse.move(box.x + 40 + i * ((box.width - 80) / 40), y + Math.sin(i / 5) * 16);
       await page.mouse.up();
     };
+    // Ctrl+Z at the very moment the pen lifts takes that stroke away.
+    await drag(3);
+    const mark = await picture();
+    await press("Control", "z");
+    const blank = await picture();
+    assert.notEqual(blank, mark);
+    await page.evaluate(() => addEventListener("lostpointercapture", () => {
+      document.querySelector(".sketch canvas").dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    }, { once: true }));
+    await drag(3);
+    await wait(120);
+    assert.equal(await picture(), blank, "the stroke is still there");
     const marks = new Set();
     const names = ["Pen", "Monoline", "Marker", "Pencil", "Crayon", "Fountain Pen", "Reed", "Watercolor"];
     const pick = async (name) => {

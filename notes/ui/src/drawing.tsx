@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent } from "react";
+import { flushSync } from "react-dom";
 import { Check, ChevronDown, Redo2, Undo2 } from "lucide-react";
 import { paint, tools, type Point, type Stroke } from "./brushes";
 import { call } from "./bridge";
@@ -110,8 +111,12 @@ export function Drawing({ onClose, onInsert }: { onClose(): void; onInsert(image
           onLostPointerCapture={() => {
             if (active.current) {
               show();
-              setStrokes([...strokes, active.current]);
-              setUndone([]);
+              const stroke = active.current;
+              // React leaves this event for later, and an undo in between would not know of the stroke.
+              flushSync(() => {
+                setStrokes([...strokes, stroke]);
+                setUndone([]);
+              });
               active.current = null;
             }
           }}
