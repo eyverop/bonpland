@@ -109,14 +109,16 @@ def files():
     old = ' 42.' in subprocess.run(['gnome-shell', '--version'], capture_output=True, text=True).stdout
 
     def wheel():
-        count = lambda: ev('global.get_window_actors().length')
-        before = count()
-        button(True, 2); button(False, 2); time.sleep(4)
-        check('the wheel does not open the file under it', count() == before)
+        files = lambda: ev("/nautilus/i.test(global.display.focus_window?.get_wm_class() ?? '')")
+        # First the double click: it tells how long a file takes to open here, so the wheel gets more than that.
+        start = time.time()
         for _ in range(2): button(True); button(False)
-        until('and a double click does', lambda: count() > before)
+        until('a double click opens the file', lambda: ev('!!global.display.focus_window') and not files(), 60)
+        took = time.time() - start; print(f'     in {took:.1f} s')
         time.sleep(1); ev('global.display.focus_window.delete(global.get_current_time())')
-        until('the text is closed', lambda: count() == before)
+        until('and it closes', files)
+        time.sleep(1); button(True, 2); button(False, 2); time.sleep(took + 5)
+        check('the wheel does not open the file under it', files())
 
     def menu(name):
         subprocess.Popen(['nautilus', '--select', str(folder / name)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

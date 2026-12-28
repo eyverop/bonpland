@@ -55,7 +55,7 @@ jobs:
         if: ${{ !cancelled() && steps.desktop.outcome == 'success' }}
         run: bash test/vm.sh photos
       - name: Reinstall gnome-shell-common, update, restore and sign in after each reboot
-        if: success() && env.INSTALL == 'branch'
+        if: ${{ !cancelled() && steps.desktop.outcome == 'success' && env.INSTALL == 'branch' }}
         run: bash test/vm.sh cycle
       - if: always()
         run: bash test/vm.sh report

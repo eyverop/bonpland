@@ -18,7 +18,7 @@ if [[ ${1:-} == vm ]]; then
     sleep 5
     export PHOTO_SCHEME=$scheme
     timeout 120 python3 -u "$here/control.py" || bad=1
-    timeout 180 python3 -u "$here/photos.py" files || bad=1
+    timeout 300 python3 -u "$here/photos.py" files || bad=1
     timeout 540 python3 -u "$here/photos.py" models en_US.UTF-8 "$scheme" || bad=1
   done
   exit "$bad"
