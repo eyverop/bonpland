@@ -9,6 +9,8 @@ if [[ $(dpkg --print-architecture) != amd64 ]]; then
   exit 0
 fi
 
+declare -F apt_get >/dev/null || apt_get() { sudo DEBIAN_FRONTEND=noninteractive apt-get "$@" </dev/null; } # the one of install.sh waits for its turn
+
 here=$(cd "$(dirname "$0")" && pwd)
 state=$HOME/.local/share/bonpland/chrome
 setup=$HOME/.local/share/bonpland/bonpland-setup
@@ -42,9 +44,9 @@ EOF
   chmod 644 "$work/google.asc" "$work/chrome.sources"
   apt=(-o "Dir::Etc::sourcelist=$work/chrome.sources" -o Dir::Etc::sourceparts=-
     -o APT::Get::List-Cleanup=0 -o Acquire::Retries=4)
-  sudo apt-get "${apt[@]}" -o APT::Update::Error-Mode=any -qq update </dev/null
+  apt_get "${apt[@]}" -o APT::Update::Error-Mode=any -qq update
   (cd "$work" && apt-get "${apt[@]}" -qq download google-chrome-stable:amd64 </dev/null)
-  sudo DEBIAN_FRONTEND=noninteractive apt-get -y -qq --no-remove install "$work"/google-chrome-stable_*_amd64.deb </dev/null
+  apt_get -y -qq --no-remove install "$work"/google-chrome-stable_*_amd64.deb
 fi
 "$setup" desktop "$mode"
 
@@ -60,7 +62,7 @@ if [[ $mode == install && ! -e "$profile/Local State" ]]; then # no welcome scre
   echo '{"browser":{"first_run_finished":true}}' > "$profile/Local State"
 fi
 if [[ $mode == install || -e /usr/local/share/bonpland-chrome/installed ]]; then
-  command -v openssl >/dev/null || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssl </dev/null >/dev/null
+  command -v openssl >/dev/null || apt_get install -y -qq openssl >/dev/null
   sudo "$setup" system install "$here/start-page" "${page[@]}" </dev/null
 fi
 if [[ ! -e /usr/local/share/bonpland-chrome/start-page.crx ]]; then

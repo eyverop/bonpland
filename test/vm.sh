@@ -188,15 +188,17 @@ boot)
   ;;
 setup)
   gui 'cd .repo && bash test/vm-cycle.sh before'
+  [[ $INSTALL == public ]] || gui 'cd .repo && bash test/vm-cycle.sh fault' | tee out/rollback.log
+  gui 'cd .repo && bash test/vm-cycle.sh busy' # the installer has to wait for its turn
   if [[ $INSTALL == public ]]; then
     gui 'set -eo pipefail; unset BONPLAND_SOURCE
       curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | bash
       git ls-remote https://github.com/eyverop/bonpland.git refs/heads/main' 2>&1 | tee out/setup.log
   else
-    gui 'cd .repo && bash test/vm-cycle.sh fault' | tee out/rollback.log
     gui 'cd .repo && sha256sum install.sh && BONPLAND_SOURCE=$PWD bash install.sh' 2>&1 | tee out/setup.log
   fi
   if grep -F 'Something above failed' out/setup.log; then exit 1; fi
+  grep -F 'Another program is installing' out/setup.log
   ;;
 verify)
   gui 'cd .repo && bash test/vm-cycle.sh installed'

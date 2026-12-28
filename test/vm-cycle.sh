@@ -56,10 +56,26 @@ case $1 in
     )
     original
     ;;
+  busy)
+    # As PackageKit does after a start: the lists for 20 seconds and the packages for 40.
+    cat > "$state/busy.py" <<'PY'
+import fcntl
+import time
+held = [open('/var/lib/' + name, 'a') for name in ('dpkg/lock-frontend', 'apt/lists/lock')]
+for lock in held:
+    fcntl.lockf(lock, fcntl.LOCK_EX)
+open('/run/busy', 'w').close()
+time.sleep(20)
+held.pop().close()
+time.sleep(20)
+PY
+    sudo systemd-run --quiet --collect python3 "$state/busy.py"
+    timeout 200 bash -c 'until [[ -e /run/busy ]]; do sleep 0.2; done'
+    ;;
   installed) themed ;;
   package)
     themed
-    sudo DEBIAN_FRONTEND=noninteractive apt-get install --reinstall -y -qq gnome-shell-common </dev/null
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install --reinstall -y -qq gnome-shell-common </dev/null
     themed
     ;;
   update)

@@ -67,14 +67,14 @@ main() {
 
   steps=0 total=8
   [[ ${BONPLAND_SKIP_CHROME:-0} != 1 ]] || total=7
-  sudo apt-get update -qq </dev/null
+  apt_get update -qq
   copied=
   [[ -n $(first_backup) ]] || copy_system
 
   step "Installing packages (GNOME $shell)"
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl unzip sassc procps psmisc dconf-cli \
+  apt_get install -y -qq git curl unzip sassc procps psmisc dconf-cli \
     libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache imagemagick file librsvg2-common \
-    gnome-tweaks gnome-shell-extension-manager gnome-sushi gnome-characters gnome-calculator gnome-calendar gir1.2-gtop-2.0 </dev/null >/dev/null
+    gnome-tweaks gnome-shell-extension-manager gnome-sushi gnome-characters gnome-calculator gnome-calendar gir1.2-gtop-2.0 >/dev/null
 
   source=${BONPLAND_SOURCE:-$work/bonpland} # the tests use their own copy
   [[ -d $source ]] || git clone -q --depth 1 https://github.com/eyverop/bonpland.git "$source"
@@ -416,6 +416,24 @@ restart_computer() { # Only when everything worked and someone is looking. It is
 
 first_backup() { find "$data/bonpland" -maxdepth 1 -name 'backup-*' 2>/dev/null | sort | head -1 || true; }
 
+# Just after the computer starts, PackageKit and the automatic updates use apt too, and apt gives up at once.
+# Its own option to wait, DPkg::Lock::Timeout, leaves out the lists and the downloads.
+apt_get() {
+  local said code waiting='' end=$(( SECONDS + 600 ))
+  said=$(mktemp)
+  while :; do
+    code=0
+    sudo DEBIAN_FRONTEND=noninteractive apt-get "$@" </dev/null 2>"$said" || code=$?
+    if (( code == 0 || SECONDS > end )) || ! grep -qE '/var/(lib/(dpkg|apt/lists)|cache/apt/archives)/lock' "$said"; then break; fi
+    [[ -n $waiting ]] || echo "  Another program is installing or looking for updates. Waiting for it, 10 minutes at most." >&2
+    waiting=1
+    sleep 5
+  done
+  cat "$said" >&2; rm -f "$said"
+  return "$code"
+}
+export -f apt_get # for chrome/install.sh
+
 copy_system() { # A restore point of the whole system, before the first change. The files of the users, in /home, are not in it.
   local root type used free home=0 need options=(--create --scripted --comments "Before bonpland")
   read -r root type < <(findmnt -no SOURCE,FSTYPE /)
@@ -430,7 +448,7 @@ copy_system() { # A restore point of the whole system, before the first change. 
   fi
   say "Copying the whole system with Timeshift, to be able to go back (several minutes)"
   # Twice: on one test machine Timeshift once said "Backup location not mounted" about the disk that was running. Cause unknown.
-  { sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq timeshift && { sudo timeshift "${options[@]}" || { sleep 5; sudo timeshift "${options[@]}"; }; }; } </dev/null >"$work/log" 2>&1 || true
+  { apt_get install -y -qq timeshift && { sudo timeshift "${options[@]}" || { sleep 5; sudo timeshift "${options[@]}"; }; }; } </dev/null >"$work/log" 2>&1 || true
   [[ $(sudo timeshift --list --scripted 2>/dev/null </dev/null) == *"Before bonpland"* ]] || { failure "The copy of the system failed:"; tail -15 "$work/log" >&2; return 0; }
   copied=1
 }
@@ -528,7 +546,7 @@ add_snip() { # What the snipping bar needs: a text reader that knows the languag
   language=$(locale lang_term) # spa, fra... and nothing for C
   [[ $language != zho ]] || { language=chi-sim; [[ ${LC_ALL:-${LANG:-}} != *_@(TW|HK)* ]] || language=chi-tra; }
   ! apt-cache show "tesseract-ocr-${language:-none}" >/dev/null 2>&1 || packages+=("tesseract-ocr-$language")
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${packages[@]}" </dev/null >/dev/null || failure "The snipping bar cannot read text or record."
+  apt_get install -y -qq "${packages[@]}" >/dev/null || failure "The snipping bar cannot read text or record."
 }
 
 add_phone() { # GSConnect speaks with the KDE Connect application: files, notifications and clipboard.
@@ -536,7 +554,7 @@ add_phone() { # GSConnect speaks with the KDE Connect application: files, notifi
   ! command -v kdeconnect-cli >/dev/null || { warn "GSConnect skipped: KDE Connect is installed, and both use the same ports."; return 0; }
   # "Send to" in the menu of Files. shortcut: not on GNOME 46, where python3-nautilus ends Files, until Ubuntu 24.04 repairs it.
   (( shell == 46 )) || packages+=(python3-nautilus)
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${packages[@]}" </dev/null >/dev/null || { failure "The phone cannot be connected."; return 0; }
+  apt_get install -y -qq "${packages[@]}" >/dev/null || { failure "The phone cannot be connected."; return 0; }
   add_extension "$phone"
   [[ -d $dir ]] || return 0
   # Each phone has its own settings, made when it is paired, so sharing the clipboard has to be the default.
@@ -578,7 +596,7 @@ add_notes() { # The program is for every user of the computer; what each one wri
     failure "Could not obtain a verified copy of Notes. The previous installation was left in place."
     return 0
   fi
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libwebkitgtk-6.0-4 libsqlite3-0 desktop-file-utils </dev/null >/dev/null || { failure "Notes was not installed."; return 0; }
+  apt_get install -y -qq libwebkitgtk-6.0-4 libsqlite3-0 desktop-file-utils >/dev/null || { failure "Notes was not installed."; return 0; }
   cat "$source/notes/THIRD_PARTY_LICENSES.txt" "$source/THIRD_PARTY_LICENSES.txt" > "$work/THIRD_PARTY_LICENSES.txt"
   sudo install -D -m 644 -t "$notes_program" "$source"/notes/{index.html,LICENSE} "$work/THIRD_PARTY_LICENSES.txt"
   sudo install -m 755 "$work/bonpland-notes" "$notes_program/bonpland-notes.new"
@@ -619,7 +637,7 @@ add_photos() {
     failure "Could not obtain a verified copy of Photos. The previous installation was left in place."
     return 0
   fi
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libwebkitgtk-6.0-4 curl desktop-file-utils </dev/null >/dev/null || { failure "Photos was not installed."; return 0; }
+  apt_get install -y -qq libwebkitgtk-6.0-4 curl desktop-file-utils >/dev/null || { failure "Photos was not installed."; return 0; }
   sudo install -D -m 644 -t "$photos_program" "$source/photos/index.html" "$source"/{LICENSE,THIRD_PARTY_LICENSES.txt}
   sudo install -m 755 "$work/bonpland-photos" "$photos_program/bonpland-photos.new"
   sudo mv -f "$photos_program/bonpland-photos.new" "$photos_program/bonpland-photos"
@@ -653,7 +671,7 @@ add_photos() {
 add_player() { # VLC, once: an update does not bring back one that the user removed.
   local mark=$data/bonpland/vlc
   [[ -z $update || ! -e $mark ]] || return 0
-  command -v vlc >/dev/null || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq vlc </dev/null >/dev/null || { failure "VLC was not installed."; return 0; }
+  command -v vlc >/dev/null || apt_get install -y -qq vlc >/dev/null || { failure "VLC was not installed."; return 0; }
   touch "$mark"
 }
 
@@ -691,7 +709,7 @@ connect_flatpak() {
   # It takes the architectures from what is installed: with an empty Flatpak there would be none, and no theme.
   flatpak() { [[ $* != "list --runtime "* ]] || command flatpak --default-arch; command flatpak "$@"; }
   export -f appstream-compose flatpak
-  { sudo apt-get install -y -qq ostree </dev/null >/dev/null && quiet "$work/theme/tweaks.sh" -F -c dark -c light -o solid \
+  { apt_get install -y -qq ostree >/dev/null && quiet "$work/theme/tweaks.sh" -F -c dark -c light -o solid \
     && flatpak info --user "$flatpak_theme-Dark-solid" >/dev/null && flatpak info --user "$flatpak_theme-Light-solid" >/dev/null; } || failure "Flatpak applications keep their own theme."
 }
 
@@ -806,7 +824,7 @@ install_login_theme() {
 }
 
 restore_login_theme() {
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --reinstall yaru-theme-gnome-shell </dev/null >/dev/null
+  apt_get install -y -qq --reinstall yaru-theme-gnome-shell >/dev/null
 }
 
 firefox_profiles() { # every place where the theme script looks for them

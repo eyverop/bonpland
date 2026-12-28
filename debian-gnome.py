@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -27,6 +28,7 @@ gnome-terminal
 """.split()
 FLATPAKS = ["org.dupot.easyflatpak",
             "com.brave.Browser", "org.onlyoffice.desktopeditors"]
+WAIT = ["-o", "DPkg::Lock::Timeout=600"]
 REMOVE = ["evolution", "gnome-music", "gnome-tour", "gnome-sound-recorder", "totem"]
 EXTENSIONS = [
     "extension-list@tu.berry",
@@ -59,6 +61,20 @@ done
 
 def run(*args, **kwargs):
     return subprocess.run(args, check=True, text=True, **kwargs)
+
+
+def refresh_lists(*args):
+    """Al arrancar, PackageKit y las actualizaciones automáticas también usan APT, y WAIT no cubre las listas."""
+    end = time.monotonic() + 600
+    while True:
+        done = subprocess.run(["sudo", *args], text=True, stderr=subprocess.PIPE)
+        busy = re.search(r"/var/lib/apt/lists/lock", done.stderr)
+        if not (done.returncode and busy and time.monotonic() < end):
+            break
+        print("Otro programa está usando APT. Esperando a que termine.", flush=True)
+        time.sleep(5)
+    print(done.stderr, end="", file=sys.stderr)
+    done.check_returncode()
 
 
 def output(*args):
@@ -107,7 +123,7 @@ def new_config(path, contents, refresh):
         raise SystemExit(f"Ya existe {path}. Revísalo antes de continuar.")
     run("sudo", "install", "-D", "-m", "0644", "/dev/stdin", path, input=contents)
     try:
-        run("sudo", *refresh)
+        refresh_lists(*refresh)
     except (subprocess.CalledProcessError, KeyboardInterrupt):
         run("sudo", "rm", "--", path)
         raise
@@ -115,7 +131,7 @@ def new_config(path, contents, refresh):
 
 def packages(args):
     update = ["apt-get", "-o", "APT::Update::Error-Mode=any", "update"]
-    run("sudo", *update)
+    refresh_lists(*update)
     if not SOURCES.exists():
         extra = extra_sources(output(*TARGETS), output(*CONFIGURED))
         if extra:
@@ -128,7 +144,7 @@ def packages(args):
             raise SystemExit("Faltan las cabeceras del kernel en uso. Actualiza el kernel y reinicia.")
         print("El kernel de la ISO ya no está en APT. Se instalarán las cabeceras actuales.")
         headers = "linux-headers-amd64"
-    install = ["apt-get", "install", headers, *PACKAGES]
+    install = ["apt-get", *WAIT, "install", headers, *PACKAGES]
     if args.virtualbox:
         install.append("dkms")
     if args.extras:
@@ -306,7 +322,7 @@ def main(argv):
         new_config(GRUB, GRUB_CONFIG, ["update-grub"])
     if args.limpiar:
         print("Revisa la lista completa de APT. Puede incluir metapaquetes de GNOME.", flush=True)
-        run("sudo", "apt-get", "remove", *REMOVE)
+        run("sudo", "apt-get", *WAIT, "remove", *REMOVE)
     if not args.solo_paquetes:
         # La copia de dconf de Bonpland debe preceder a los ajustes del tutorial.
         run("env", "BONPLAND_NO_RESTART=1", "bash", INSTALLER)

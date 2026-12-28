@@ -13,7 +13,7 @@ if (( shell < 45 )); then
 else
   sudo locale-gen es_ES.UTF-8 >/dev/null
   # shellcheck disable=SC1090
-  source <(sed -n '/^add_snip()/,/^}/p' "$here/../install.sh")
+  source <(sed -n '/^apt_get()/,/^}/p; /^add_snip()/,/^}/p' "$here/../install.sh")
   LANG=es_ES.UTF-8 add_snip
   gjs -m "$here/snip-logic.js"
   systemctl --user start pipewire wireplumber
