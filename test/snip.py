@@ -254,6 +254,8 @@ def video(what, width, height, choose, stop, frames=20):
 def stop_button(): click(*ev(f'(() => {{ const b = {snip}.recording.button, [x, y] = b.get_transformed_position(); return [x + b.width / 2, y + b.height / 2]; }})()'))
 video('record area', 600, 200, lambda: drag([(X + 100, 200), (X + 300, 300), (X + 701, 401)]), stop_button)
 time.sleep(1); point(X + 500, 600); video('record screen', MW, MH, lambda: tool('Full screen'), lambda: key(SUPER, SHIFT, ord('s')))
+dbus = lambda method, *args: call('org.freedesktop.DBus', '/org/freedesktop/DBus', f'org.freedesktop.DBus.{method}', *args)[0]
+name = GLib.Variant('(s)', ('org.gnome.Shell.Screencast',))
 if case == 'one':
     time.sleep(1); point(X + 830, 330); video('record window', *frame, lambda: (tool('Window'), click(X + 830, 330)), stop_button, 2)  # nothing moves in it
     # What is missing is said, and nothing breaks.
@@ -261,8 +263,7 @@ if case == 'one':
     service = '/usr/share/dbus-1/services/org.gnome.Shell.Screencast.service'
     def recorder(there):  # moves its service and waits for the bus: it also runs for some seconds after a recording
         kept = f'/tmp/{os.path.basename(service)}'; subprocess.run(['sudo', 'mv', *((kept, service) if there else (service, kept))], check=True)
-        dbus = lambda method, *args: call('org.freedesktop.DBus', '/org/freedesktop/DBus', f'org.freedesktop.DBus.{method}', *args)[0]
-        name = GLib.Variant('(s)', ('org.gnome.Shell.Screencast',)); call('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus.ReloadConfig')
+        call('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus.ReloadConfig')
         try: there or os.kill(dbus('GetConnectionUnixProcessID', name), 15)
         except (GLib.Error, ProcessLookupError): pass  # it had already ended
         end = time.time() + 10
@@ -279,7 +280,11 @@ ev('imports.gi.GLib.source_remove(global.R); global.B.destroy()')
 def again(on):
     ev(f"Main.extensionManager.{'enable' if on else 'disable'}Extension('bonpland@eyverop')"); time.sleep(1)
     if on: ev("global.SNIP = Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts[0]")
-point(X + 500, 600); open_bar(); tool('Record'); drag([(X + 100, 200), (X + 300, 300), (X + 700, 400)]); until('recording again', f'!!{snip}.recording?.button', 25); time.sleep(1)
+# And the recorder that is leaving, which has the name and does not answer: here this test takes its place for a moment.
+end = time.time() + 15
+while dbus('NameHasOwner', name) and time.time() < end: time.sleep(0.1)
+check('the recorder leaves by itself', dbus('RequestName', GLib.Variant('(su)', (*name.unpack(), 4))) == 1)
+point(X + 500, 600); open_bar(); tool('Record'); drag([(X + 100, 200), (X + 300, 300), (X + 700, 400)]); time.sleep(0.6); dbus('ReleaseName', name); until('recording again', f'!!{snip}.recording?.button', 25); time.sleep(1)
 again(False)
 left = ev("(() => { const left = []; const walk = a => { if (/^bonpland-snip/.test(a.style_class ?? '')) left.push(a.style_class); a.get_children().forEach(walk); }; walk(global.stage); return left.join(' '); })()")
 check('turned off while it records, nothing stays', left == '', left); again(True)

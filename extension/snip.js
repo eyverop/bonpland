@@ -141,9 +141,9 @@ export class Snip {
   async record(rect) {
     const [x, y, width, height] = [rect.x, rect.y, rect.width - rect.width % 2, rect.height - rect.height % 2].map(Math.floor); // video needs even sizes
     this.recording = {};
-    try {
+    try { // up to 3 s: the service leaves two seconds after a recording, and while it does it has the name but does not answer
       const [ok, file] = await this._recorder('ScreencastArea', new GLib.Variant('(iiiisa{sv})', [x, y, width, height,
-        GLib.build_filenamev([system('Screencasts'), system('Screencast From %d %t')]), {'draw-cursor': new GLib.Variant('b', true)}]));
+        GLib.build_filenamev([system('Screencasts'), system('Screencast From %d %t')]), {'draw-cursor': new GLib.Variant('b', true)}]), 15);
       if (!ok) throw new Error('It did not start');
       if (!this._monitors) return this._recorder('StopScreencast'); // disabled meanwhile
       this.recording.file = file;
@@ -154,9 +154,15 @@ export class Snip {
     }
   }
 
-  async _recorder(method, parameters = null) {
-    // Without a limit of time: a recording that starts after it would have nobody to stop it.
-    return (await Gio.DBus.session.call(...recorder, method, parameters, null, Gio.DBusCallFlags.NONE, GLib.MAXINT32, null)).deepUnpack();
+  async _recorder(method, parameters = null, tries = 1) {
+    try {
+      // Without a limit of time: a recording that starts after it would have nobody to stop it.
+      return (await Gio.DBus.session.call(...recorder, method, parameters, null, Gio.DBusCallFlags.NONE, GLib.MAXINT32, null)).deepUnpack();
+    } catch (error) {
+      if (tries <= 1 || !['NO_REPLY', 'UNKNOWN_METHOD', 'UNKNOWN_OBJECT'].some(code => error.matches?.(Gio.DBusError, Gio.DBusError[code]))) throw error;
+    }
+    await new Promise(done => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => { done(); return GLib.SOURCE_REMOVE; }));
+    return this._recorder(method, parameters, tries - 1);
   }
 
   _showRecording({x, y, width, height}) {
