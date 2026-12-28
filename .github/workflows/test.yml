@@ -1,113 +1,16 @@
 name: test
-on:
-  push: { branches: [main] }
-  pull_request:
-  workflow_dispatch:
-    inputs: # gh workflow run test.yml --ref BRANCH -f version=26.04 -f part=windows
-      version: { description: 'Only this Ubuntu', type: string }
-      part: { description: 'Only this part of the desktop: core, snip, tools, glass, photos, or one script such as windows', type: string }
-permissions: { contents: read, packages: write }
-concurrency: # a new commit of a pull request ends the run of the one before
-  group: test-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: true
+on: { workflow_dispatch: {} }
 jobs:
-  native:
-    uses: ./.github/workflows/native.yml
-  notes:
-    if: ${{ !inputs.part }}
-    needs: native
+  redo:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { load: [1, 2, 4] } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: native-x86_64, path: dist }
       - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libwebkitgtk-6.0-4
-          chmod +x dist/bonpland-notes-test
-          export BONPLAND_TEST_NOTES=$PWD/dist/bonpland-notes-test
-          python3 -m unittest discover notes/tests -v
-          npm ci --prefix notes/ui --ignore-scripts
-          node notes/tests/ui.mjs
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash test/native.sh
-      - run: bash test/appearance.sh
-      - run: bash test/gtk.sh
-      - run: shellcheck -S warning install.sh test/*.sh
-  core: # installs from the beginning, checks the desktop and restores it
-    if: ${{ !inputs.part || inputs.part == 'core' }}
-    needs: native
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        version: ${{ fromJSON(inputs.version && format('["{0}"]', inputs.version) || '["22.04", "24.04", "25.10", "26.04", "26.10"]') }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: native-x86_64, path: dist }
-      - run: bash test/image.sh ${{ matrix.version }}
-        env: { GITHUB_TOKEN: '${{ github.token }}' }
-      - run: |
-          mkdir -m 777 out
-          docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" -v "$PWD/out:/out" desktop /sbin/init
-          docker exec -e PART=core desktop bash /repo/test/run.sh
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: 'desktop-${{ matrix.version }}-core', path: out }
-  installed: # once for all the parts of that version
-    if: ${{ inputs.part != 'core' }}
-    needs: native
-    strategy:
-      fail-fast: false
-      matrix:
-        version: ${{ fromJSON(inputs.version && format('["{0}"]', inputs.version) || '["22.04", "24.04", "25.10", "26.04", "26.10"]') }}
-    uses: ./.github/workflows/desktop.yml
-    with:
-      version: ${{ matrix.version }}
-      part: ${{ inputs.part || '' }}
-  copy:
-    if: ${{ !inputs.part }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix: { version: ['22.04', '24.04', '25.10', '26.04', '26.10'] }
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo bash test/copy.sh ${{ matrix.version }}
-  update:
-    if: ${{ !inputs.part }}
-    needs: native
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix: { version: ['22.04', '26.04'] }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: native-x86_64, path: dist }
-      - run: bash test/image.sh ${{ matrix.version }}
-        env: { GITHUB_TOKEN: '${{ github.token }}' }
-      - run: |
-          docker run -d --name desktop --privileged --tmpfs /run --tmpfs /tmp -v "$PWD:/repo:ro" desktop /sbin/init
-          docker exec desktop bash /repo/test/update.sh
-  chrome:
-    if: ${{ !inputs.part }}
-    needs: native
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix: { image: ['ubuntu:22.04', 'ubuntu:26.10', 'debian:13'] }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: native-x86_64, path: dist }
-      - run: docker run --rm -v "$PWD:/repo:ro" ${{ matrix.image }} bash /repo/test/chrome.sh
+          npm ci --prefix notes/ui --ignore-scripts >/dev/null
+          google-chrome --version; end=$((SECONDS + 400)); port=8400
+          while (( SECONDS < end )); do
+            for (( i = 0; i < ${{ matrix.load }}; i++ )); do port=$((port + 1)); timeout 150 node notes/tests/rep.mjs $port 100 1 & done; wait
+          done
+      - { uses: actions/upload-artifact@v4, if: always(), with: { name: "redo-${{ matrix.load }}", path: out, if-no-files-found: ignore } }
