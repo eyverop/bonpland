@@ -124,6 +124,8 @@ main() {
   patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js 's/^function init() {}/function init() { return new CompizMagicLampEffectExtension(); }/; s/\(dashIcon = .*y: \)\(monitor.*\), width: 0, height: 0}/\1transformed_position[1], width: 0, height: \2 - transformed_position[1]}/'
   patch_extension compiz-alike-magic-lamp-effect@hermes83.github.com extension.js '/this.icon.y = .*iconMonitor.height/{N;s/.*/if (this.icon.y + this.icon.height < this.iconMonitor.height - 1) this.icon.height = this.iconMonitor.height - this.icon.y - this.icon.height \/ 2;/}' # Ubuntu Dock gives the whole icon
   add_extension CoverflowAltTab@palatis.blogspot.com dsheeler/CoverflowAltTab
+  # Without animations it closes at once, in the middle of its own function, which goes on with what is no longer there.
+  patch_extension CoverflowAltTab@palatis.blogspot.com switcher.js 's/^ \{16\}for (let preview of this\._allPreviews) {$/                if (this.isDestroyed()) return;\n&/'
   add_extension kiwi@kemma            # clock on the right
   add_extension kiwimenu@kemma        # system menu on the left
   add_extension global-menu@unmade.space # menus of the application next to it
