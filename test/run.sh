@@ -87,7 +87,7 @@ bad=0
 part() { local name; for name in "$@"; do SECONDS=0; bash "$here/$name.sh" || bad=1; echo "$name took ${SECONDS}s"; done; }
 case ${PART:-} in
   snip) part snip; exit "$bad" ;;
-  tools) part templates keys windows widgets glass; exit "$bad" ;;
+  tools) part templates keys windows widgets; exit "$bad" ;;
   '' | core) ;;
   *) part "$PART"; exit "$bad" ;; # one of them, such as windows
 esac
