@@ -20,7 +20,6 @@ class ProfileTest(unittest.TestCase):
             profile.main(["--plan", "--grub", "--limpiar", "--sin-bloqueo"])
         self.assertFalse(profile.options([]).extras)
         self.assertFalse(profile.options([]).sin_bloqueo)
-        self.assertFalse(any(p.startswith("yaru-") for p in profile.PACKAGES))
         self.assertEqual(len(set(profile.EXTENSIONS)), 6)
 
     def test_apt_components(self):

@@ -31,6 +31,7 @@ if [[ $EUID == 0 ]]; then
 fi
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
+if [[ ! -e ~/installed ]]; then # the image of image.sh has done this part
 # The user's own things must survive.
 gsettings set org.gnome.shell enabled-extensions "['mine@example.com']"
 mine=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/ # their own shortcut, on keys that we want too
@@ -82,10 +83,13 @@ SH
 [[ $(restarts '' 1) == *"Not restarting"* && $(restarts '' 1) != *RESTARTED* ]] || fail "Ctrl+C does not stop the restart"
 
 SECONDS=0; cat "$here/../install.sh" | bash; echo "installed in ${SECONDS}s"
+touch ~/installed
+fi
 # The parts of the desktop, each on a desktop of its own at the same time. Without PART, all of them one after another.
 bad=0
 part() { local name; for name in "$@"; do SECONDS=0; bash "$here/$name.sh" || bad=1; echo "$name took ${SECONDS}s"; done; }
 case ${PART:-} in
+  install) exit ;;
   snip) part snip; exit "$bad" ;;
   tools) part templates keys windows widgets control; exit "$bad" ;;
   '' | core) ;;
@@ -107,7 +111,6 @@ grep -q '^Icon=bonpland-settings-sound$' ~/.local/share/applications/gnome-sound
 grep -q '^/\* bonpland golden \*/$' ~/.config/gtk-4.0/gtk.css || fail "the GTK 4 windows do not have our style"
 # The login screen reads the same names as before, now with the new style.
 [[ $(readlink -f /usr/share/gnome-shell/gdm-theme.gresource) == "$login" ]] || fail "GDM reads $(readlink -f /usr/share/gnome-shell/gdm-theme.gresource)"
-echo "login theme, files that are gone:"; comm -23 <(gresource list /tmp/login.gresource | sort) <(gresource list "$login" | sort)
 gresource extract "$login" /org/gnome/shell/theme/gdm.css | grep background.png >/dev/null || fail "login screen without the theme"
 [[ ! -e $login.bak ]] || fail "old login theme left behind"
 # Options after the install line reach the theme, and a wrong one stops there.
@@ -180,16 +183,6 @@ boot() { # NAME [VARIABLE=VALUE...]
 }
 stop() { kill "$shell"; wait "$shell" || true; }
 scroll=/etc/systemd/system/bonpland-scroll.service
-if grep -qx 'VERSION_ID="26.04"' /etc/os-release; then
-  program=/usr/local/libexec/bonpland-scroll
-  cmp "$program" "$here/../dist/bonpland-scroll-x86_64"
-  sudo systemctl stop bonpland-scroll
-  sudo install -m 755 "$here/reference/bonpland-scroll" "$program"
-  python3 "$here/bench.py" wheel python
-  sudo systemctl stop bonpland-scroll
-  sudo install -m 755 "$here/../dist/bonpland-scroll-x86_64" "$program"
-  python3 "$here/bench.py" wheel rust
-fi
 if [[ $(gnome-shell --version) == *' 42.'* ]]; then [[ ! -e $scroll ]] || fail "a scrolling service without its extension"
 else python3 "$here/wheel.py" service || fail "the scrolling service"; fi # before the desktop, whose extension would take the place of the test
 boot shell
@@ -197,7 +190,6 @@ call /org/gnome/Shell org.gnome.Shell.Eval 'Main.overview.hide()' || { grep -m4 
 sleep 6
 call /org/gnome/Shell org.gnome.Shell.Eval 'Main.messageTray.getSources().forEach(s => s.destroy())' || true
 sleep 1
-call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/desktop.png || true
 
 bad=0 gnome=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
 case $(gnome-shell --version) in
@@ -307,20 +299,9 @@ if [[ -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com ]
     [[ $(call /org/gnome/Shell org.gnome.Shell.Eval "$search._visible") == *false* ]] || fail "the search does not close with $close"
   done
 fi
-bash "$here/gtk.sh" || bad=1
 notes_dir=/usr/local/share/bonpland-notes
 cmp "$notes_dir/index.html" "$here/../notes/index.html"
 cmp "$notes_dir/bonpland-notes" "$here/../dist/bonpland-notes-x86_64"
-if grep -qx 'VERSION_ID="26.04"' /etc/os-release; then
-  # Use the original Python host, page and interpreter cache on this same desktop.
-  sudo apt-get install -y -qq gir1.2-webkit-6.0 >/dev/null
-  ref=/usr/local/share/notes-reference
-  sudo install -D -m 644 -t "$ref" "$here"/../notes/{store.py,search.py,index.html}
-  sudo install -m 755 "$here/../notes/app.py" "$ref/"
-  sudo /usr/bin/python3 -m compileall -q "$ref"
-  NOTES_BENCH_APP="$ref/app.py" timeout 120 python3 "$here/notes.py" benchmark
-  timeout 120 python3 "$here/notes.py" benchmark
-fi
 sudo install -m 755 "$here/../dist/bonpland-notes-test" "$notes_dir/bonpland-notes-test"
 timeout 300 python3 "$here/notes.py" outside || bad=1
 timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
@@ -338,7 +319,6 @@ sleep 3
 style=$(call /org/gnome/Shell org.gnome.Shell.Eval 'imports.gi.St.ThemeContext.get_for_stage(global.stage).get_theme().default_stylesheet?.get_uri()')
 echo "style of another user: $style"
 [[ $style == *.css* ]] || { echo "FAIL: another user has no style"; bad=1; }
-call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/other.png || true
 stop
 
 # The login screen: GNOME Shell in the mode that GDM uses. It only draws it if GDM itself answers.

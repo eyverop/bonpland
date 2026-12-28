@@ -11,7 +11,7 @@ else systemctl --user import-environment XDG_CURRENT_DESKTOP WAYLAND_DISPLAY GDK
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu # its dock, in 26.10
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/glass.log 2>&1 & pid=$!
 bad=0
-timeout "${GLASS_TIME:-700}" python3 "$here/glass.py" "$@" || bad=1
+timeout 400 python3 "$here/glass.py" || bad=1
 kill "$pid"; wait "$pid" || true
 if grep -A12 -E 'JS ERROR|bonpland:' /out/glass.log | head -60; then bad=1; fi
 (( bad == 0 )) || { echo "FAIL: Liquid Glass, see above" >&2; exit 1; }

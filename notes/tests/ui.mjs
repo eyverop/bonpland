@@ -299,12 +299,6 @@ try {
     await wait(300);
     assert.ok(await page.$eval(".palette-tools", (menu) => menu.getBoundingClientRect().top >= 0 && menu.scrollHeight <= menu.clientHeight + 1));
     await shot("brushes-menu-small");
-    await page.evaluate(() => window.__notes.event("dark", true));
-    await wait(300);
-    await shot("brushes-menu-small-dark");
-    await page.setViewport({ width: 1280, height: 800 });
-    await wait(300);
-    await shot("brushes-menu-dark");
   });
   assert.deepEqual(errors, []);
 } catch (error) {

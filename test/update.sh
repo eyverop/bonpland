@@ -21,7 +21,7 @@ mkdir ~/fast; printf '#!/bin/bash\n: > "${@: -1}"\n' > ~/fast/sassc; chmod +x ~/
 
 if nothing=$(bash "$here/../install.sh" --update 2>&1); then fail "it updates what was never installed"; fi
 [[ $nothing == *"run the install line first"* ]] || fail "$nothing"
-SECONDS=0; curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/25690e0/install.sh | bash; echo "old version installed in ${SECONDS}s"
+SECONDS=0; curl -fsSL --retry 5 --retry-all-errors https://raw.githubusercontent.com/eyverop/bonpland/25690e0/install.sh | bash; echo "old version installed in ${SECONDS}s"
 
 # Seed the published Python database format before updating. Preserve the draft and attachment too.
 python3 - "$here/../notes" <<'PY'

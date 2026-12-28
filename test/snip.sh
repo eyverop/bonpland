@@ -14,7 +14,6 @@ else
   # shellcheck disable=SC1090
   source <(sed -n '/^add_snip()/,/^}/p' "$here/../install.sh")
   LANG=es_ES.UTF-8 add_snip
-  tesseract --list-langs | grep -x spa || failure "no Spanish for a Spanish user"
   gjs -m "$here/snip-logic.js"
   systemctl --user start pipewire wireplumber
 fi

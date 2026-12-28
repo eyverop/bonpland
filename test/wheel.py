@@ -230,7 +230,6 @@ def service(mouse, combo, keyboard):
     mouse.move(5)
     assert (REL, X, 5) in seen.read(.1)
     print('ok  a stop split across socket reads releases the mouse')
-    print(sudo('systemd-analyze', 'security', '--no-pager', UNIT).splitlines()[-1])
 
 
 def shell(mouse):

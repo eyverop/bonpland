@@ -29,7 +29,6 @@ fallocate -l 4G /filler
 rm /filler
 SECONDS=0; copy_system; echo "copied in ${SECONDS}s"
 [[ -z $failed ]] || { lsblk -f; cat /proc/self/mounts; fail "no copy"; }
-! grep "not mounted" /tmp/work/log || echo "it needed a second try"
 timeshift --list --scripted
 name=$(ls /timeshift/snapshots)
 [[ -e /timeshift/snapshots/$name/localhost/usr/bin/sudo ]] || fail "the copy is empty"

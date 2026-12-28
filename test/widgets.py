@@ -50,7 +50,7 @@ until('GNOME Shell starts', '!Main.layoutManager._startingUp && !!Main.extension
 ev('Main.overview.hide()'); time.sleep(2)
 ev("""const C = imports.gi.Clutter; const seat = (C.get_default_backend ? C.get_default_backend() : global.stage.get_context().get_backend()).get_default_seat();
   global.P = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE)""")
-ev("""globalThis.W = () => Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts.at(-1);
+ev("""globalThis.W = () => Main.extensionManager.lookup('bonpland@eyverop').stateObj._parts.find(p => p.constructor.name === 'Widgets');
   globalThis.named = (actor, name) => actor.get_name()?.startsWith(name) ? [actor, ...actor.get_children().flatMap(c => named(c, name))] : actor.get_children().flatMap(c => named(c, name));
   globalThis.texts = actor => [...(actor.text ? [actor.text] : []), ...actor.get_children().flatMap(texts)];
   globalThis.card = name => named(global.stage, 'bonpland-widget-' + name)[0];
@@ -112,10 +112,10 @@ check('not in the overview', ev("!card('calendar').mapped"))
 ev("Main.overview.hide()"); time.sleep(2)
 
 extension = "Main.extensionManager.lookup('bonpland@eyverop').stateObj"
-ev(f'globalThis.PART = W(); {extension}._parts.at(-1).disable()'); time.sleep(1)
+ev(f'globalThis.PART = W(); PART.disable()'); time.sleep(1)
 left = ev("[named(global.stage, 'bonpland-widget').length, global.window_group.get_children().filter(a => a.style_class === 'bonpland-widgets').length, PART._clock, PART._switch]")
 check('disable() leaves nothing', left == [0, 0, None, None], left)
-ev(f'{extension}._parts.at(-1).enable()')
+ev('PART.enable()')
 until('enable() brings them back, without the removed one', "!!card('calendar') && !card('clock')")
 ev('W()._switch.toggle()'); until('the switch removes them all', "!card('calendar')")
 ev('W()._switch.toggle()'); until('and brings every one back', "!!card('calendar') && !!card('clock')")

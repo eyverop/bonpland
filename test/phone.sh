@@ -122,12 +122,6 @@ notify-send -a Tester 'Update ready' 'from the computer' # as applications do: o
 told() { grep -q 'Update ready' /out/phone-told.log; }
 until_true 10 told || problem "a notification of the computer does not arrive"
 
-ask 'Main.messageTray.getSources().forEach(s => s.destroy()); (Main.panel.statusArea.quickSettings ?? Main.panel.statusArea.aggregateMenu).menu.open(false)' >/dev/null || true
-sleep 2; shot menu
-ask "(() => { const walk = a => { if (a.title === 'GSConnect' && a.menu) a.menu.open(false); a.get_children().forEach(walk); }; walk(Main.uiGroup); })()" >/dev/null || true
-sleep 2; shot devices
-ask '(Main.panel.statusArea.quickSettings ?? Main.panel.statusArea.aggregateMenu).menu.close(false)' >/dev/null || true
-
 if dpkg -s python3-nautilus >/dev/null 2>&1; then # "Send to" in Files, which must stay open
   WAYLAND_DISPLAY=wayland-0 nautilus --new-window /tmp >/out/phone-files.log 2>&1 &
   sleep 8; pgrep -u "$EUID" -x nautilus >/dev/null || problem "Files closes with GSConnect: $(tail -5 /out/phone-files.log)"
