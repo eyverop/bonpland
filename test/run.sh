@@ -131,6 +131,10 @@ for f in ~/.themes/MacTahoe-{Light/gnome-shell,Dark-solid/gtk-3.0,Light-solid/gt
   [[ -e $f ]] || fail "$f missing"
 done
 cmp ~/.config/gtk-4.0/windows-assets/titlebutton-close.png ~/.themes/MacTahoe-Dark/gtk-4.0/windows-assets/titlebutton-close.png || fail "GTK 4 has the window buttons of another variant"
+for tag in filename:day filename-dark:night; do
+  path=$(xmllint --xpath "string(//wallpaper/${tag%:*})" ~/.local/share/gnome-background-properties/MacTahoe.xml)
+  [[ $path == "$HOME/.local/share/backgrounds/MacTahoe/MacTahoe-${tag#*:}.jpeg" && -s $path ]] || fail "MacTahoe wallpaper: $tag $path"
+done
 [[ $(gsettings get org.gnome.desktop.background picture-uri-dark) == *bonpland-dark.jpg* ]] || fail "wallpaper: $(gsettings get org.gnome.desktop.background picture-uri-dark)"
 [[ $(gsettings get org.gnome.shell favorite-apps | tr ',' '\n' | wc -l) == 9 ]] || fail "dock: $(gsettings get org.gnome.shell favorite-apps)"
 [[ $(fc-list : family style | grep -cE '^SF (Pro Display|Mono)') == 6 ]] || fail "fonts: $(fc-list : family style | grep '^SF')"
@@ -193,12 +197,15 @@ sleep 1
 
 bad=0 gnome=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
 case $(gnome-shell --version) in
-  *' 42.'*) want=9 ;; # no clock on the right, menus or own extension
-  *' 46.'*) want=14 ;; # no application menu
-  *' 51.'*) want=13 ;; # no Search Light or Dash2Dock yet
-  *) want=15 ;;
+  *' 42.'*) want=13 ;; # no clock on the right, menus or own extension
+  *' 46.'*) want=18 ;; # no application menu
+  *' 51.'*) want=17 ;; # no Search Light or Dash2Dock yet
+  *) want=19 ;;
 esac
 (( $(ls ~/.local/share/gnome-shell/extensions | wc -l) == want )) || fail "expected $want extensions: $(ls ~/.local/share/gnome-shell/extensions)"
+for uuid in gnome-ui-tune@itstime.tech space-bar@luchrioh Vitals@CoreCoding.com compiz-windows-effect@hermes83.github.com; do
+  [[ -f ~/.local/share/gnome-shell/extensions/$uuid/metadata.json ]] || fail "missing extension: $uuid"
+done
 for dir in ~/.local/share/gnome-shell/extensions/*/; do
   uuid=$(basename "$dir"); state=$(call /org/gnome/Shell org.gnome.Shell.Eval "Main.extensionManager.lookup('$uuid')?.state")
   if [[ $uuid == bonpland-lock@eyverop ]]; then
@@ -356,6 +363,7 @@ cmp /tmp/login.gresource "$login" || fail "login screen not restored"
 [[ $(gsettings get org.gnome.desktop.interface gtk-theme) != *MacTahoe* ]] || fail "theme not restored"
 own='user_pref("general.autoScroll", false);'
 [[ $(<~/.mozilla/firefox/abc.default/prefs.js) == "$own" && $(<~/.mozilla/firefox/abc.default/user.js) == 'user_pref("mine", 1);' && -d ~/.mozilla/firefox/abc.default/chrome && -z $(ls -A ~/.mozilla/firefox/abc.default/chrome) ]] || fail "Firefox not restored"
+[[ ! -f ~/.local/share/applications/org.gnome.Calculator.desktop && ! -e ~/.local/share/bonpland/calculator ]] || fail "Calculator launcher not restored"
 [[ ! -e ~/.config/gtk-4.0/gtk.css ]] || fail "GTK 4 not restored"
 [[ ! -e ~/.local/share/applications/gnome-sound-panel.desktop && -z $(ls ~/.local/share/icons/hicolor/128x128/apps/bonpland-settings-* 2>/dev/null) ]] || fail "the icons of Settings are still there"
 [[ ! -e ~/.local/share/backgrounds/bonpland && ! -e ~/.local/share/gnome-background-properties/bonpland.xml ]] || fail "our wallpaper is still there"

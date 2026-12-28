@@ -220,9 +220,35 @@ for dark in (False, True):
     wall('red', 0xd01818); put(liquid_glass=False); red = low_left(Picture(f'sidebar-{tone}-off'), 'nautilus'); wall('blue', 0x1830d0); blue = low_left(Picture(f'sidebar-{tone}-off-blue'), 'nautilus')
     check(f'{tone}: without Liquid Glass the sidebar is solid', far(red, blue) < 3, [red, blue]); put(liquid_glass=True)
     subprocess.run(['nautilus', '-q'], stderr=subprocess.DEVNULL); time.sleep(1.5)
-    calculator = program('calculator', ['gnome-calculator']); wall('red', 0xd01818); red = Picture(f'solid-{tone}-red'); X, Y, W, H = frame('calculator')
-    wall('blue', 0x1830d0); blue = Picture(f'solid-{tone}-blue'); inside = (X + 24, Y + 24, W - 48, H - 48)
-    check(f'{tone}: a window without a sidebar is solid', difference(red, blue, inside) < 1, f'{difference(red, blue, inside):.2f}'); calculator.kill(); time.sleep(1)
+    for app in ('calculator', 'calendar'):
+        # Use the installed launcher without a resize: measure the actual first window.
+        if app == 'calculator':
+            cmd = ['gio', 'launch', str(Path.home() / '.local/share/applications/org.gnome.Calculator.desktop')]
+        else:
+            cmd = ['gnome-calendar']
+        subprocess.Popen(cmd)
+        if not until(f'{app} opens', f'!!{window(app)}', 40): continue
+        point(1900, 1000)
+        wall('red', 0xd01818)
+        X, Y, W, H = frame(app)
+        if app == 'calculator':
+            check('the basic calculator is compact', W <= 360 and H < 600, [W, H])
+        inside = (X + 24, Y + 24, W - 48, H - 48, 4)
+        red = Picture(f'{app}-{tone}-red')
+        wall('blue', 0x1830d0); blue = Picture(f'{app}-{tone}-blue')
+        clear = difference(red, blue, inside)
+        check(f'{tone}: the wallpaper shows through {app}', clear > 3, round(clear, 2))
+        put(glass_style='tinted')
+        tinted = difference(blue, Picture(f'{app}-{tone}-tinted'), inside)
+        check(f'{tone}: tint changes {app}', tinted > 1, round(tinted, 2))
+        put(liquid_glass=False)
+        blue = Picture(f'{app}-{tone}-off-blue')
+        wall('red', 0xd01818); red = Picture(f'{app}-{tone}-off-red')
+        solid = difference(red, blue, inside)
+        check(f'{tone}: without glass {app} is solid', solid < 1, round(solid, 2))
+        put(liquid_glass=True, glass_style='clear')
+        ev(f'{window(app)}.delete(global.get_current_time())')
+        until(f'{app} closes', f'!{window(app)}')
 listed = "(() => { const s = imports.gi.Gio.SettingsSchemaSource.new_from_directory(Main.extensionManager.lookup('blur-my-shell@aunetx').dir.get_child('schemas').get_path(), null, false); return new imports.gi.Gio.Settings({settings_schema: s.lookup('org.gnome.shell.extensions.blur-my-shell.applications', false)}).get_strv('whitelist'); })()"
 check('an application that was not in the list is now', any('alculator' in name for name in ev(listed)), ev(listed))
 for name, value in before.items(): background[name] = value

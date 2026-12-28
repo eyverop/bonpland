@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Some releases request a minimum height of 616 px, even in basic mode. Use the
+# template from the installed package, including after a package upgrade.
+set -eu
+app=/usr/bin/gnome-calculator
+resource=/org/gnome/calculator/math-window.ui
+dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/bonpland-calc.XXXXXXXX") || exec "$app" "$@"
+trap 'rm -f "$dir/math-window.ui"; rmdir "$dir"' EXIT
+if gresource extract "$app" "$resource" > "$dir/math-window.ui" 2>/dev/null &&
+   grep -qE 'name="height[-_]request">616<' "$dir/math-window.ui"; then
+  sed -i -E 's/(name="height[-_]request">)616</\1440</' "$dir/math-window.ui"
+  export G_RESOURCE_OVERLAYS="$resource=$dir/math-window.ui${G_RESOURCE_OVERLAYS:+:$G_RESOURCE_OVERLAYS}"
+fi
+"$app" "$@"

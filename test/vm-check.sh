@@ -20,7 +20,7 @@ check test -s "$HOME/.config/gtk-4.0/gtk.css"
 check systemctl --user is-active bonpland-style.service
 gnome-extensions list --active | sort > /tmp/active
 cat /tmp/active
-check test "$(wc -l < "$HOME/.local/share/bonpland/last/extensions")" -eq 15
+check test "$(wc -l < "$HOME/.local/share/bonpland/last/extensions")" -eq 19
 while read -r ext; do
   if [[ $ext == bonpland-lock@eyverop ]]; then
     check key org.gnome.shell enabled-extensions "$ext"
@@ -29,6 +29,9 @@ while read -r ext; do
     check grep -Fx "$ext" /tmp/active
   fi
 done < "$HOME/.local/share/bonpland/last/extensions"
+for uuid in gnome-ui-tune@itstime.tech space-bar@luchrioh Vitals@CoreCoding.com compiz-windows-effect@hermes83.github.com; do
+  check grep -Fx "$uuid" /tmp/active
+done
 check sudo apt-get check
 for app in vlc google-chrome-stable gnome-terminal; do check command -v "$app"; done
 for mime in image/png image/jpeg image/webp image/bmp image/tiff image/gif; do gio mime "$mime" | head -1; done >/tmp/viewers-after

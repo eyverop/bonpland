@@ -106,7 +106,11 @@ On 64-bit PCs (amd64), bonpland installs Google Chrome from Google's signed repo
 
 ### Liquid Glass and icons
 
-On GNOME 46 and later, open *Settings > Appearance* to turn Liquid Glass on or off for the dock, menus and widgets. Choose *Clear* or *Tinted* and adjust the blur (30 by default). Under *Icons and Widgets*, choose *Tinted* to pick a colour or follow the system accent. Ubuntu 22.04 keeps its current look.
+On GNOME 46 and later, open *Settings > Appearance* to turn Liquid Glass on or off for windows, the dock, menus and widgets. Choose *Clear* or *Tinted* and adjust the blur (30 by default). Under *Icons and Widgets*, choose *Tinted* to pick a colour or follow the system accent. Ubuntu 22.04 keeps its current look.
+
+In *Appearance*, choose **MacTahoe** for the paired day and night wallpapers. The default is Golden Gate. Calendar, Calculator and other GTK 4 windows follow the glass settings while open. Files keeps the file list opaque and uses glass in the sidebar. Applications that draw their own backgrounds may stay opaque. The Calculator launcher uses a compact basic window unless you already saved a size or a custom launcher.
+
+The installer also enables [GNOME 4x UI Improvements](https://extensions.gnome.org/extension/4158/gnome-40-ui-improvements/), [Space Bar](https://extensions.gnome.org/extension/5090/space-bar/), [Vitals](https://extensions.gnome.org/extension/1460/vitals/) and [Compiz windows effect](https://extensions.gnome.org/extension/3210/compiz-windows-effect/) on supported versions. Scroll over the workspace numbers to switch desktops.
 
 <p align="center">
   <img src="./.github/shots/glass.gif" alt="Liquid Glass off and on in Settings, and the icons of the dock changing colour" width="900">

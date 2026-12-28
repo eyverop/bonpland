@@ -1,10 +1,17 @@
-/* Sidebars of glass: the wallpaper shows through them, blurred by Blur my Shell, and the content stays solid.
-   Only added where that extension can do it, see add_window_style in install.sh. CSS cannot cut a hole in a window, so
-   the window itself is the glass and what is not a sidebar is painted over it. A window that none of this knows is glass
-   as a whole, as readable as a sidebar. The other half is in extension/liquid.js. */
+/* Sidebars of glass and translucent window backgrounds. Blur my Shell supplies
+   the wallpaper, tint and opaque fallback. Keep controls, documents and images
+   at their original opacity. */
 window.csd.background:not(.messagedialog):not(.chromium) { background-color: alpha(@bp_sidebar, 0.5); }
 window.csd > box, window.csd > grid, window.csd > paned, window.csd > stack, window.csd > overlay, window.csd > scrolledwindow, window.csd > notebook,
-window.csd > headerbar:not(#a):not(#b), dialog-host > widget > box, dialog-host > widget > widget > box, dialog-host toolbarview, dialog-host navigation-view { background-color: @bp_window; }
+window.csd > headerbar:not(#a):not(#b), dialog-host > widget > box, dialog-host > widget > widget > box,
+dialog-host toolbarview, dialog-host navigation-view { background-color: transparent; }
+window.csd.background:not(.nautilus-window) .content-pane,
+window.csd.background:not(.nautilus-window) .content-pane:backdrop { background-color: alpha(@bp_window, 0.28); }
+window.nautilus-window .content-pane, window.nautilus-window .content-pane:backdrop,
+window.csd.messagedialog, window.csd.background.fullscreen { background-color: @bp_window; }
+window.csd.background .display-container, window.csd.background .boxed-list > row:not(:selected):not(:hover) { background-color: alpha(@bp_group, 0.68); }
+window.csd.background monthview, window.csd.background monthcell:not(.today):not(:hover):not(:selected),
+window.csd.background weekview, window.csd.background weekheader { background-color: transparent; }
 window.csd.chromium > headerbar.titlebar:not(#a):not(#b) { background-color: @bp_tabs; }
 .sidebar-pane toolbarview, .sidebar-pane navigation-view, dialog toolbarview, dialog navigation-view { background-color: transparent; }
 window.background .sidebar-pane.sidebar-pane:dir(ltr), window.background .sidebar-pane.sidebar-pane:dir(rtl),

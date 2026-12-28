@@ -106,7 +106,11 @@ curl -fsSL https://raw.githubusercontent.com/eyverop/bonpland/main/install.sh | 
 
 ### 液态玻璃与图标
 
-从 GNOME 46 起，你可以在“设置 > 外观”中为程序坞、菜单和小组件开启或关闭液态玻璃。选择“透明”或“色调”，再调整模糊程度（默认为 30）。在“图标与小组件”中选择“色调”，就能指定颜色或跟随系统强调色。Ubuntu 22.04 保留原有外观。
+从 GNOME 46 起，你可以在“设置 > 外观”中为窗口、程序坞、菜单和小组件开启或关闭液态玻璃。选择“透明”或“色调”，再调整模糊程度（默认为 30）。在“图标与小组件”中选择“色调”，就能指定颜色或跟随系统强调色。Ubuntu 22.04 保留原有外观。
+
+在“外观”中选择 **MacTahoe**，即可随浅色或深色模式切换日间和夜间壁纸。默认壁纸是 Golden Gate。日历、计算器和其他 GTK 4 窗口会立即响应玻璃效果设置。“文件”的侧边栏使用玻璃效果，文件列表仍然不透明。自行绘制背景的应用可能保持不透明。如果你没有保存过窗口大小或自定义启动器，计算器会以紧凑的基本模式打开。
+
+安装程序还会在兼容的版本上启用 [GNOME 4x UI Improvements](https://extensions.gnome.org/extension/4158/gnome-40-ui-improvements/)、[Space Bar](https://extensions.gnome.org/extension/5090/space-bar/)、[Vitals](https://extensions.gnome.org/extension/1460/vitals/) 和 [Compiz windows effect](https://extensions.gnome.org/extension/3210/compiz-windows-effect/)。在工作区编号上滚动鼠标滚轮即可切换桌面。
 
 <p align="center">
   <img src="./.github/shots/glass.gif" alt="在“设置”中关闭和开启液态玻璃，程序坞图标随之变色" width="900">

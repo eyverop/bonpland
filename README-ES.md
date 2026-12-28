@@ -106,7 +106,11 @@ En PC de 64 bits (amd64), bonpland instala Google Chrome desde el repositorio fi
 
 ### Liquid Glass e iconos
 
-Desde GNOME 46, en *Configuración > Apariencia* puedes activar o desactivar Liquid Glass para el dock, los menús y los widgets. Elige *Transparente* o *Tintado* y ajusta el desenfoque (30 por defecto). En *Iconos y widgets*, elige *Tintado* para escoger un color o usar el de acento del sistema. Ubuntu 22.04 conserva su aspecto actual.
+Desde GNOME 46, en *Configuración > Apariencia* puedes activar o desactivar Liquid Glass para las ventanas, el dock, los menús y los widgets. Elige *Transparente* o *Tintado* y ajusta el desenfoque (30 por defecto). En *Iconos y widgets*, elige *Tintado* para escoger un color o usar el de acento del sistema. Ubuntu 22.04 conserva su aspecto actual.
+
+En *Apariencia*, elige **MacTahoe** para usar sus fondos de día y de noche. El predeterminado es Golden Gate. Calendario, Calculadora y las demás ventanas GTK 4 reflejan los cambios al instante. Archivos usa cristal en la barra lateral y mantiene opaca la lista de archivos. Las aplicaciones que dibujan su propio fondo pueden seguir opacas. Calculadora se abre en tamaño compacto en modo básico si aún no guardaste otro tamaño o un lanzador propio.
+
+El instalador también activa [GNOME 4x UI Improvements](https://extensions.gnome.org/extension/4158/gnome-40-ui-improvements/), [Space Bar](https://extensions.gnome.org/extension/5090/space-bar/), [Vitals](https://extensions.gnome.org/extension/1460/vitals/) y [Compiz windows effect](https://extensions.gnome.org/extension/3210/compiz-windows-effect/) en las versiones compatibles. Gira la rueda sobre los números de los espacios de trabajo para cambiar de escritorio.
 
 <p align="center">
   <img src="./.github/shots/glass.gif" alt="Liquid Glass apagado y encendido en Configuración, y los iconos del dock cambiando de color" width="900">

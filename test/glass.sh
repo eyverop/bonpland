@@ -3,6 +3,8 @@
 set -Eeuo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 (( $(gnome-shell --version | grep -oE '[0-9]+' | head -1) >= 46 )) || exit 0
+gresource list /usr/bin/gnome-calculator | grep math-window || true
+gsettings get org.gnome.calculator window-size || true
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends python3-gi gir1.2-gtk-4.0 gir1.2-atspi-2.0 at-spi2-core gnome-control-center nautilus gnome-calculator </dev/null >/dev/null
 export XDG_CURRENT_DESKTOP=ubuntu:GNOME WAYLAND_DISPLAY=wayland-0 GDK_BACKEND=wayland
 if [[ $(gnome-shell --version) == *' 51.'* ]]; then

@@ -2,6 +2,8 @@
 
 El script [debian-gnome.py](debian-gnome.py) prepara el sistema y ejecuta el [instalador original](install.sh) de esta misma copia de Bonpland. El aspecto Golden Gate (MacTahoe, SF Pro, SF Mono, el fondo, los botones de ventana, los menús, el dock, Alt+Tab, el inicio de sesión, el bloqueo, Notes y Fotos) lo pone Bonpland. Como en Ubuntu, en amd64 también instala Google Chrome y lo deja como navegador predeterminado; para conservar el tuyo, antepón `BONPLAND_SKIP_CHROME=1` a la orden.
 
+En *Configuración > Apariencia* puedes elegir el fondo doble MacTahoe y activar el cristal transparente o tintado para las ventanas GTK 4, el dock y los menús. El desenfoque también se ajusta ahí. Calculadora arranca en tamaño compacto si no has guardado otro tamaño.
+
 ## Después de instalar la ISO
 
 1. Instala Debian 13 para PC de 64 bits (amd64) con GNOME y una réplica de red. Deja la contraseña de root vacía durante la instalación para que Debian configure `sudo` para tu usuario. Si ya tienes una cuenta con `sudo`, úsala.
@@ -69,7 +71,7 @@ Puedes combinar las opciones en la misma ejecución. Para ver primero el efecto 
 
 | Opción | Efecto |
 |---|---|
-| `--extras` | Añade Extension List, Vitals con intervalo de dos segundos, AppIndicator, Removable Drive Menu y Desktop Icons NG con sus dependencias. Aparecerán indicadores y archivos en el escritorio. |
+| `--extras` | Ajusta Vitals a dos segundos y añade Extension List, AppIndicator, Removable Drive Menu y Desktop Icons NG con sus dependencias. Aparecerán indicadores y archivos en el escritorio. |
 | `--limpiar` | Instala Showtime para conservar el acceso a Videos en el dock. Pide confirmación a través de APT para retirar Evolution, Música, Tour, Grabadora de sonido y Totem. **Revisa las dependencias**, ya que puede retirar el metapaquete `gnome`. No hace limpieza automática de dependencias |
 | `--sin-bloqueo` | Desactiva el apagado por inactividad y el bloqueo automático. Cualquiera con acceso físico podrá usar la sesión si la dejas abierta |
 | `--grub` | Reduce la espera del menú a un segundo, añade `quiet splash` sin borrar otros parámetros y pide 1920×1080 con modo automático de respaldo |

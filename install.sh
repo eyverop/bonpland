@@ -74,7 +74,7 @@ main() {
   step "Installing packages (GNOME $shell)"
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl unzip sassc procps psmisc dconf-cli \
     libglib2.0-bin libglib2.0-dev-bin libxml2-utils gtk-update-icon-cache imagemagick file librsvg2-common \
-    gnome-tweaks gnome-shell-extension-manager gnome-sushi gnome-characters </dev/null >/dev/null
+    gnome-tweaks gnome-shell-extension-manager gnome-sushi gnome-characters gnome-calculator gnome-calendar gir1.2-gtop-2.0 </dev/null >/dev/null
 
   source=${BONPLAND_SOURCE:-$work/bonpland} # the tests use their own copy
   [[ -d $source ]] || git clone -q --depth 1 https://github.com/eyverop/bonpland.git "$source"
@@ -173,6 +173,10 @@ main() {
     /this._btn.set_size(/a\    this._btn.connect('key-focus-in', () => this.set_hover(true)); this._btn.connect('key-focus-out', () => this.set_hover(false));"
   # The four corners of the windows that draw square ones: Chrome, Electron, GTK 3, X11. GNOME 46 or later.
   add_extension rounded-window-corners@fxgn
+  add_extension gnome-ui-tune@itstime.tech
+  add_extension space-bar@luchrioh
+  add_extension Vitals@CoreCoding.com
+  add_extension compiz-windows-effect@hermes83.github.com
   add_own_extension
   add_snip
   add_phone
@@ -298,6 +302,7 @@ CSS
   follow_style
   add_window_style
   add_appearance
+  add_calculator
   mkdir -p "$last"
   cp "$work/settings.ini" "$last/"
   { [[ -z $update ]] || cat "$last/extensions"; printf '%s\n' "${extensions[@]}"; } | sort -u > "$work/extensions"
@@ -453,6 +458,9 @@ restore() { # Leaves everything as the oldest backup, the one from before the fi
   rm -f "$setup"
   remove_scroll
   remove_appearance
+  local launcher=$data/applications/org.gnome.Calculator.desktop
+  if grep -qsxF '# bonpland calculator' "$launcher"; then rm -f "$launcher"; fi
+  rm -f "$data/bonpland/calculator"
   dconf reset -f /
   dconf load / < "$backup/dconf.ini"
   remove_phone
@@ -897,6 +905,33 @@ add_scroll() { # A click of the wheel scrolls everywhere, as in Windows. The bro
   else warn "In Files, a click of the wheel will also open the file under it."; fi
 }
 
+add_calculator() {
+  local desktop=org.gnome.Calculator.desktop
+  local program=$data/bonpland/calculator launcher=$data/applications/$desktop
+  [[ -x /usr/bin/gnome-calculator && -f /usr/share/applications/$desktop ]] || return 0
+  # Keep local launchers and sizes chosen by the user.
+  if [[ -e $launcher || -L $launcher ]]; then
+    [[ ! -L $launcher ]] && grep -qsxF '# bonpland calculator' "$launcher" || return 0
+  fi
+  if gsettings list-keys org.gnome.calculator | grep -x window-size >/dev/null &&
+      [[ $(gsettings get org.gnome.calculator window-size) == '(-1, -1)' ]]; then
+    gsettings set org.gnome.calculator window-size '(300, 460)'
+  fi
+  install -D -m 755 "$source/gtk/calculator" "$program"
+  mkdir -p "$data/applications"
+  # Quote the path for the desktop entry and keep the original actions and arguments.
+  python3 - "$program" "/usr/share/applications/$desktop" "$launcher" <<'PY'
+from pathlib import Path
+import re, sys
+program, source, dest = sys.argv[1:]
+quoted = '"' + re.sub(r'(["\x60$\\])', r'\\\1', program).replace('\\', '\\\\').replace('%', '%%') + '"'
+original = Path(source).read_text(encoding='utf-8')
+entry = re.sub(r'(?m)^Exec=(?:/usr/bin/)?gnome-calculator(?= |$)', lambda _: 'Exec=' + quoted, original)
+if entry != original:
+    Path(dest).write_text('# bonpland calculator\n' + entry.replace('DBusActivatable=true', 'DBusActivatable=false'), encoding='utf-8')
+PY
+}
+
 add_appearance() { # Liquid Glass and the look of the icons, next to the wallpaper in Settings. Without the extension, which has their settings, it adds nothing.
   local service=/usr/share/dbus-1/services/org.gnome.Settings.service
   (( shell >= 46 )) && [[ -x /usr/bin/gnome-control-center ]] || return 0
@@ -1019,6 +1054,21 @@ UNIT
 # but it had no effect with sigma 0. Newer versions of Blur my Shell do apply it and darken the bar.
 settings() {
   cat <<INI
+# Keep the workspace buttons clear of the app menus. Super+N opens the calendar,
+# Super+1 to 9 belong to the dock and the window switcher owns Super+grave.
+[org/gnome/shell/extensions/space-bar/behavior]
+position='center'
+scroll-wheel='workspaces-bar'
+
+[org/gnome/shell/extensions/space-bar/shortcuts]
+enable-activate-workspace-shortcuts=false
+activate-empty-key=@as []
+activate-previous-key=@as []
+$(for n in {1..10}; do echo "activate-$n-key=@as []"; done)
+
+[org/gnome/shell/extensions/vitals]
+hot-sensors=['_memory_usage_']
+
 [org/gnome/desktop/background]
 picture-uri='file://$data/backgrounds/bonpland/bonpland-light.jpg'
 picture-uri-dark='file://$data/backgrounds/bonpland/bonpland-dark.jpg'
@@ -1150,7 +1200,7 @@ name='MacTahoe-Light'
 [org/gnome/shell/extensions/blur-my-shell]
 settings-version=3
 
-# The sidebars of glass (gtk/glass.css): the wallpaper blurred once for all the windows, also behind the one in use, as in the video.
+# Window glass (gtk/glass.css) uses a single blurred wallpaper, even behind the active window.
 # The own extension sets the colours and adds the applications that are not in the list.
 [org/gnome/shell/extensions/blur-my-shell/applications]
 blur=true
@@ -1164,7 +1214,7 @@ blur-on-overview=true
 corner-radius=18
 corner-when-maximized=true
 enable-all=false
-$( (( shell < 46 )) || echo "whitelist=['org.gnome.Nautilus', 'org.gnome.Settings', 'org.gnome.tweaks', 'org.gnome.SystemMonitor', 'net.nokyan.Resources', 'com.mattjakeman.ExtensionManager']")
+$( (( shell < 46 )) || echo "whitelist=['org.gnome.Nautilus', 'org.gnome.Settings', 'org.gnome.tweaks', 'org.gnome.Calendar', 'org.gnome.SystemMonitor', 'net.nokyan.Resources', 'com.mattjakeman.ExtensionManager']")
 
 [org/gnome/shell/extensions/blur-my-shell/panel]
 blur=true
