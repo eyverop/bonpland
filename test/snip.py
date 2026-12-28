@@ -134,8 +134,9 @@ icons = Gtk.Application(application_id='com.desktop.ding', flags=Gio.Application
 icons.connect('activate', lambda app: Gtk.ApplicationWindow(application=app, title='icons', default_width=120, default_height=80).present())
 icons.run()"""], env=env)
 until('windows open', "global.get_window_actors().filter(a => ['below', 'above', 'icons'].includes(a.meta_window.title)).length === 3", 40); time.sleep(1.5)
-ev(f"""const w = t => global.get_window_actors().map(a => a.meta_window).find(w => w.title === t);
-  w('below').move_frame(true, {X + 800}, 200); w('above').move_frame(true, {X + 1000}, 350); w('icons').move_frame(true, {X + 1450}, 780)"""); time.sleep(1)
+# Again until they are there: GNOME places a window when it is first shown, which on a slow computer comes after the first order.
+until('the windows are in their places', f"""Object.entries({{below: [{X + 800}, 200], above: [{X + 1000}, 350], icons: [{X + 1450}, 780]}}).map(([title, [x, y]]) => {{
+  const w = global.get_window_actors().map(a => a.meta_window).find(w => w.title === title), r = w.get_frame_rect(); w.move_frame(true, x, y); return r.x === x && r.y === y; }}).every(Boolean)"""); time.sleep(1)
 S = 1
 
 # Opening it, five times, until it is painted.

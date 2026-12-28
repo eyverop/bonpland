@@ -1,6 +1,6 @@
 """Photos in a real GNOME Shell, with the pointer and the keyboard, looking at the pixels of the files that it writes.
 files: from the menu of Files. tools: each tool. models: what downloads a model, and how long it takes."""
-import json, os, shutil, subprocess, sys, time, urllib.request
+import json, os, shutil, subprocess, sys, time
 from pathlib import Path
 import gi
 gi.require_version('GdkPixbuf', '2.0')
@@ -18,7 +18,7 @@ vm = os.getenv('BONPLAND_VM') == '1'
 
 def astronaut():
     # NASA, public domain, distributed by scikit-image.
-    return urllib.request.urlopen('https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png', timeout=60).read()
+    return subprocess.run(['curl', '-fsSL', '--retry', '5', '--retry-all-errors', 'https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png'], stdout=subprocess.PIPE, check=True).stdout
 
 
 def call(path, method, args):
