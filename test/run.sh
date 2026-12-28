@@ -181,7 +181,8 @@ boot() { # NAME [VARIABLE=VALUE...]
   env "${@:2}" gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >"/out/$1.log" 2>&1 & shell=$!
   for _ in $(seq 40); do [[ $(call /org/gnome/Shell org.gnome.Shell.Eval 'Main.layoutManager._startingUp' 2>/dev/null) != *false* ]] || break; sleep 1; done
 }
-stop() { kill "$shell"; wait "$shell" || true; }
+. "$here/end.sh"
+stop() { end "$shell"; }
 scroll=/etc/systemd/system/bonpland-scroll.service
 if [[ $(gnome-shell --version) == *' 42.'* ]]; then [[ ! -e $scroll ]] || fail "a scrolling service without its extension"
 else python3 "$here/wheel.py" service || fail "the scrolling service"; fi # before the desktop, whose extension would take the place of the test
