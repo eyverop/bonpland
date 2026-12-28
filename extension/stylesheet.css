@@ -72,6 +72,8 @@
 .popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle.button:rtl > StBoxLayout { padding: 0 10px 0 0; }
 .popup-menu-content.quick-settings .quick-toggle.button .quick-toggle-icon { min-width: 40px; min-height: 40px; border-radius: 99px; background-color: rgba(128, 128, 128, 0.3); }
 .popup-menu-content.quick-settings .quick-toggle.button:checked .quick-toggle-icon { color: white; background-color: #007aff; }
+/* The menu that the arrow opens: control.js gives it the width of the switches. */
+.quick-toggle-menu { margin: 12px 0 0; }
 .bms-popup-background-dark .popup-menu-content.quick-settings .quick-toggle.button,
 .bms-popup-background-dark .popup-menu-content.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button.icon-button,
 .bms-popup-background-dark .popup-menu-content.quick-settings .quick-menu-toggle .quick-toggle-arrow.icon-button { color: white; }

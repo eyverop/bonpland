@@ -246,6 +246,8 @@ cycle)
   done
   ;;
 report)
+  [[ ! -e /tmp/boot.log ]] || tail -c 200000 /tmp/boot.log > out/boot.log # why it did not start, when it does not
+  [[ ! -S /tmp/monitor ]] || shot last || true
   if [[ -S /tmp/monitor ]]; then
     gui 'df -h /; sudo dpkg --audit; gnome-extensions list --active; journalctl --user -b --no-pager _COMM=gnome-shell | grep -E "JS ERROR|error in extension" || true' >out/session.log 2>&1 || true
     mon quit || true

@@ -11,6 +11,7 @@ import {Style} from './style.js';
 import {Liquid} from './liquid.js';
 import {Icons} from './icons.js';
 import {Widgets} from './widgets.js';
+import {Control} from './control.js';
 
 export default class Bonpland extends Extension {
   enable() {
@@ -24,7 +25,7 @@ export default class Bonpland extends Extension {
     this._build();
     this._changed = Main.layoutManager.connect('monitors-changed', () => { this._clear(); this._build(); });
     const settings = this.getSettings('org.gnome.shell.extensions.bonpland'), icons = new Icons(settings);
-    this._parts = [new Snip(this, settings), new Scroll(this), new Keys(), new Style(), new Liquid(settings), icons, new Widgets(settings, icons)];
+    this._parts = [new Snip(this, settings), new Scroll(this), new Keys(), new Style(), new Liquid(settings), icons, new Widgets(settings, icons), new Control()];
     this._parts.forEach(part => part.enable());
   }
 
