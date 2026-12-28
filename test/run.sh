@@ -308,7 +308,7 @@ timeout 300 python3 "$here/notes.py" outside || bad=1
 timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
 timeout 300 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
 interface set color-scheme default
-stop
+stop || fail "GNOME Shell does not end"
 [[ -n ${PART:-} ]] || part snip templates keys windows widgets control glass photos
 part phone # here, because --restore must leave nothing of it
 [[ -e "$(xdg-user-dir TEMPLATES)/Word Document.docx" ]] || fail "no templates"
@@ -320,7 +320,7 @@ sleep 3
 style=$(call /org/gnome/Shell org.gnome.Shell.Eval 'imports.gi.St.ThemeContext.get_for_stage(global.stage).get_theme().default_stylesheet?.get_uri()')
 echo "style of another user: $style"
 [[ $style == *.css* ]] || { echo "FAIL: another user has no style"; bad=1; }
-stop
+stop || true # nothing of bonpland runs in this one
 
 # The login screen: GNOME Shell in the mode that GDM uses. It only draws it if GDM itself answers.
 session=()
@@ -332,13 +332,13 @@ for try in 1 2 3; do # without a screen, GDM sometimes goes away before GNOME Sh
   sleep 4
   background=$(call /org/gnome/Shell org.gnome.Shell.Eval '[Main.screenShield._dialog?.constructor.name, Main.screenShield._lockDialogGroup.get_theme_node().get_background_image()?.get_uri()].join(" ")')
   [[ $background == *'screenShield is null'* ]] && (( try < 3 )) || break
-  echo "GDM did not answer, again"; stop; sudo pkill -x gdm3 || true; sleep 2
+  echo "GDM did not answer, again"; stop || true; sudo pkill -x gdm3 || true; sleep 2
 done
 echo "login screen: $background"
 [[ $background == *background.png* ]] || { echo "FAIL: the login screen does not show the theme"; bad=1; }
 call /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot.Screenshot false false /out/login.png || true
 grep -h 'JS ERROR' /out/other.log /out/login.log | sort | uniq -c || true
-stop; sudo pkill -x gdm3 || true
+stop || true; sudo pkill -x gdm3 || true
 
 systemctl --user stop bonpland-style 2>/dev/null || true # it would answer the changes of the test
 python3 "$here/setup.py" || fail "bonpland-setup does not do what the Python did"
