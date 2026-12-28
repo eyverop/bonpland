@@ -259,9 +259,18 @@ if case == 'one':
     # What is missing is said, and nothing breaks.
     notice = "Main.messageTray.getSources().flatMap(s => s.notifications).map(n => n.title + ': ' + n.body).join(' | ')"
     service = '/usr/share/dbus-1/services/org.gnome.Shell.Screencast.service'
-    subprocess.run(f'sudo mv {service} /tmp/; pkill -f screencast; sleep 1; systemctl --user reload dbus', shell=True); time.sleep(1)
+    def recorder(there):  # moves its service and waits for the bus: it also runs for some seconds after a recording
+        kept = f'/tmp/{os.path.basename(service)}'; subprocess.run(['sudo', 'mv', *((kept, service) if there else (service, kept))], check=True)
+        dbus = lambda method, *args: call('org.freedesktop.DBus', '/org/freedesktop/DBus', f'org.freedesktop.DBus.{method}', *args)[0]
+        name = GLib.Variant('(s)', ('org.gnome.Shell.Screencast',)); call('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus.ReloadConfig')
+        try: there or os.kill(dbus('GetConnectionUnixProcessID', name), 15)
+        except (GLib.Error, ProcessLookupError): pass  # it had already ended
+        end = time.time() + 10
+        while time.time() < end and (dbus('NameHasOwner', name), name.unpack()[0] in dbus('ListActivatableNames')) != (False, there): time.sleep(0.1)
+        check(f"the recorder is {'back' if there else 'gone'}", time.time() < end)
+    recorder(False)
     open_bar(); tool('Record'); drag([(X + 100, 200), (X + 300, 300), (X + 700, 400)]); time.sleep(2); told = ev(notice); shot('no-recorder')
-    check('without the recorder, it says so', 'gstreamer' in told, told); subprocess.run(f'sudo mv /tmp/{os.path.basename(service)} {service}', shell=True)
+    check('without the recorder, it says so', 'gstreamer' in told, told); recorder(True)
     subprocess.run('sudo mv /usr/bin/tesseract /tmp/', shell=True); read(5); time.sleep(0.3); told = ev(f'{snip}.overlay._tip.text'); shot('no-tesseract'); check('without tesseract, it says so', 'apt install' in told, told)
     subprocess.run('sudo mv /tmp/tesseract /usr/bin/', shell=True); key(ESCAPE); closed('Escape without tesseract')
 ev('imports.gi.GLib.source_remove(global.R); global.B.destroy()')
