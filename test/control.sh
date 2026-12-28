@@ -5,6 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 (( $(gnome-shell --version | grep -oE '[0-9]+' | head -1) >= 46 )) || exit 0
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends python3-gi </dev/null >/dev/null
 systemctl --user mask --runtime --now xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk 2>/dev/null || true
+export XDG_CURRENT_DESKTOP=ubuntu:GNOME # the icons of the desktop ask for it
 [[ -e /usr/share/gnome-shell/modes/ubuntu.json ]] && export GNOME_SHELL_SESSION_MODE=ubuntu
 gnome-shell --headless --unsafe-mode --virtual-monitor 1920x1080 >/out/control.log 2>&1 & pid=$!
 bad=0

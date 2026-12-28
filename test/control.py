@@ -61,6 +61,7 @@ ev("""(() => {
   });
   globalThis.phone = () => control._grid.get_children().find(a => a.title === 'GSConnect');
   control.open(false); return 1; })()""")
+until('the switches have their place', '(p => p.length > 0 && p.every(a => [...a.box, ...a.inside, ...a.arrow ?? []].every(Number.isFinite)))(pills())')
 time.sleep(1.5)
 shot('control')
 look = 'dark' if 'dark' in os.environ['PHOTO_SCHEME'] else 'light'
