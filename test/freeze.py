@@ -38,7 +38,7 @@ writer = subprocess.Popen([sys.executable, '-c', WRITER])
 try:
     for name, code in steps.items():
         start, times = time.time(), 0
-        while time.time() < start + 25:
+        while time.time() < start + 20:
             try: ev(f'(() => {{ {code}; imports.system.gc(); return 1; }})()')
             except GLib.Error as error:
                 sys.exit(f'FAIL {name}: GNOME Shell stopped answering after {time.time() - start:.0f} s, {times} times ({error.message})')

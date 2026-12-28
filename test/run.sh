@@ -91,7 +91,7 @@ part() { local name; for name in "$@"; do SECONDS=0; bash "$here/$name.sh" || ba
 case ${PART:-} in
   install) exit ;;
   snip) part snip; exit "$bad" ;;
-  tools) part templates keys windows widgets control; exit "$bad" ;;
+  tools) part templates keys windows widgets control freeze; exit "$bad" ;;
   '' | core) ;;
   *) part "$PART"; exit "$bad" ;; # one of them, such as windows
 esac
@@ -316,7 +316,7 @@ timeout 300 python3 "$here/notes.py" inside en_US.UTF-8 default || bad=1
 timeout 300 python3 "$here/notes.py" inside es_ES.UTF-8 prefer-dark || bad=1
 interface set color-scheme default
 stop || fail "GNOME Shell does not end"
-[[ -n ${PART:-} ]] || part snip templates keys windows widgets control glass photos
+[[ -n ${PART:-} ]] || part snip templates keys windows widgets control freeze glass photos
 part phone # here, because --restore must leave nothing of it
 [[ -e "$(xdg-user-dir TEMPLATES)/Word Document.docx" ]] || fail "no templates"
 

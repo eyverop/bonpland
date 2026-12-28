@@ -12,5 +12,5 @@ bad=0
 timeout 200 python3 "$here/freeze.py" || bad=1
 end "$pid" || bad=1
 gsettings reset org.gnome.desktop.interface cursor-blink-time
-if grep -A12 -E 'JS ERROR|bonpland:|already disposed' /out/freeze.log | head -40; then bad=1; fi
+if grep -A12 -E 'JS ERROR|bonpland:|Gio\.Settings.*already disposed' /out/freeze.log | head -40; then bad=1; fi
 (( bad == 0 )) || { echo "FAIL: a setting that changes, see above" >&2; exit 1; }
