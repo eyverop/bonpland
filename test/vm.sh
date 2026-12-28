@@ -56,8 +56,8 @@ greeter() {
     test -n "$session" && test "$(loginctl show-session "$session" -p Class --value)" = greeter && pgrep -x gnome-shell'
 }
 reboot() {
-  if [[ ${UBUNTU:-} == 24.04 ]]; then
-    # On the Noble cloud image the second boot can stop before sshd starts.
+  if [[ ${UBUNTU:-} == 24.04 || ${UBUNTU:-} == 25.10 ]]; then
+    # Second boot of these cloud images, without bonpland too: 24.04 can stop before sshd starts, and 25.10 has no network.
     guest 'set -e; sudo systemctl restart gdm3; ls -l /dev/dri'
   else
     gui 'sudo systemctl reboot' || true
