@@ -45,9 +45,9 @@ function sidebar(dark, tinted, on) {
   return {
     name: GLib.Variant.new_string('bonpland (sidebars)'),
     effects: new GLib.Variant('av', [
-      effect('dual_kawase_blur', {unscaled_radius: number(96), brightness: number(dark ? 0.6 : 1)}),
+      ...(on ? [effect('dual_kawase_blur', {unscaled_radius: number(96), brightness: number(dark ? 0.6 : 1)})] : []),
       effect('color', {
-        color: new GLib.Variant('(dddd)', [...(dark ? [0.165, 0.161, 0.157] : [0.929, 0.929, 0.925]), !on ? 1 : tinted ? 0.6 : 0.3]),
+        color: new GLib.Variant('(dddd)', [...(dark ? [0.165, 0.161, 0.157] : [0.929, 0.929, 0.925]), !on ? 1 : tinted ? 0.5 : 0.1]),
         blend_mode: GLib.Variant.new_int32(0),
       }),
     ]),

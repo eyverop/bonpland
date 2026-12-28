@@ -2,7 +2,7 @@
    Only added where that extension can do it, see add_window_style in install.sh. CSS cannot cut a hole in a window, so
    the window itself is the glass and what is not a sidebar is painted over it. A window that none of this knows is glass
    as a whole, as readable as a sidebar. The other half is in extension/liquid.js. */
-window.csd.background:not(.messagedialog):not(.chromium) { background-color: alpha(@bp_sidebar, 0.6); }
+window.csd.background:not(.messagedialog):not(.chromium) { background-color: alpha(@bp_sidebar, 0.5); }
 window.csd > box, window.csd > grid, window.csd > paned, window.csd > stack, window.csd > overlay, window.csd > scrolledwindow, window.csd > notebook,
 window.csd > headerbar:not(#a):not(#b), dialog-host > widget > box, dialog-host > widget > widget > box, dialog-host toolbarview, dialog-host navigation-view { background-color: @bp_window; }
 window.csd.chromium > headerbar.titlebar:not(#a):not(#b) { background-color: @bp_tabs; }
@@ -10,6 +10,9 @@ window.csd.chromium > headerbar.titlebar:not(#a):not(#b) { background-color: @bp
 window.background .sidebar-pane.sidebar-pane:dir(ltr), window.background .sidebar-pane.sidebar-pane:dir(rtl),
 window.background .sidebar-pane.sidebar-pane:backdrop:dir(ltr), window.background .sidebar-pane.sidebar-pane:backdrop:dir(rtl),
 window.background .sidebar-pane placessidebar.sidebar.sidebar { background-color: transparent; }
+/* The gray of the chosen row would be lost over a wallpaper of the same gray. */
+window .sidebar-pane.sidebar-pane .navigation-sidebar.navigation-sidebar:not(.view) > row:selected:selected { background-color: alpha(@bp_fg, 0.14); }
+.sidebar-pane .navigation-sidebar > row:selected:backdrop > grid { background-color: transparent; }
 /* One inside the content, or drawn over it in a narrow window, has no wallpaper behind. */
 window.background .content-pane .sidebar-pane.sidebar-pane:dir(ltr), window.background .content-pane .sidebar-pane.sidebar-pane:dir(rtl),
 window.background .content-pane .sidebar-pane.sidebar-pane:backdrop:dir(ltr), window.background .content-pane .sidebar-pane.sidebar-pane:backdrop:dir(rtl),
